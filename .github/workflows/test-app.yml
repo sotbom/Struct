@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: test-app-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # never stop halfway through a release
 
 env:
   BUILD_NUMBER: ${{ github.run_number }}
