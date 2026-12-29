@@ -9,7 +9,7 @@ It has no internet permission, so nothing can leave the phone.
 
 ## How a build happens
 
-[The workflow](../.github/workflows/test-app.yml) builds the app, checks the finished file, tries it on an Android 15 emulator and keeps the pictures. From `main`, it then goes into a [pre-release](https://github.com/sotbom/struct/releases). The design is taken from `prototype/` during the build, so a new version of it only needs a new build.
+[The workflow](../.github/workflows/test-app.yml) builds the app, checks the finished file, tries it on an Android 15 emulator and keeps the pictures. From `main`, it then goes into a [pre-release](https://github.com/sotbom/struct/releases). The design is taken from `prototype/` during the build, so a new version of it only needs a new build. Start one by hand: Actions, Test app, Run workflow.
 
 ## The signature
 

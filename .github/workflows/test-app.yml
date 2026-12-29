@@ -1,11 +1,12 @@
 name: Test app
 
 # Builds the Android test app from android/ and the design in prototype/, tries it on an Android 15 emulator,
-# and puts it in a pre-release. The pre-release is only made from main.
+# and puts it in a pre-release. The pre-release is only made from main. A change to the design alone starts nothing:
+# run this by hand when a design version is ready for phones.
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["android/**", "prototype/**", "!prototype/tests/**", "!**/*.md", ".github/workflows/test-app.yml"]
+    paths: ["android/**", "!**/*.md", ".github/workflows/test-app.yml"]
   workflow_dispatch:
 
 permissions:
