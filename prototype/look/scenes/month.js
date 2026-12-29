@@ -18,7 +18,7 @@ module.exports = [
   { name: 'A finger on the year', dark: false, go: async p => { await late('year')(p); await p.down(150, 330); await p.move(178, 346, 150); await p.wait(400); } },
   { name: 'Month to year', dark: false, go: late('plan'), film: async p => { await p.tap('[data-u=year]'); await p.wait(700); } },
   { name: 'Year to month', dark: false, go: late('year'), film: async p => { await p.tap(300, 340); await p.wait(700); } },
-  { name: 'Events', go: at('events'), film: async p => { await p.tap('[data-set=is]'); await p.wait(500); } }, { name: 'Events, further down', dark: false, go: async p => { await at('events')(p); await p.js(() => { pane.scrollTop = 500; }); } },
+  { name: 'Events', go: at('events'), film: async p => { await p.tap('[data-set=is]'); await p.wait(500); } }, { name: 'Events, the end', dark: false, go: async p => { await at('events')(p); await p.js(() => { pane.scrollTop = 5000; }); } },
   { name: 'A new event', go: async p => { await at('events')(p); await p.tap('[data-e=new]'); await p.wait(2500); } },
   { name: 'A moon date', dark: false, go: async p => { await at('events')(p); await p.js(() => { eventSheet(S.events.find(e => e.n === 'Eid al-Fitr')); }); await p.wait(2500); } },
   { name: 'Threads on', go: async p => { await p.open(14.5); await p.js(() => { S.threads = true; }); await p.tab('month', 'plan'); await p.wait(600); } }
