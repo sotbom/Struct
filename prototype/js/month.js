@@ -78,7 +78,7 @@ function blockMonth() {
   }
   leaf(); const ro = globalThis.ResizeObserver ? new ResizeObserver(() => me.fit()) : null; ro?.observe(view);
   monthTurn = d => {
-    me.off(); $('#h').textContent = MN[S.mon]; roll($('#h'), d); const clear = () => leaves.forEach((q, m) => { if (m !== S.mon) { q.remove(); leaves.delete(m); } }); leaf(); offPage = leave; pos.go(S.mon); if (calm() || globalThis.__still) { pos.set(S.mon); clear(); return true; }
+    me.off(); turn($('#h'), () => { $('#h').textContent = MN[S.mon]; }, d); const clear = () => leaves.forEach((q, m) => { if (m !== S.mon) { q.remove(); leaves.delete(m); } }); leaf(); offPage = leave; pos.go(S.mon); if (calm() || globalThis.__still) { pos.set(S.mon); clear(); return true; }
     slide(); if (!going) { going = true; flow(dt => { if (!view.isConnected) return going = false; const more = pos.step(dt); slide(); if (!more) { going = false; clear(); } return more; }); } return true;
   };
   const leave = () => { me.off(); ro?.disconnect(); page = monthView = monthTurn = null; }; offPage = leave;
@@ -169,11 +169,13 @@ function threadMonth() {
 };
 /* from far away: the year. A month shrinks into its own small month, and grows out of it again. Both sheets make the same movement, so every day stays on its day */
 const gridOf = (n, x, w, h, y = 0) => { const a = pane.getBoundingClientRect(), q = n.getBoundingClientRect(); return { ox: q.left - a.left, oy: q.top - a.top, x: q.left - a.left + x, y: q.top - a.top + y, w, h }; };
-const onto = (P, Q) => { const s = Q.w / P.w, t = Q.h / P.h; return `translate(${(Q.x - P.ox - s * (P.x - P.ox)).toFixed(2)}px,${(Q.y - P.oy - t * (P.y - P.oy)).toFixed(2)}px) scale(${s.toFixed(4)},${t.toFixed(4)})`; };
-function hop(m, to) { // between the month and the year, both ways
-  const P = page?.grid?.(m), left = P?.w ? depart() : null, out = left?.n || left; S.mon = m; go('month', to, true); if (!out) return; const Q = page.grid(m), a = $('#mo,#yr,.gone', out), b = $('#mo,#yr', pane), other = '.tip,.mdn,#spools';
-  a.style.transformOrigin = b.style.transformOrigin = '0 0'; $$(other, out).forEach(n => mv(n, [{ opacity: 1 }, { opacity: 0 }], 90, null).then(() => { n.style.opacity = 0; })); $$(other, pane).forEach(n => mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 240));
-  mv(a, [{ transform: 'none', opacity: 1 }, { opacity: 0, offset: to === 'year' ? .6 : .45 }, { transform: onto(P, Q), opacity: 0 }], 460, '--settle').then(() => out.remove()); mv(b, [{ transform: onto(Q, P), opacity: to === 'year' ? 1 : 0 }, { opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], 460, '--settle').then(() => { b.style.transformOrigin = ''; });
+function hop(m, to) { // between the month and the year, both ways: the month's days shrink into their small place, or grow out of it. Caught half way, they turn round from where they are
+  const a = $('#mo,#yr', pane), P = page?.grid?.(m), at = where(a), left = P?.w ? depart() : null, out = left?.n; S.mon = m; { const put = () => go('month', to, true), d = to === 'year' ? -1 : 1; out ? turn($('#h'), () => turn($('#hs'), put, d), d) : put(); } if (!out) return calm() && mv(pane, [{ opacity: 0 }, { opacity: 1 }], 120, null);
+  P.ox -= at.x; P.x -= at.x; P.oy -= at.y; P.y -= at.y; const Q = page.grid(m), b = $('#mo,#yr', pane), other = '.tip,.mdn,#spools', mid = q => q.y + q.h / 2, k = Q.w / P.w, k0 = at.k / k, v = at.v, vk = (v.k || 0) / k; a.style.transformOrigin = b.style.transformOrigin = '0 0';
+  $$(other, out).forEach(n => mv(n, [{ opacity: 1 }, { opacity: 0 }], 90, null).then(() => { n.style.opacity = 0; })); $$(other, pane).forEach(n => mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 200));
+  const on = (ox, x, oy, y) => ({ x: at.x + ox + at.k * (x - ox), y: at.y + oy + at.k * (y - oy) }), p = on(P.ox, P.x, P.oy, mid(P)); // where the days are on the screen now
+  slide(a, { k, x: Q.x - P.ox - k * (P.x - P.ox), y: mid(Q) - P.oy - k * (mid(P) - P.oy), o: 0 }, { s: SP.fly, fade: to === 'year' ? SP.fade : SP.move }).then(ok => ok && out.remove());
+  slide(b, {}, { from: { k: k0, x: p.x - Q.ox - k0 * (Q.x - Q.ox), y: p.y - Q.oy - k0 * (mid(Q) - Q.oy), o: 0, v: { k: vk, x: (v.x || 0) + (v.k || 0) * (P.x - P.ox) - vk * (Q.x - Q.ox), y: (v.y || 0) + (v.k || 0) * (mid(P) - P.oy) - vk * (mid(Q) - Q.oy) } }, s: SP.fly }).then(ok => { if (ok) b.style.transformOrigin = ''; });
 }
 const toYear = () => hop(S.mon, 'year'), toMonth = m => hop(m, 'plan'); HOPS['month.plan.year'] = toYear; HOPS['month.year.plan'] = () => toMonth(S.mon);
 V['month.year'] = () => {
