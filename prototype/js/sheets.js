@@ -6,13 +6,14 @@ const hero = { p: new Spring(0, SP.move, .003), b: null, A: null, B: null, n: nu
 const nodeOf = b => b && $(`[data-b="${b.id}"]:not([inert])`, pane), rectOf = b => { const n = nodeOf(b), q = n?.getBoundingClientRect(), a = app.getBoundingClientRect(); return q?.width > 4 && q.bottom > a.top + 20 && q.top < a.bottom - 20 ? { x: q.left - a.left, y: q.top - a.top, w: q.width, h: q.height, n, X: q.left, Y: q.top } : null; };
 const sheetRect = sh => ({ x: 0, y: app.clientHeight - sh.offsetHeight, w: app.clientWidth, h: sh.offsetHeight });
 function dressAs(b) { // the box's own look, laid over the sheet
-  const i = veil.firstChild, k = skin(hero.A, app); i.className = ''; i.style.cssText = ''; Object.assign(i.style, k.bg, { borderRadius: 'inherit' }); if (/, 0\)$|transparent/.test(k.bg.backgroundColor)) i.style.backgroundColor = css('--bg'); hero.r = k.r;
+  const i = veil.firstChild, k = skin(hero.A, app); if (hero.fresh) Object.assign(k.bg, { backgroundColor: 'color-mix(in srgb,var(--now) 20%,var(--bg))', backgroundImage: 'none', boxShadow: 'inset 0 0 0 2px var(--now)' }); // a box just drawn still has the color of the finger
+  i.className = ''; i.style.cssText = ''; Object.assign(i.style, k.bg, { borderRadius: 'inherit' }); if (/, 0\)$|transparent/.test(k.bg.backgroundColor)) i.style.backgroundColor = css('--bg'); hero.r = k.r;
   i.replaceChildren(...k.L.map(l => { const n = document.createElement('b'); n.textContent = l.w; Object.assign(n.style, l.st, { whiteSpace: l.one ? 'nowrap' : 'normal', transform: `translate(${l.x}px,${l.y}px) scale(${l.k})` }); return n; }));
 }
 const bare_ = (n, fade) => { if (!n) return; n.style.opacity = ''; if (fade) mv(n, [{ opacity: 0 }, { opacity: 1 }], 180, null); }, hide_ = b => { const n = nodeOf(b); if (n === hero.n && n?.style.opacity === '0') return; if (hero.n !== n) bare_(hero.n); hero.n = n; if (n) n.style.opacity = 0; };
 function drawSheet(sh) {
   const y = sh._y.x, on = sh === sheet && hero.b && hero.A && hero.B, p = on ? hero.p.x : 1, moving = on && p !== 1;
-  if (moving) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p, w = Math.max(4, m('w')), h = Math.max(4, m('h')), r = hero.r + (24 - hero.r) * Math.max(0, p), i = veil.firstChild.style, body = $('.body', sh).style, q = v => v.toFixed(1) + 'px'; sh.style.transform = `translateY(${q(m('y') - B.y + y)})`; sh.style.clipPath = `inset(0 ${q(B.w - m('x') - w)} ${q(B.h - h)} ${q(m('x'))} round ${q(r)} ${q(r)} ${q(hero.r * Math.max(0, 1 - p))} ${q(hero.r * Math.max(0, 1 - p))})`; veil.style.visibility = 'visible'; i.transform = `translateX(${q(m('x'))})`; i.width = q(w); i.height = q(h); i.borderRadius = q(r); i.opacity = unit(1 - (p - .04) / .4).toFixed(3); body.transform = `translateX(${q(Math.max(0, m('x')))})`; body.opacity = unit((p - .22) / .4).toFixed(3); sh.style.opacity = sh.inert && !hero.n ? unit(p * 2).toFixed(3) : ''; } // a removed box has nowhere to go, so it fades
+  if (moving) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p, w = Math.max(4, m('w')), h = Math.max(4, m('h')), r = hero.r + (24 - hero.r) * Math.max(0, p), i = veil.firstChild.style, body = $('.body', sh).style, q = v => v.toFixed(1) + 'px'; sh.style.transform = `translateY(${q(m('y') - B.y + y)})`; sh.style.clipPath = `inset(0 ${q(B.w - m('x') - w)} ${q(B.h - h)} ${q(m('x'))} round ${q(r)} ${q(r)} ${q(hero.r * Math.max(0, 1 - p))} ${q(hero.r * Math.max(0, 1 - p))})`; veil.style.visibility = 'visible'; i.transform = `translateX(${q(m('x'))})`; i.width = q(w); i.height = q(h); i.borderRadius = q(r); i.opacity = unit(1 - (p - .06) / .4).toFixed(3); body.transform = `translateX(${q(Math.max(0, m('x')))})`; body.opacity = unit((p - .14) / .38).toFixed(3); sh.style.opacity = sh.inert && !hero.n ? unit(p * 2).toFixed(3) : ''; } // a removed box has nowhere to go, so it fades
   else { sh.style.transform = y ? `translateY(${y.toFixed(1)}px)` : ''; if (sh === sheet) { const body = $('.body', sh).style; body.transform = body.opacity = sh.style.clipPath = sh.style.opacity = ''; veil.style.visibility = 'hidden'; } }
   if (sh === sheet) scrim.style.opacity = unit(Math.min(p, 1 - Math.max(0, y) / (sh._h || 500))).toFixed(3);
 }
@@ -22,12 +23,19 @@ function sheetFlow(sh) {
     if (y || h) return true; sh._run = false; if (sh.inert) { sh.classList.remove('on'); if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } } else if (on && hero.n?.style.opacity === '0') bare_(hero.n, 1); sh._done?.(); return false;
   });
 }
+/* a sheet that is up already says something else. What is the same stays where it is or moves there, the rest changes over */
+function change(sh, html) {
+  const body = $('.body', sh), g = el('<div class="body was" aria-hidden="true"></div>'), y = body.scrollTop, y0 = body.offsetTop, was = [...body.children].map(n => ({ n, h: n.outerHTML, y: n.offsetTop - y })); Object.assign(g.style, { position: 'absolute', left: body.offsetLeft + 'px', top: y0 + 'px', width: body.offsetWidth + 'px', maxHeight: body.offsetHeight + 'px', overflow: 'hidden', pointerEvents: 'none' });
+  g.inert = true; g.append(...body.childNodes); $$('.body.was', sh).forEach(n => n.remove()); body.after(g); g.scrollTop = y; body.innerHTML = html; body.scrollTop = 0;
+  for (const n of body.children) { const i = was.findIndex(q => q.h === n.outerHTML), o = i >= 0 && was.splice(i, 1)[0]; if (o) { o.n.style.visibility = 'hidden'; if (Math.abs(o.y - n.offsetTop) > 1) slide(n, {}, { from: { y: o.y - n.offsetTop } }); } else mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 40); }
+  $$('[id],[data-a]', g).forEach(n => { n.removeAttribute('id'); n.removeAttribute('data-a'); }); mv(g, [{ opacity: 1 }, { opacity: 0 }], 110, null).then(() => g.remove());
+}
 function swap(sh, html, box_) {
   const body = $('.body', sh), was = sh.classList.contains('on') && !(sh.inert && sh === sheet && hero.b) ? Math.max(0, sh.offsetHeight - (sh._y?.x || 0)) : 0; sh.style.setProperty('--vh', app.clientHeight + 'px'); sh._y ??= new Spring(0, SP.move);
   const A = !was && box_ && !calm() && rectOf(box_), back = A && hero.b === box_ && hero.p.x > 0; if (A) { hero.A = A; if (!back) dressAs(box_); }
-  body.innerHTML = html; body.scrollTop = 0; sh.classList.add('on'); sh.inert = false; const H = sh._h = sh.offsetHeight || 500;
+  const melts = was && !calm() && body.offsetWidth && body.childElementCount && !(sh === sheet && hero.b && hero.p.x < 1); if (melts) change(sh, html); else { $$('.body.was', sh).forEach(n => n.remove()); body.innerHTML = html; body.scrollTop = 0; } sh.classList.add('on'); sh.inert = false; const H = sh._h = sh.offsetHeight || 500;
   if (A) { hero.b = box_; hero.B = sheetRect(sh); if (!back) { hero.p.set(0); sh._y.set(0); } hero.p.go(1); sh._y.go(0); hide_(box_); }
-  else { if (sh === sheet && hero.b) { hero.B = sheetRect(sh); hero.p.go(1); } sh._y.x = was ? H - was : H * 1.05; sh._y.go(0); if (was) { roll(body, .6); if (sh === sheet && hero.b && box_ === undefined) hero.b = hero.p.x < 1 ? hero.b : null; } }
+  else { if (sh === sheet && hero.b) { hero.B = sheetRect(sh); hero.p.go(1); } sh._y.x = was ? H - was : H * 1.05; sh._y.go(0); if (was) { if (!melts) roll(body, .6); if (sh === sheet && hero.b && box_ === undefined) hero.b = hero.p.x < 1 ? hero.b : null; } }
   drawSheet(sh); sheetFlow(sh);
 }
 function hideSheet(sh) {
@@ -60,11 +68,12 @@ const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.
 const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
 function chooseTask(b, fresh) {
+  hero.fresh = !!fresh;
   openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><button class="btn wide" style="margin-top:8px" data-a="rm">Remove this box</button>`, {
     rm: () => removeBox(b, fresh), x: () => { closeSheet(); if (fresh) toast(`Added ${clock(b.s)} to ${clock(b.e)}.`, () => removeBox(b)); },
     t: x => { const from = x.getBoundingClientRect(), t = task(x.dataset.id); unrole(b); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh, from); },
     new: () => newTask(t => { unrole(b); b.t = t.id; page?.sync(); fire('task', t); depth(b, fresh); }, () => chooseTask(b, fresh))
-  }, b);
+  }, b); hero.fresh = false;
 }
 function newTask(then, back) {
   const used = TASKS.map(t => t.c); let c = Object.keys(HUES).find(k => !used.includes(k)) || 'slate';
