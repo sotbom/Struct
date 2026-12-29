@@ -1,739 +1,470 @@
 {
-/* ---------- small helpers ---------- */
+/* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const root = document.documentElement, clone = x => JSON.parse(JSON.stringify(x));
-const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const root = document.documentElement, app = $('#app');
+const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const clock = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
-const dur = m => { const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r : '') : r + ' min'; };
+const clock = h => Math.floor(h + 1e-6) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
+const dur = h => { const m = Math.round(h * 60), a = Math.floor(m / 60), b = m % 60; return a ? a + ' h' + (b ? ' ' + b : '') : b + ' min'; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const osCalm = matchMedia('(prefers-reduced-motion: reduce)');
-let calmSet = null;
+const osCalm = matchMedia('(prefers-reduced-motion: reduce)'); let calmSet = null;
 const calm = () => calmSet ?? osCalm.matches;
 const css = n => getComputedStyle(root).getPropertyValue(n).trim();
-const EASE = { settle: [470, '--settle'], move: [535, '--move'], pop: [545, '--pop'], quick: [160, null] };
-
-/* every scripted movement goes through mv(), so reduced motion has one switch: only the fade is left */
-function mv(node, frames, kind = 'settle', delay = 0, ms) {
-  if (!node || !node.animate) return Promise.resolve();
-  let [d, e] = EASE[kind]; d = ms || d;
-  if (calm()) {
-    const has = frames.some(f => 'opacity' in f);
-    if (!has) return Promise.resolve();
-    frames = frames.map(f => ({ opacity: f.opacity ?? 1 })); d = 120; e = null; delay = 0;
-  }
-  const a = node.animate(frames, { duration: d, delay, easing: e ? css(e) || 'ease-out' : 'ease-out', fill: 'backwards' });
-  return a.finished.then(() => {}, () => {});
+function mv(node, frames, ms = 470, ease = '--settle', delay = 0) { // every scripted movement passes here, so reduced motion has one switch
+  if (!node?.animate) return Promise.resolve();
+  if (calm()) { if (!frames.some(f => 'opacity' in f)) return Promise.resolve(); frames = frames.map(f => ({ opacity: f.opacity ?? 1 })); ms = 120; delay = 0; ease = null; }
+  return node.animate(frames, { duration: ms, delay, easing: ease ? css(ease) || 'ease-out' : 'ease-out', fill: 'backwards' }).finished.then(() => {}, () => {});
 }
-const rise = (nodes, step = 35) => nodes.forEach((n, i) => mv(n, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 'settle', i * step));
-
-/* numbers roll, one digit at a time */
-function roll(node, text) {
-  const old = node.dataset.v ?? ''; if (old === text) return; node.dataset.v = text;
-  node.setAttribute('aria-label', text);
-  node.innerHTML = '<span class="rl" aria-hidden="true">' + [...text].map(c => `<span>${esc(c)}</span>`).join('') + '</span>';
-  if (!old) return;
-  const o = old.padStart(text.length), up = parseFloat(text) >= parseFloat(old) ? 1 : -1;
-  $$('.rl span', node).forEach((s, i) => { if (o[i] !== text[i]) mv(s, [{ transform: `translateY(${up * 100}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 'settle', i * 30); });
-}
-const TICK = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>';
+const appear = (n, step = 0) => n.forEach((x, i) => mv(x, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 380, '--settle', i * step));
+const TICK = '<svg width="14" height="14" viewBox="0 0 14 14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>';
 let toastT;
-function toast(t) {
-  const d = el(`<div>${esc(t)}</div>`); $('#toast').replaceChildren(d);
-  mv(d, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 'move');
-  clearTimeout(toastT); toastT = setTimeout(() => mv(d, [{ opacity: 1 }, { opacity: 0 }], 'quick').then(() => d.remove()), 2600);
+function toast(t, undo) {
+  const d = el(`<div>${esc(t)}${undo ? '<button>Undo</button>' : ''}</div>`); $('#toast').replaceChildren(d); if (undo) $('button', d).onclick = () => { undo(); d.remove(); };
+  mv(d, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }]); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), 3600);
 }
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
 /* ---------- sample data ---------- */
-const B = (id, n, k, d, x) => ({ id, n, k, d, ...x });
-const BASE = [B('prop', 'Client proposal', 'deep', 90), B('buf1', 'Buffer', 'buffer', 30), B('br1', 'Break', 'break', 10),
-  B('small', 'Small tasks', 'shallow', 60), B('web', 'Website plan', 'deep', 60), B('lunch', 'Lunch', 'personal', 50, { fixed: 1 }),
-  B('calls', 'Client calls', 'shallow', 60), B('br2', 'Break', 'break', 10), B('form', 'Order form test', 'shallow', 60),
-  B('inv', 'Invoices', 'shallow', 35), B('buf2', 'Buffer', 'buffer', 30), B('shut', 'Shutdown', 'shut', 15, { fixed: 1 })];
-const HIST = [['prop', 540, 660], ['br1', 660, 670], ['small', 670, 700], ['x1', 700, 710, 'Urgent request', 'off'], ['small', 710, 730],
-  ['web', 730, 790], ['lunch', 790, 840], ['calls', 840, 900], ['br2', 900, 910], ['form', 910, 970], ['inv', 970, 975], ['none', 975, 1005, 'No record', 'none'], ['inv', 1005, 1035]];
-const JOUR = [{ t: 660, n: 'Client proposal, 2 h', x: 'Pricing table still needs the shipping cost.' }, { t: 730, n: 'Small tasks, 50 min', x: 'Two quotes sent, one reply left.' },
-  { t: 790, n: 'Website plan, 1 h', x: 'Page list is settled. The home page text comes next.' }, { t: 970, n: 'Order form test, 1 h', x: 'Works on the phone. Check it on the PC.' }];
-const TASKS = ['prop', 'web', 'small', 'calls', 'form', 'inv'];
-const ALL = ['Reply to new enquiries', 'Backup the project files', 'Update the price list'];
-const GOALS = [
-  { n: 'Two steady clients', why: 'Income I don’t have to chase every month', ms: ['Write the proposal', 'Send it to three firms', 'Hold two calls', 'Agree on terms', 'Sign one client'], done: 2, h: 14, last: 'today' },
-  { n: 'New website live', why: 'People can find me and see the work', ms: ['Plan the pages', 'Write the text', 'Build it', 'Put it online'], done: 1, h: 8, last: 'today' },
-  { n: 'Read six hard books', why: 'My focus gets stronger', ms: ['Book 1', 'Book 2', 'Book 3', 'Book 4', 'Book 5', 'Book 6'], done: 1, h: 2, last: '16 days ago', flag: 1 }];
-let ACTIVE = [{ n: 'Client proposal', g: 0 }, { n: 'Website plan', g: 1 }, { n: 'Order form', g: 1 }];
-let HOLD = [{ n: 'Price list as a PDF', g: 0 }, { n: 'Reading notes', g: 2 }, { n: 'Portfolio photos', g: 1 }];
-const WEEK0 = { real: [150, 90, 180], plan: [150, 150, 150, 150, 150], target: 720 };
+const HUES = { blue: '#1f65a8', plum: '#9a4795', teal: '#0b7270', ochre: '#8a5a00', indigo: '#5f59c2', pink: '#b0346b', green: '#3d6e2c', slate: '#566a7a' };
+const TASKS = [
+  { id: 'prop', n: 'Client proposal', c: 'blue', deep: 1 }, { id: 'web', n: 'Website plan', c: 'plum', deep: 1 }, { id: 'form', n: 'Order form test', c: 'teal', deep: 0 },
+  { id: 'calls', n: 'Client calls', c: 'ochre', deep: 0 }, { id: 'small', n: 'Small tasks', c: 'green', deep: 0 }, { id: 'inv', n: 'Invoices', c: 'pink', deep: 0 },
+  { id: 'lunch', n: 'Lunch', rest: 1 }, { id: 'break', n: 'Break', rest: 1 }];
+const task = id => TASKS.find(t => t.id === id), hue = t => t?.c ? HUES[t.c] : 'transparent';
+const kind = b => { const t = task(b.t); return !t ? 'none' : t.rest ? 'rest' : b.deep ? 'deep' : 'shallow'; };
+let uid = 0;
+const box = (s, e, t, deep) => ({ id: 'b' + ++uid, s, e, t, deep: deep ?? task(t)?.deep ?? 0 });
+const sample = () => [box(9, 11, 'prop'), box(11, 11.5, 'break'), box(11.5, 12, 'small'), box(12, 13, 'web'), box(13, 14, 'lunch'), box(14, 15, 'calls'), box(15, 16.5, 'form'), box(16.5, 17, 'inv')];
+const FIN = 17.5, WORK = [9, 18];
+const HIST = [[9, 11, 'prop'], [11, 11.5, 'break'], [11.5, 12, null, 'Urgent request'], [12, 13, 'web'], [13, 14, 'lunch'], [14, 15, 'calls'], [15, 16, 'form'], [16, 16.5, null, ''], [16.5, 17, 'inv']];
+const LINES = { 9: 'Pricing table still needs the shipping cost.', 11.5: 'A client needed a quote today.', 12: 'Page list is settled. The home page text comes next.', 15: 'Works on the phone. Check it on the PC.' };
+const S = { tab: 'today', sub: { today: 'plan', week: 'hours', month: 'goals', goals: 'season' }, now: 14.5, boxes: sample(), acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1], ahead: [[0, 1, 2, 4], [0, 2, 3], [1, 3], []] };
+const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
+const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
+const free = (s, e, not) => s >= 0 && e <= 24 && e - s >= .5 && !S.boxes.some(b => b !== not && s < b.e && e > b.s);
+const total = f => S.boxes.filter(f).reduce((a, b) => a + b.e - b.s, 0);
+const nameOf = b => task(b.t)?.n || 'No job yet';
 
-const S = { tab: 'today', now: 872, fin: 1050, blocks: [], acts: [], jour: [], notes: ['Ask about the hosting bill', 'Try a one-page price table'], plan: false, share: [3, 2, 1], book: { 1: [0, 1, 2, 4], 2: [0, 2, 3], 3: [1, 3], 4: [] } };
-const PX = 1.6, Y = m => (m - 540) * PX;
-const info = id => BASE.find(b => b.id === id);
-const flow = (list, s = 540) => { for (const b of list) { b.s = s; s += b.d; } return list; };
-const cur = () => S.blocks.find(b => S.now >= b.s && S.now < b.s + b.d) || S.blocks.at(-1);
-function history(upto) {
-  return HIST.filter(h => h[1] < upto).map(([id, s, e, n, k], i) => ({ key: 'h' + i, id, s, e: Math.min(e, upto), n: n || info(id).n, k: k || info(id).k }));
+/* ---------- screens: four tabs, and at most three small tabs inside each ---------- */
+const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { goals: 'Goals', ahead: 'Four weeks' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
+const WHEN = { today: 'Thursday 7 January', week: '4 to 10 January', month: 'January', goals: 'January to March' };
+const HELP = {
+  'today.plan': ['The page is your day', ['Each line is an hour. Glide down the page to make a box, then give it a task.', 'Glide fast for whole hours. Keep still and the line grows, so you can pick a half.', 'Solid boxes are deep work. Outlined ones are shallow.', 'Tap a box to change it. Drag it to move it.']],
+  'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
+  'today.journal': ['What really happened', ['Each line is what you did, with the note you wrote when you switched.', 'Where it differs from the plan, the line says what was planned.', 'Plan match is the share of planned time that went as planned.']],
+  'week.hours': ['Your deep hours', ['Each column is a day, built from its deep boxes in their own colors.', 'The dashed outline is what you had planned. A short day resets nothing.']],
+  'week.review': ['Ten quiet minutes a week', ['Look at the numbers, then write what helped and what got in the way.']],
+  'week.next': ['Goals get time first', ['Share out next week’s deep hours between your goals. The app books them before anything else.']],
+  'month.goals': ['Are the big goals moving?', ['Each goal shows the steps you’ve ticked and its deep hours this month.']],
+  'month.ahead': ['Book deep work early', ['Pick the mornings for deep work up to four weeks ahead, before other things fill them.']],
+  'goals.season': ['Two or three goals', ['These lead everything else. Tick a step when it’s done.']],
+  'goals.projects': ['Three at a time', ['Only three projects can be active. The rest wait, so nothing is forgotten and nothing piles up.']]
+};
+const pane = $('#pane'), V = {}; let offPage = null;
+function go(tab, sub, still) {
+  S.tab = tab; if (sub) S.sub[tab] = sub; const s = S.sub[tab], [t, subs] = NAV[tab];
+  $('#h').textContent = t; $('#hs').textContent = WHEN[tab];
+  $('#subs').innerHTML = Object.entries(subs).map(([k, n]) => `<button role="tab" data-u="${k}" aria-selected="${k === s}">${n}</button>`).join('');
+  $$('#tabs button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  offPage?.(); offPage = null; pane.className = ''; pane.scrollTop = 0; pane.onclick = null; V[tab + '.' + s]();
+  if (!still) mv(pane, [{ opacity: 0 }, { opacity: 1 }], 200, null);
 }
+const again = () => go(S.tab, null, true);
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { closeSheet(); go(b.dataset.t); } };
+$('#subs').onclick = e => { const b = e.target.closest('button'); if (b) go(S.tab, b.dataset.u); };
 
-/* ---------- Today: plan on the left, what happened on the right ---------- */
-const tl = $('#tl'), N = new Map(), A = new Map();
-const nowl = el('<div id="nowl"><b class="num"></b></div>');
-const hours = el('<div aria-hidden="true"></div>'); tl.append(hours, nowl);
+/* ---------- Plan: the notebook page ---------- */
+const M = 44, L = 56; // the margin line, and where boxes begin
+V['today.plan'] = () => {
+  pane.className = 'page';
+  pane.innerHTML = '<div id="sum"><span class="s num" id="sums"></span><button class="pill" data-m="add">Add by hand</button></div><div id="page"></div>'; pageView($('#page'));
+};
+let page = null;
+function pageView(P) {
+  let H = P.clientHeight || 520, g, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], hold = null, moving = null, dead = false;
+  const nodes = new Map();
+  const rest = () => new Glide({ P: H, work: WORK, boxes: S.boxes });
+  P.innerHTML = Array.from({ length: 25 }, () => '<i class="ln"></i>').join('') + Array.from({ length: 24 }, (_, i) => `<b class="lb num" aria-hidden="true" style="font-weight:500"><span>${i}:00</span></b>`).join('')
+    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Press on an hour and glide down</span></div><div id="nowl"></div><div id="sel"></div><div id="half"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div>';
+  const ln = $$('.ln', P), lb = $$('.lb', P), poly = $('polyline', P), sel = $('#sel', P), half = $('#half', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P);
+  const at = v => { const i = Math.min(23, Math.max(0, Math.floor(v))); return lines[i] + (lines[i + 1] - lines[i]) * (v - i); };
+  const bell = y => amp < .004 ? 0 : amp * reach * Math.exp(-(((y - fy) / 46) ** 2));
+  g = rest(); lines = [...g.b];
 
-function drawBlocks({ stagger = 0, still } = {}) {
-  const keep = new Set(); let i = 0;
-  for (const b of S.blocks) {
-    keep.add(b.id);
-    let n = N.get(b.id), fresh = !n;
-    if (fresh) { n = el('<button class="b"></button>'); n.dataset.id = b.id; N.set(b.id, n); tl.append(n); }
-    const y = Y(b.s), h = Math.max(0, b.d * PX - 2), past = b.s + b.d <= S.now && !S.plan;
-    const moved = n._y !== y || n._h !== h;
-    n.className = `b ${b.k} ${past ? 'past' : ''} ${b.d < 25 ? 't1' : b.d < 32 ? 't2' : ''} ${b.d ? '' : 'gone'} ${n.classList.contains('lift') ? 'lift' : ''}`;
-    const label = b.k === 'free' ? 'No job yet' : b.n;
-    n.innerHTML = `${esc(label)}<span class="num">${dur(b.d)}</span>`;
-    n.setAttribute('aria-label', `${label}, ${clock(b.s)}, ${dur(b.d)}`);
-    n.tabIndex = b.d ? 0 : -1;
-    if (fresh || still) n.style.transition = 'none';
-    n.style.transitionDelay = moved && stagger && !calm() ? (i++ * stagger) + 'ms' : '0ms';
-    n.style.transform = `translateY(${y}px)`; n.style.height = h + 'px'; n._y = y; n._h = h;
-    if (fresh || still) { n.offsetWidth; n.style.transition = ''; }
-  }
-  for (const [id, n] of N) if (!keep.has(id)) {
-    N.delete(id);
-    if (still) n.remove(); else mv(n, [{ opacity: 1, transform: n.style.transform }, { opacity: 0, transform: n.style.transform + ' translateX(60px)' }], 'settle').then(() => n.remove());
-  }
-  const end = Math.max(S.fin, S.blocks.at(-1).s + S.blocks.at(-1).d);
-  tl.style.height = Y(end) + 14 + 'px';
-  hours.innerHTML = Array.from({ length: Math.floor((end - 540) / 60) + 1 }, (_, h) => `<span class="hr num" style="transform:translateY(${Y(540 + h * 60)}px)">${9 + h}:00</span>`).join('');
-}
-function drawActs(still) {
-  const keep = new Set();
-  for (const a of S.acts) {
-    keep.add(a.key);
-    let n = A.get(a.key), fresh = !n, d = a.e - a.s;
-    if (fresh) { n = el('<button class="a"></button>'); A.set(a.key, n); tl.append(n); n.onclick = () => { const x = S.acts.find(q => q.key === a.key); if (x?.k === 'none') fillGap(x); }; }
-    n.className = `a ${a.k} ${d < 25 ? 't1' : ''}`; n.textContent = a.n;
-    n.setAttribute('aria-label', `${a.n}, ${clock(a.s)} to ${clock(a.e)}`);
-    n.style.transform = `translateY(${Y(a.s)}px)`; n.style.height = d * PX - 2 + 'px';
-    if (fresh && !still) mv(n, [{ opacity: .4, transform: `translateY(${Y(a.s)}px) scaleY(0)` }, { opacity: 1, transform: `translateY(${Y(a.s)}px)` }], 'move');
-  }
-  for (const [k, n] of A) if (!keep.has(k)) { A.delete(k); n.remove(); }
-}
-function sums() {
-  const deep = S.acts.reduce((t, a) => t + (a.k === 'deep' || a.dp ? a.e - a.s : 0), 0);
-  let plan = 0, hit = 0; const last = S.acts.at(-1)?.e ?? 540;
-  for (const b of S.blocks) if (b.k !== 'buffer' && b.k !== 'free') for (let m = b.s; m < Math.min(b.s + b.d, last); m += 5) {
-    plan += 5; if (S.acts.some(a => a.s <= m && a.e > m && a.id === b.id)) hit += 5;
-  }
-  const sum = k => S.blocks.filter(b => b.k === k).reduce((t, b) => t + b.d, 0);
-  return { deep, match: plan ? Math.round(hit / plan * 100) : 0, pdeep: sum('deep'), pshal: sum('shallow') + sum('shut'), free: sum('free') };
-}
-function drawStats() {
-  const s = sums();
-  $('#dayh').textContent = S.plan ? 'Plan the day' : 'Today';
-  if (S.plan) {
-    roll($('#sdeep'), dur(s.pdeep)); $('#sbook').textContent = s.pdeep > 240 ? 'deep, above 4 h' : 'deep';
-    roll($('#smatch'), dur(s.free)); $('#smatch').nextElementSibling.textContent = 'without a job';
-    $('#mdeep').style.setProperty('--v', Math.min(1, s.pdeep / 240)); $('#mmatch').style.setProperty('--v', 1 - s.free / 445);
-  } else {
-    roll($('#sdeep'), dur(s.deep)); $('#sbook').textContent = 'deep of ' + dur(150);
-    roll($('#smatch'), s.match + '%'); $('#smatch').nextElementSibling.textContent = 'plan match';
-    $('#mdeep').style.setProperty('--v', Math.min(1, s.deep / 150)); $('#mmatch').style.setProperty('--v', s.match / 100);
-  }
-}
-function drawJournal() {
-  $('#jl').innerHTML = S.jour.map(j => `<li><span class="num">${clock(j.t)}</span><div><h3>${esc(j.n)}</h3><p>${esc(j.x)}</p></div></li>`).join('') || '<li><span></span><p class="s">The day’s first line goes here.</p></li>';
-  $('#jr').hidden = S.plan;
-}
-function drawDock() {
-  const d = $('#dock'), c = cur();
-  if (S.plan) {
-    const left = TASKS.filter(id => !S.blocks.some(b => b.id === id));
-    d.innerHTML = `<div id="tray">${left.map(id => { const t = info(id); return `<button class="task ${t.k}" data-task="${id}">${t.n}<span class="num">${dur(t.d)}</span></button>`; }).join('') || '<p class="s" style="padding:18px 0">Every task has a place.</p>'}</div>
-      <div class="row"><button class="btn f" data-do="fill">Fill my day</button><button class="btn go f" data-do="startday" ${left.length ? 'disabled' : ''}>Start the day</button></div>`;
-    $$('.task', d).forEach(dragTask);
-  } else if (S.now < 540) {
-    d.innerHTML = '<button class="btn go wide" data-do="startday">Start</button>';
-  } else {
-    d.innerHTML = `<button class="row wide" data-do="open" style="justify-content:space-between"><h3>${esc(c.n)}</h3><small class="num">${c.s + c.d - S.now} min left</small></button>
-      <div class="row">${c.k === 'shut' ? '<button class="btn go f" data-do="shutdown">Begin shutdown</button>' : '<button class="pill f" data-do="over" style="text-align:center">Running over</button><button class="pill f" data-do="early" style="text-align:center">Finished early</button>'}</div>`;
-  }
-}
-function setNow(m, still) {
-  S.now = m; if (still) nowl.style.transition = 'none';
-  nowl.style.transform = `translateY(${Y(m)}px)`; nowl.hidden = S.plan || m < 540; $('b', nowl).textContent = clock(m);
-  if (still) { nowl.offsetWidth; nowl.style.transition = ''; }
-}
-function drawToday(o = {}) { drawBlocks(o); drawActs(o.still); setNow(S.now, o.still); drawStats(); drawJournal(); drawDock(); }
-function lookAt(m, smooth) { const top = Math.max(0, Y(m) - 60); const s = $('#ds'); s.scrollTo ? s.scrollTo({ top, behavior: smooth && !calm() ? 'smooth' : 'auto' }) : s.scrollTop = top; }
-
-/* ---------- planning: tap, drag, or let the rules fill it ---------- */
-const emptyDay = () => flow([B('f1', '', 'free', 250), clone(info('lunch')), B('f2', '', 'free', 195), clone(info('shut'))]);
-function place(id, from, gapId) {
-  const t = clone(info(id));
-  const fits = b => b.k === 'free' && b.d >= t.d;
-  const i = Math.max(-1, S.blocks.findIndex(b => b.id === gapId && fits(b))) >= 0 ? S.blocks.findIndex(b => b.id === gapId) : S.blocks.findIndex(fits);
-  if (i < 0) return toast('That doesn’t fit today, so it stays on the list.');
-  S.blocks[i].d -= t.d; S.blocks.splice(i, 0, t); flow(S.blocks);
-  drawToday(); lookAt(t.s, true); land(N.get(id), from);
-}
-function land(n, from, delay = 0) {
-  if (!n || !from) return;
-  const r = n.getBoundingClientRect(), y = n._y;
-  mv(n, [{ transform: `translate(${from.left - r.left}px,${y + from.top - r.top}px) scale(${from.width / (r.width || 1)},${from.height / (r.height || 1)})`, transformOrigin: '0 0', zIndex: 9 }, { transform: `translateY(${y}px)`, transformOrigin: '0 0', zIndex: 9 }], 'move', delay);
-}
-function fill() {
-  const rects = Object.fromEntries($$('#tray .task').map(t => [t.dataset.task, t.getBoundingClientRect()]));
-  const before = new Set(S.blocks.map(b => b.id));
-  S.blocks = flow(clone(BASE)); drawToday({ stagger: 25 }); lookAt(540, true);
-  S.blocks.filter(b => !before.has(b.id)).forEach((b, i) => {
-    const n = N.get(b.id);
-    if (rects[b.id]) land(n, rects[b.id], i * 55);
-    else mv(n, [{ opacity: 0, transform: `translateY(${n._y}px) scale(.9)` }, { opacity: 1, transform: `translateY(${n._y}px)` }], 'pop', i * 55);
-  });
-  toast('Deep work first, small tasks together, spare time kept.');
-}
-function dragTask(t) {
-  let g = null, sx, sy;
-  t.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
-  t.addEventListener('pointermove', e => {
-    if (!e.buttons && e.pointerType === 'mouse') return;
-    if (!g && sy - e.clientY > 10) {
-      const r = t.getBoundingClientRect(), a = $('#app').getBoundingClientRect();
-      g = t.cloneNode(true); g.classList.add('fly'); Object.assign(g.style, { left: r.left - a.left + 'px', top: r.top - a.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-      $('#app').append(g); t.style.opacity = .3; try { t.setPointerCapture(e.pointerId); } catch {}
+  function sync() { // one button for each box
+    const keep = new Set(S.boxes.map(b => b.id));
+    for (const [id, n] of nodes) if (!keep.has(id)) { nodes.delete(id); mv(n, [{ opacity: 1 }, { opacity: 0 }], 160, null).then(() => n.remove()); }
+    for (const b of sortB()) {
+      let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; nodes.set(b.id, n); }
+      const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n.style.setProperty('--c', hue(task(b.t)));
+      n.innerHTML = `<span>${esc(nm)}</span><small>${k === 'deep' ? 'Deep' : k === 'none' ? 'Tap to choose' : ''}</small>`;
+      n.setAttribute('aria-label', `${nm}, ${clock(b.s)} to ${clock(b.e)}${k === 'deep' || k === 'shallow' ? ', ' + k : ''}. Arrow keys move it.`); P.append(n);
     }
-    if (g) g.style.transform = `translate(${e.clientX - sx}px,${e.clientY - sy}px) scale(1.05)`;
-  });
-  const end = e => {
-    if (!g) return; const r = g.getBoundingClientRect(); g.remove(); g = null; t.style.opacity = ''; t._dragged = true; setTimeout(() => t._dragged = false, 50);
-    const box = $('#ds').getBoundingClientRect(), mid = r.top + r.height / 2;
-    if (e.type === 'pointerup' && mid < box.bottom) {
-      const m = 540 + (mid - tl.getBoundingClientRect().top) / PX, gap = S.blocks.find(b => b.k === 'free' && m >= b.s && m < b.s + b.d);
-      place(t.dataset.task, r, gap?.id);
+    const d = total(b => kind(b) === 'deep'), s = total(b => kind(b) === 'shallow'); $('#sums').textContent = S.boxes.length ? `Deep ${dur(d)}, shallow ${dur(s)}` : 'Nothing planned yet';
+    empty.hidden = !!S.boxes.length || S.tour >= 0; nowl.hidden = S.tour >= 0 || S.now >= 24; draw();
+  }
+  function draw() {
+    for (let i = 0; i < 25; i++) ln[i].style.transform = `translate(${bell(lines[i]).toFixed(1)}px,${lines[i].toFixed(1)}px)`;
+    for (let i = 0; i < 24; i++) {
+      const h = lines[i + 1] - lines[i], y = (lines[i] + lines[i + 1]) / 2, o = bell(y), k = reach ? o / reach : 0, n = lb[i];
+      n.style.transform = `translate(${o.toFixed(1)}px,${(y - 9).toFixed(1)}px) scale(${(1 + .4 * k).toFixed(3)})`;
+      n.style.opacity = h < 8 ? 0 : h < 14 && i % 2 && k < .5 ? 0 : 1; n.classList.toggle('near', k > .55);
+    }
+    let p = ''; for (let y = 0; y <= H + 1; y += H / 48) p += (M + bell(y)).toFixed(1) + ',' + y.toFixed(1) + ' '; poly.setAttribute('points', p);
+    for (const b of S.boxes) { const n = nodes.get(b.id); if (!n) continue; const y = at(b.s) + 1, h = Math.max(3, at(b.e) - at(b.s) - 2); n.style.transform = `translateY(${y.toFixed(1)}px)`; n.style.height = h.toFixed(1) + 'px'; const c = n._k + (h < 13 ? ' xs' : h < 24 ? ' sm' : '') + (moving?.b === b && moving.on ? ' held' : ''); if (n._c !== c) n.className = n._c = c; }
+    nowl.style.transform = `translateY(${at(S.now).toFixed(1)}px)`; empty.style.transform = `translateY(${at(12).toFixed(1)}px)`;
+    if (g.on) {
+      sel.style.transform = `translateY(${se[0].toFixed(1)}px)`; sel.style.height = Math.max(4, se[1] - se[0]).toFixed(1) + 'px';
+      if (g.open !== null) half.style.transform = `translateY(${((lines[g.open] + lines[g.open + 1]) / 2 - 1).toFixed(1)}px)`;
+    }
+    if (say.style.visibility === 'visible') { const y = fy - 84 < 0 ? fy + 56 : fy - 84; say.style.transform = `translate(-50%,${Math.min(H - 44, y).toFixed(1)}px)`; }
+  }
+  function frame(ts) {
+    raf = 0; if (dead) return; const dt = Math.min(50, ts - (last || ts - 16)); last = ts;
+    if (g.on) g.tick(performance.now());
+    const goal = g.lines(), k = calm() ? 1 : 1 - Math.exp(-dt / 48), k2 = calm() ? 1 : 1 - Math.exp(-dt / 38); let still = true;
+    for (let i = 0; i < 25; i++) { const d = goal[i] - lines[i]; lines[i] += d * k; if (Math.abs(d) > .2) still = false; else lines[i] = goal[i]; }
+    const want = (g.on || moving?.on) && !calm() ? 1 : 0; amp += (want - amp) * (1 - Math.exp(-dt / 70)); if (Math.abs(want - amp) > .004) still = false; else amp = want;
+    if (g.on) { fy = g.y; const [a, b] = g.sel(), y = [at(a) + 1, at(b) - 1]; se = se.map((v, i) => v + (y[i] - v) * k2); read(a, b); }
+    draw(); if (g.on || moving?.on || !still) raf = requestAnimationFrame(frame); else last = 0;
+  }
+  const run = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  let said = '';
+  function read(a, b) { const t = `${clock(a)} to ${clock(b)}, ${dur(b - a)}`; if (t !== said) { said = say.textContent = t; try { if (hold) navigator.vibrate?.(4); } catch {} } half.style.opacity = g.open !== null ? 1 : 0; }
+
+  /* one finger: on paper it draws, on a box it moves the box */
+  const press = (y, x) => {
+    g = rest(); const v = g.inv(y); if (!g.down(y, performance.now())) return false;
+    fy = y; reach = Math.max(18, Math.min(52, (x ?? 190) - M - 30)); const [a, b] = g.sel(); se = [at(a) + 1, at(b) - 1]; sel.style.visibility = say.style.visibility = 'visible'; P.classList.add('touch'); read(a, b); run(); return true;
+  };
+  const lift = keep => {
+    const [a, b] = g.up() || [0, 0]; sel.style.visibility = say.style.visibility = 'hidden'; half.style.opacity = 0; P.classList.remove('touch'); hold = null; run();
+    if (!keep || !free(a, b)) return; const n = box(a, b, null, 0); S.boxes.push(n); sync(); fire('made', n); chooseTask(n, true);
+  };
+  const Yof = e => e.clientY - P.getBoundingClientRect().top;
+  P.onpointerdown = e => {
+    if (hold || moving || e.button > 0) return; const y = Yof(e), hit = e.target.closest?.('.bx');
+    if (hit) { const b = S.boxes.find(q => q.id === hit.dataset.b); moving = { b, id: e.pointerId, y0: y, on: false, off: rest().inv(y) - b.s, was: [b.s, b.e] }; }
+    else if (press(y, e.clientX - P.getBoundingClientRect().left)) hold = { id: e.pointerId };
+    try { P.setPointerCapture(e.pointerId); } catch {}
+  };
+  P.onpointermove = e => {
+    const y = Yof(e);
+    if (hold?.id === e.pointerId) { g.move(y, performance.now()); run(); }
+    if (moving?.id === e.pointerId) {
+      if (!moving.on) { if (Math.abs(y - moving.y0) < 7) return; moving.on = true; P.classList.add('touch'); say.style.visibility = 'visible'; reach = 40; }
+      const b = moving.b, len = b.e - b.s, s = Math.round((g.inv(y) - moving.off) * 2) / 2; if (free(s, s + len, b)) { b.s = s; b.e = s + len; }
+      fy = Math.max(0, Math.min(H, y)); say.textContent = `${clock(b.s)} to ${clock(b.e)}`; run();
     }
   };
-  t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+  P.onpointerup = e => {
+    if (hold?.id === e.pointerId) return lift(true);
+    if (moving?.id !== e.pointerId) return; const m = moving; moving = null; say.style.visibility = 'hidden'; P.classList.remove('touch'); run();
+    if (!m.on) editBox(m.b); else { sync(); if (m.was[0] !== m.b.s) { fire('moved'); if (S.tour < 0) toast('Moved to ' + clock(m.b.s), () => { [m.b.s, m.b.e] = m.was; sync(); }); } }
+  };
+  P.onpointercancel = e => { if (hold?.id === e.pointerId) lift(false); if (moving?.id === e.pointerId) { [moving.b.s, moving.b.e] = moving.was; moving = null; say.style.visibility = 'hidden'; P.classList.remove('touch'); run(); } };
+  P.oncontextmenu = e => e.preventDefault();
+  P.onclick = e => { const n = e.target.closest('.bx'); if (n && e.detail === 0) editBox(S.boxes.find(b => b.id === n.dataset.b)); }; // a keyboard press
+  P.onkeydown = e => {
+    const b = S.boxes.find(q => q.id === e.target.dataset?.b), d = { ArrowUp: -.5, ArrowDown: .5 }[e.key]; if (!b) return;
+    if (d) { e.preventDefault(); const s = e.shiftKey ? b.s : b.s + d, t = b.e + d; if (free(s, t, b)) { b.s = s; b.e = t; sync(); nodes.get(b.id).focus(); fire('moved'); } }
+    if (e.key === 'Delete') removeBox(b);
+  };
+  const ro = globalThis.ResizeObserver ? new ResizeObserver(() => { const h = P.clientHeight; if (h && h !== H && !g.on) { H = h; g = rest(); lines = [...g.b]; draw(); } }) : null; ro?.observe(P);
+  page = {
+    sync, async show(from, to, holdMs) { // the guide's own finger uses the very same rules
+      if (g.on || moving) return; const G = $('#ghost', P), W = P.clientWidth || 320, x = W * .55, r = rest(); let y = r.pos(from); const put = () => G.style.transform = `translate(${x}px,${y}px)`;
+      put(); G.style.visibility = 'visible'; await mv(G, [{ opacity: 0 }, { opacity: 1 }], 300, null); if (dead || !press(y, x)) { G.style.visibility = 'hidden'; return; }
+      const end = r.pos(to), t0 = performance.now(), T = holdMs ? 0 : 750; await wait(holdMs ? holdMs : 120);
+      if (T) await new Promise(res => { const y0 = y, f = () => { const q = Math.min(1, (performance.now() - t0 - 120) / T); y = y0 + (end - y0) * q; put(); g.move(y, performance.now()); q < 1 && !dead ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+      await wait(150); G.style.visibility = 'hidden'; if (!dead) lift(true);
+    }, busy: () => g.on, geometry: () => ({ H, lines, amp, fy })
+  };
+  offPage = () => { dead = true; ro?.disconnect(); page = null; };
+  sync();
 }
+function removeBox(b) { const keep = b; S.boxes = S.boxes.filter(x => x !== b); closeSheet(); page?.sync(); toast('Removed.', () => { if (free(keep.s, keep.e)) { S.boxes.push(keep); page?.sync(); } }); }
 
-/* hold a block, then drag: the others make room */
-let drag = null;
-tl.addEventListener('pointerdown', e => {
-  const n = e.target.closest('.b'); if (!n) return;
-  const b = S.blocks.find(x => x.id === n.dataset.id);
-  if (!b || b.fixed || b.k === 'free' || (!S.plan && b.s <= S.now)) return;
-  drag = { n, b, y0: e.clientY, py: n._y, id: e.pointerId, on: false };
-  drag.t = setTimeout(() => { if (!drag) return; drag.on = true; n.classList.add('lift'); n.style.transition = 'box-shadow .16s'; n.style.transform = `translateY(${n._y}px) scale(1.04)`; try { n.setPointerCapture(e.pointerId); navigator.vibrate?.(8); } catch {} }, 230);
-});
-tl.addEventListener('pointermove', e => {
-  if (!drag) return; const dy = e.clientY - drag.y0;
-  if (!drag.on) { if (Math.abs(dy) > 8) { clearTimeout(drag.t); drag = null; } return; }
-  const y = drag.py + dy, mid = y + drag.n._h / 2; drag.n.style.transform = `translateY(${y}px) scale(1.04)`;
-  const i = S.blocks.indexOf(drag.b), can = b => b && !b.fixed && (S.plan || b.s > S.now);
-  let j = i; const up = S.blocks[i - 1], dn = S.blocks[i + 1];
-  if (can(up) && mid < Y(up.s) + up.d * PX / 2) j = i - 1; else if (can(dn) && mid > Y(dn.s) + dn.d * PX / 2) j = i + 1;
-  if (j !== i) {
-    S.blocks.splice(i, 1); S.blocks.splice(j, 0, drag.b); flow(S.blocks);
-    const keep = drag.n; drawBlocks(); keep.style.transition = 'box-shadow .16s'; keep.style.transform = `translateY(${y}px) scale(1.04)`;
-  }
-});
-const drop = () => { if (!drag) return; clearTimeout(drag.t); const { n, on } = drag; drag = null; if (on) { n.style.transition = ''; n.classList.remove('lift'); n._dragged = true; setTimeout(() => n._dragged = false, 60); drawBlocks(); } };
-tl.addEventListener('pointerup', drop); tl.addEventListener('pointercancel', drop);
-tl.addEventListener('contextmenu', e => e.preventDefault());
-tl.addEventListener('touchmove', e => { if (drag?.on) e.preventDefault(); }, { passive: false });
-tl.addEventListener('click', e => { const n = e.target.closest('.b'); if (n && !n._dragged) blockSheet(S.blocks.find(b => b.id === n.dataset.id)); });
-
-/* ---------- sheets grow and shrink from the bottom, by moving, never by resizing ---------- */
+/* ---------- sheets ---------- */
+const sheet = $('#sheet'), card = $('#card'), scrim = $('#scrim'); let onSheet = {}, onCard = {};
 function swap(sh, html) {
-  const body = $('.body', sh), was = sh.classList.contains('on') ? sh.offsetHeight : 0;
-  sh.style.setProperty('--vh', $('#app').clientHeight + 'px');
+  const body = $('.body', sh), was = sh.classList.contains('on') ? sh.offsetHeight : 0; sh.style.setProperty('--vh', app.clientHeight + 'px');
   body.innerHTML = html; body.scrollTop = 0; sh.classList.add('on'); sh.inert = false;
-  const diff = was ? sh.offsetHeight - was : 0;
-  mv(sh, was ? [{ transform: `translateY(${diff}px)` }, { transform: 'none' }] : [{ transform: 'translateY(105%)' }, { transform: 'none' }], was ? 'settle' : 'move');
-  rise([...body.children].slice(0, 9), 28);
+  mv(sh, [{ transform: was ? `translateY(${sh.offsetHeight - was}px)` : 'translateY(105%)' }, { transform: 'none' }], 470, '--settle');
 }
-function shutSheet(sh, quiet) {
-  if (!sh.classList.contains('on')) return Promise.resolve();
-  sh.inert = true;
-  if (quiet) { sh.classList.remove('on'); return Promise.resolve(); }
-  return mv(sh, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(105%)', opacity: calm() ? 0 : 1 }], 'settle', 0, 380).then(() => sh.classList.remove('on'));
-}
-const sheet = $('#sheet'), card = $('#card'), scrim = $('#scrim');
-let onSheet = {}, onCard = {}, sheetClose = null;
-function openSheet(html, acts, { dim = true, close } = {}) { onSheet = acts || {}; sheetClose = close || null; scrim.classList.toggle('on', dim); swap(sheet, html); }
-function closeSheet() { scrim.classList.remove('on'); $('#ds').style.paddingBottom = ''; const c = sheetClose; sheetClose = null; c?.(); return shutSheet(sheet); }
-scrim.onclick = closeSheet;
-sheet.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) onSheet[b.dataset.a]?.(b, e); });
-card.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b._busy) onCard[b.dataset.a]?.(b, e); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if ($('#guide').classList.contains('on')) guide(false); } });
-const head = (h, s) => `<div class="top"><div><h2>${h}</h2>${s ? `<p class="s num">${s}</p>` : ''}</div><button class="link" data-a="x">Close</button></div>`;
+function hideSheet(sh) { if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; return mv(sh, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(105%)', opacity: calm() ? 0 : 1 }], 300).then(() => { if (sh.inert) sh.classList.remove('on'); }); }
+let opened = 0;
+const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
+function openSheet(html, acts) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html); }
+function closeSheet() { scrim.classList.remove('on'); return hideSheet(sheet); }
+scrim.onclick = () => { if (S.tour < 0 && performance.now() - opened > 350) closeSheet(); };
+sheet.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onSheet[b.dataset.a]?.(b); };
+card.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onCard[b.dataset.a]?.(b); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.tour < 0) closeSheet(); });
+const top_ = (h, s = '', x = 'Close') => `<div class="top"><div><h2>${h}</h2>${s ? `<p class="s num">${s}</p>` : ''}</div>${x ? `<button class="link" data-a="x">${x}</button>` : ''}</div>`;
+const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.id}" style="--c:${hue(t)}"><i class="sw" ${t.c ? '' : 'style="background:none;border:2px dotted var(--mute)"'}></i>${esc(t.n)}${extra}</button>`;
+const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
-/* the pressed answer fills with ink from where you touched it */
-function press(b, e) {
-  const r = b.getBoundingClientRect(), x = (e?.clientX || r.left + r.width / 2) - r.left, y = (e?.clientY || r.top + r.height / 2) - r.top;
-  const i = el('<i class="ink"></i>'); i.style.left = x - 10 + 'px'; i.style.top = y - 10 + 'px'; b.append(i); b.classList.add('hit'); b._busy = true;
-  const k = Math.max(4, r.width / 8);
-  if (calm()) i.style.transform = `scale(${k})`;
-  return mv(i, [{ transform: 'scale(0)' }, { transform: `scale(${k})` }], 'settle', 0, 420).then(() => { i.style.transform = `scale(${k})`; }).then(() => wait(calm() ? 120 : 0));
+function chooseTask(b, fresh) {
+  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}</div><button class="opt" style="margin-top:8px;justify-content:center" data-a="new">New task</button>`, {
+    t: x => { const t = task(x.dataset.id); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh); },
+    new: () => newTask(t => { b.t = t.id; page?.sync(); fire('task', t); depth(b, fresh); }, () => chooseTask(b, fresh))
+  });
+}
+function newTask(then, back) {
+  const used = TASKS.map(t => t.c); let c = Object.keys(HUES).find(k => !used.includes(k)) || 'slate';
+  openSheet(top_('New task', '', 'Back') + `<input class="in" id="nt" placeholder="Name" aria-label="Name of the task" autocomplete="off"><p class="s" style="margin:14px 0 8px">Its color</p><div class="row w">${Object.entries(HUES).map(([k, v]) => `<button class="ic" data-a="c" data-c="${k}" aria-label="${k}" aria-pressed="${k === c}" style="background:${v};color:#fff">${k === c ? '✓' : ''}</button>`).join('')}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Add task</button>`, {
+    c: x => { c = x.dataset.c; $$('[data-c]', sheet).forEach(y => { y.textContent = y === x ? '✓' : ''; y.setAttribute('aria-pressed', y === x); }); },
+    ok: () => { const n = $('#nt').value.trim(); if (!n) return $('#nt').focus(); const t = { id: 't' + ++uid, n, c, deep: 0 }; TASKS.splice(-2, 0, t); then(t); }, x: back
+  }); $('#nt').focus();
+}
+/* deep or shallow: pull the task down to go deep, or tap a half */
+const padHtml = b => `<div class="pad" id="pad"><button data-a="d" data-d="0" aria-pressed="${!b.deep}"><b>Shallow</b><small>Easy to pause</small></button><button data-a="d" data-d="1" aria-pressed="${!!b.deep}"><b>Deep</b><small>Needs your full focus</small></button><div class="puck bx" id="puck" aria-hidden="true" style="--c:${hue(task(b.t))}">${esc(nameOf(b))}</div></div>`;
+function padOn(b) {
+  const p = $('#puck'), H = 79.5; let d = null;
+  const set = (v, y) => { b.deep = v; p.classList.toggle('deep', !!v); p.classList.toggle('shallow', !v); p.style.transform = `translateY(${y ?? v * H}px)`; $$('#pad button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.d === v)); page?.sync(); };
+  set(b.deep);
+  p.onpointerdown = e => { d = { y: e.clientY, o: b.deep * H }; p.classList.add('drag'); try { p.setPointerCapture(e.pointerId); } catch {} };
+  p.onpointermove = e => { if (!d) return; const y = Math.max(0, Math.min(H, d.o + e.clientY - d.y)), v = y > H / 2 ? 1 : 0; if (v !== b.deep) set(v, y); else p.style.transform = `translateY(${y}px)`; };
+  p.onpointerup = p.onpointercancel = () => { if (!d) return; d = null; p.classList.remove('drag'); set(b.deep); };
+  return x => set(+x.dataset.d);
+}
+function depth(b, fresh) {
+  openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + '<button class="btn go wide" data-a="ok">Done</button>', { d: x => set(x), ok: () => { fire('depth', b); done(b); } }); const set = padOn(b);
+}
+function done(b) { closeSheet(); page?.sync(); if (S.tab !== 'today') again(); fire('saved', b); }
+function editBox(b) {
+  if (!b) return; fire('tapped'); const t = task(b.t); if (!t && S.tour < 0) return chooseTask(b);
+  const st = (k, l, v) => `<div class="row sp"><span>${l}</span><div class="step"><button data-a="${k}" data-v="-.5" aria-label="${l} earlier">−</button><b class="num" id="${k}">${clock(v)}</b><button data-a="${k}" data-v=".5" aria-label="${l} later">+</button></div></div>`;
+  const time = k => x => { const v = +x.dataset.v, s = b.s + (k === 's' ? v : 0), e = b.e + (k === 'e' ? v : 0); if (!free(s, e, b)) return mv($('#' + k), [{ transform: 'none' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); b.s = s; b.e = e; $('#s').textContent = clock(s); $('#e').textContent = clock(e); $('.top p', sheet).textContent = span(b); page?.sync(); };
+  openSheet(top_(esc(nameOf(b)), span(b), '') + (t && !t.rest ? padHtml(b) : '') + `<div class="stack">${st('s', 'Starts', b.s)}${st('e', 'Ends', b.e)}</div><div class="row" style="margin-top:14px"><button class="btn f" data-a="rm">Remove</button><button class="btn f" data-a="ch">Change task</button></div><button class="btn go wide" style="margin-top:8px" data-a="ok">Done</button>`,
+    { d: x => set?.(x), s: time('s'), e: time('e'), rm: () => { removeBox(b); fire('closed'); }, ch: () => chooseTask(b), ok: () => { done(b); fire('closed'); } });
+  const set = t && !t.rest ? padOn(b) : null;
+}
+function addByHand() {
+  let s = 9; while (s < 23.5 && !free(s, s + .5)) s += .5; let e = free(s, s + 1) ? s + 1 : s + .5;
+  const st = (k, l, v) => `<div class="row sp"><span>${l}</span><div class="step"><button data-a="${k}" data-v="-.5" aria-label="${l} earlier">−</button><b class="num" id="${k}">${clock(v)}</b><button data-a="${k}" data-v=".5" aria-label="${l} later">+</button></div></div>`;
+  const ch = k => x => { const v = +x.dataset.v; if (k === 's') { s = Math.max(0, Math.min(23.5, s + v)); e = Math.max(e, s + .5); } else e = Math.max(s + .5, Math.min(24, e + v)); $('#s').textContent = clock(s); $('#e').textContent = clock(e); const ok = free(s, e); $('#okb').disabled = !ok; $('#clash').textContent = ok ? '' : 'Another box is already there.'; };
+  openSheet(top_('Add a box', 'The same as a glide, by hand') + `<div class="stack">${st('s', 'Starts', s)}${st('e', 'Ends', e)}</div><p class="s" id="clash" style="min-height:22px;margin-top:8px"></p><button class="btn go wide" id="okb" data-a="ok">Choose the task</button><button class="btn wide" style="margin-top:8px" data-a="fill">Fill my day for me</button>`,
+    { s: ch('s'), e: ch('e'), ok: () => { const b = box(s, e, null, 0); S.boxes.push(b); page?.sync(); chooseTask(b, true); }, fill: () => { const was = S.boxes; S.boxes = was.concat(sample().filter(n => !was.some(b => n.s < b.e && n.e > b.s))); closeSheet(); page?.sync(); toast('Deep work first, then the rest.', () => { S.boxes = was; page?.sync(); }); } });
 }
 
-function blockSheet(b) {
-  if (!b || !b.d) return;
-  if (b === cur() && !S.plan && S.now >= 540) return openNow();
-  if (b.k === 'shut') return openSheet(head('Shutdown', `${clock(b.s)} to ${clock(b.s + b.d)}`) + '<button class="btn go wide" data-a="go">Begin shutdown</button>', { x: closeSheet, go: () => { closeSheet(); shutdown(); } });
-  if (b.k === 'free') return toast('Tap a task below to give this time a job.');
-  const i = S.blocks.indexOf(b), can = j => S.blocks[j] && !S.blocks[j].fixed && !b.fixed && (S.plan || S.blocks[j].s > S.now);
-  const past = b.s + b.d <= S.now && !S.plan;
-  const move = j => { S.blocks.splice(i, 1); S.blocks.splice(j, 0, b); flow(S.blocks); drawToday({ stagger: 25 }); closeSheet(); };
-  openSheet(head(esc(b.n), `${clock(b.s)} to ${clock(b.s + b.d)}, ${dur(b.d)}`) + (past ? '<p>This part of the plan has passed. What happened is on the right.</p>' : b.fixed ? '<p>This one is fixed, so the rest of the day moves around it.</p>' :
-    `<div class="row"><button class="btn f" data-a="up" ${can(i - 1) ? '' : 'disabled'}>Earlier</button><button class="btn f" data-a="dn" ${can(i + 1) ? '' : 'disabled'}>Later</button></div><p class="s" style="margin-top:12px">Or hold the block and drag it.</p>`),
-    { x: closeSheet, up: () => move(i - 1), dn: () => move(i + 1) });
+/* ---------- Now ---------- */
+V['today.now'] = () => {
+  const b = cur(), nx = sortB().find(x => x.s >= (b ? b.e : S.now)), k = b && kind(b);
+  pane.innerHTML = (b ? `<div class="bx ${k}" style="--c:${hue(task(b.t))};border-radius:22px;padding:22px 20px"><p style="font-size:15px">${k === 'deep' ? 'Deep work' : k === 'shallow' ? 'Shallow work' : 'Rest'}</p><h2 style="font-size:28px">${esc(nameOf(b))}</h2><p class="big num" style="margin-top:20px">${Math.round((b.e - S.now) * 60)}</p><p style="font-size:15px">minutes left, until ${clock(b.e)}</p></div>
+    <p class="s" style="margin:14px 2px">${k === 'deep' ? 'The phone stays quiet until then. Only a small dot appears.' : 'The next check-in comes at ' + clock(S.now + .5) + '.'}</p><div class="row"><button class="btn f" data-o="over">Running over</button><button class="btn f" data-o="end">Finished</button></div>`
+    : '<h2>Nothing planned right now</h2><p class="s" style="margin:6px 0 16px">Make a box on the Plan page when you’re ready.</p>')
+    + (nx ? `<div class="item row sp" style="margin-top:20px"><span><small>Next, at ${clock(nx.s)}</small><h3>${esc(nameOf(nx))}</h3></span><i class="sw" style="--c:${hue(task(nx.t))};width:22px;height:22px;border-radius:7px"></i></div>` : '')
+    + '<div class="item"><button class="btn wide" data-o="shut">Close the day</button></div>';
+  pane.onclick = e => { const o = e.target.closest('[data-o]')?.dataset.o; if (o === 'over') over(b); if (o === 'end') boxEnd(b); if (o === 'shut') shutdown(); };
+};
+/* running over: later boxes slide just far enough, and free time soaks it up */
+function pushed(list, id, add) {
+  const p = list.map(b => ({ ...b })).sort((a, b) => a.s - b.s), i = p.findIndex(b => b.id === id), fixed = p.filter((b, j) => j > i && b.t === 'lunch'); p[i].e += add; let moved = 0, t = p[i].e;
+  const wall = fixed.find(f => p[i].s < f.e && t > f.s);
+  for (const b of p.slice(i + 1)) { if (fixed.includes(b)) continue; const n = b.e - b.s; let x = Math.max(b.s, t); for (const f of fixed) if (x < f.e && x + n > f.s) x = f.e; if (x !== b.s) { b.s = x; b.e = x + n; moved++; } t = b.e; }
+  p.sort((a, b) => a.s - b.s); return { p, moved, wall, late: Math.max(0, p.at(-1).e - FIN) };
+}
+function over(b, title = 'How much longer?') {
+  const show = add => {
+    const r = pushed(S.boxes, b.id, add), last = r.p.at(-1);
+    const no = r.wall || last.e > 24, txt = r.wall ? `Lunch is fixed at ${clock(r.wall.s)}, so this doesn’t fit.` : last.e > 24 ? 'That runs past midnight.' : r.late ? `${nameOf(last)} would end at ${clock(last.e)}, after your finish time of ${clock(FIN)}.` : r.moved ? `${r.moved === 1 ? 'One box moves' : r.moved + ' boxes move'} later. You still finish by ${clock(FIN)}.` : 'Nothing else has to move.';
+    const use = drop => { S.boxes = drop ? pushed(S.boxes.filter(x => x.id !== last.id), b.id, add).p : r.p; closeSheet(); if (S.tour < 0) go('today', 'plan'); toast('Plan updated. Changing it never lowers your score.'); };
+    openSheet(top_(title, esc(nameOf(b))) + `<div class="row">${[.5, 1, 1.5].map(v => `<button class="pill f" style="text-align:center" data-a="m" data-v="${v}" aria-pressed="${v === add}">+${dur(v)}</button>`).join('')}</div><p style="margin:16px 0">${txt}</p>`
+      + (r.late && !no && last.id !== b.id ? `<div class="stack"><button class="btn go" data-a="tom">Move ${esc(nameOf(last))} to tomorrow</button><button class="btn" data-a="use">Work later today</button></div>` : `<button class="btn go wide" data-a="use" ${no ? 'disabled' : ''}>Use this plan</button>`), { m: x => show(+x.dataset.v), use: () => use(false), tom: () => use(true) });
+  }; show(.5);
 }
 
-/* ---------- Repair the day ---------- */
-function repairPlan(list, id, add) {
-  const p = clone(list), i = p.findIndex(b => b.id === id); let need = add;
-  p[i].d += add;
-  let j = i + 1; const seg = []; while (p[j] && !p[j].fixed) seg.push(p[j++]);
-  for (const b of seg) if (b.k === 'buffer' && need) { const t = Math.min(b.d, need); b.d -= t; need -= t; }
-  for (const b of seg) if (b.k === 'break' && b.d > 10 && need) { const t = Math.min(b.d - 10, need); b.d -= t; need -= t; }
-  return { p: flow(p), need, seg, fixed: p[j] };
-}
-function repair(id, { add = 0, title = 'Running over', done } = {}) {
-  const first = clone(S.blocks), b = first.find(x => x.id === id);
-  const ghosts = first.filter(x => x.s > b.s && x.d).map(x => { const g = el('<div class="old"></div>'); g.style.transform = `translateY(${Y(x.s)}px)`; g.style.height = x.d * PX - 2 + 'px'; return g; });
-  let saved = false;
-  const clear = () => ghosts.forEach((g, i) => mv(g, [{ opacity: .5 }, { opacity: 0 }], 'quick', i * 20).then(() => g.remove()));
-  const show = n => {
-    add = n; const r = repairPlan(first, id, n); S.blocks = r.p; tl.prepend(...ghosts); drawBlocks({ stagger: 28 });
-    let t, opts = '';
-    if (!r.need) t = first.some(x => x.k === 'buffer' && x.s > b.s && x.d) ? 'The buffer covers it. You still finish at ' + clock(S.fin) + '.' : 'It fits.';
-    else {
-      t = `${dur(r.need)} no longer fits. What gives way?`;
-      const O = (a, l, s) => `<button class="opt sm" data-a="${a}">${l}<small>${s}</small></button>`;
-      const sh = r.seg.filter(x => x.k === 'shallow');
-      const c = sh.find(x => x.d - 30 >= r.need); if (c) opts += O('cut:' + c.id, `Shorten ${c.n}`, `to ${dur(c.d - r.need)}`);
-      const d = [...sh].reverse().find(x => x.d >= r.need); if (d) opts += O('drop:' + d.id, `Move ${d.n}`, 'to tomorrow');
-      const p = r.seg.find(x => x.k === 'deep' && x.d >= r.need); if (p) opts += O('drop:' + p.id, `Move ${p.n}`, 'to another day');
-      opts += r.fixed.id === 'shut' ? O('late', 'Work later today', `finish at ${clock(S.fin + r.need)}`) : O('stop', 'Finish the rest tomorrow', `${r.fixed.n} stays at ${clock(r.fixed.s - r.need)}`);
-      if (r.fixed.id !== 'shut') S.blocks = first; if (r.fixed.id !== 'shut') drawBlocks();
-    }
-    const acts = { x: closeSheet, use: () => { saved = true; closeSheet(); } };
-    [15, 30, 45, 60].forEach(m => acts['+' + m] = () => show(m));
-    r.seg.forEach(x => {
-      acts['cut:' + x.id] = () => { r.p.find(y => y.id === x.id).d -= r.need; end(r.p); };
-      acts['drop:' + x.id] = () => { const k = r.p.findIndex(y => y.id === x.id), left = r.p[k].d - r.need; r.p.splice(k, 1); if (left) { const f = r.p.find(y => y.k === 'buffer' && !y.d && y.s > b.s); if (f) f.d = left; else r.p.splice(r.p.length - 1, 0, B('spare', 'Buffer', 'buffer', left)); } end(r.p); };
-    });
-    acts.late = () => { S.fin += r.need; end(r.p); };
-    acts.stop = () => { S.blocks = first; saved = true; closeSheet(); toast('The rest is on tomorrow’s list.'); };
-    openSheet(head(title, esc(b.n)) + `<div class="row" role="group" aria-label="How much longer">${[15, 30, 45, 60].map(m => `<button class="pill f" style="text-align:center;padding:0" data-a="+${m}" aria-pressed="${m === n}">+${m}</button>`).join('')}</div>
-      <p style="margin:14px 0">${t}</p><div class="stack" style="gap:8px">${opts}</div>${r.need ? '' : '<button class="btn go wide" data-a="use">Use this plan</button>'}`, acts,
-      { dim: false, close: () => { clear(); if (!saved) S.blocks = first; else toast('Plan updated. Changing it never lowers your score.'); drawToday({ stagger: 20 }); if (saved) done?.(); } });
-    $('#ds').style.paddingBottom = '340px'; lookAt(b.s, true);
+/* ---------- Journal ---------- */
+function match() { let p = 0, h = 0; const last = S.acts.at(-1)?.e ?? 0; for (const b of S.boxes) for (let m = b.s; m < Math.min(b.e, last) - 1e-6; m += .5) { p++; if (S.acts.some(a => a.t === b.t && a.s <= m && a.e > m)) h++; } return p ? Math.round(h / p * 100) : 0; }
+const deepDone = () => S.acts.reduce((t, a) => t + (a.deep ? a.e - a.s : 0), 0);
+V['today.journal'] = () => {
+  pane.innerHTML = `<div class="row" style="gap:28px;margin-bottom:16px"><div><p class="big num" style="font-size:40px">${dur(deepDone())}</p><small>deep, of ${dur(total(b => kind(b) === 'deep'))} planned</small></div><div><p class="big num" style="font-size:40px">${match()}%</p><small>plan match</small></div></div>`
+    + S.acts.map((a, i) => { const t = task(a.t), pl = S.boxes.find(b => b.s <= a.s && b.e > a.s), n = t?.n || a.n || 'No record', off = pl && pl.t !== a.t; return `<div class="item row" style="align-items:flex-start;gap:12px"><span class="s num" style="width:42px;flex:none;padding-top:1px">${clock(a.s)}</span><i class="bx ${t ? t.rest ? 'rest' : a.deep ? 'deep' : 'shallow' : 'none'}" style="--c:${hue(t)};width:12px;align-self:stretch;border-radius:4px;flex:none;min-height:24px"></i><div class="f"><h3>${esc(n)}</h3>${S.lines[a.s] ? `<p>${esc(S.lines[a.s])}</p>` : ''}${off ? `<p class="s">Planned: ${esc(nameOf(pl))}</p>` : ''}${!t && !a.n ? `<button class="link" style="padding:0" data-g="${i}">Same as the plan</button>` : ''}</div></div>`; }).join('')
+    + '<button class="btn wide" style="margin-top:8px" data-w>Write a line</button>';
+  pane.onclick = e => {
+    const g = e.target.closest('[data-g]'); if (g) { const a = S.acts[g.dataset.g], pl = S.boxes.find(b => b.s <= a.s && b.e > a.s); if (pl) { a.t = pl.t; a.deep = pl.deep; again(); } }
+    if (e.target.closest('[data-w]')) { openSheet(top_('Write a line', clock(S.now)) + '<input class="in" id="wl" placeholder="One line about right now" aria-label="Journal line" autocomplete="off"><button class="btn go wide" style="margin-top:12px" data-a="ok">Add</button>', { ok: () => { const v = $('#wl').value.trim(); if (!v) return $('#wl').focus(); const a = S.acts.at(-1); if (a) S.lines[a.s] = (S.lines[a.s] ? S.lines[a.s] + ' ' : '') + v; closeSheet(); again(); } }); $('#wl').focus(); }
   };
-  const end = p => { S.blocks = flow(p); saved = true; drawBlocks({ stagger: 28 }); closeSheet(); };
-  show(add || 30);
-}
+};
 
-/* ---------- the shared answer flow, used by the check-in and the dot ---------- */
-const since = () => S.now - (S.acts.at(-1)?.e ?? 540);
-function log(id, n, k, mins = since(), dp) {
-  const from = S.now - mins, last = S.acts.at(-1)?.e ?? 540, c = cur();
-  if (from > last) S.acts.push({ key: 'n' + last, id: c.id, s: last, e: from, n: c.n, k: c.k });
-  if (mins > 0) S.acts.push({ key: 'n' + from + id, id, s: from, e: S.now, n, k, dp });
-}
-function askCard({ silent } = {}) {
-  const c = cur(), min = since();
-  const O = (a, l, s = '') => `<button class="opt" data-a="${a}">${l}<small>${s}</small></button>`;
-  onCard = {
-    no: () => leave('That time waits in Today.'),
-    on: async (b, e) => { await press(b, e); log(c.id, c.n, c.k); leave(); },
-    else: async (b, e) => { await press(b, e); pick(); },
-    brk: async (b, e) => { await press(b, e); breakAgo(); }
-  };
-  other.classList.add('ask');
-  swap(card, `<div class="top"><div><p class="s num">${clock(S.now)}, ${min} min since your last answer</p><h2 style="font-size:28px;margin-top:4px">What are you doing?</h2></div></div>
-    <div class="stack" style="gap:10px">${O('on', 'On it', esc(c.n))}${O('else', 'Something else')}${O('brk', 'On a break')}</div><button class="link wide" style="text-align:center;margin-top:8px" data-a="no">Not now</button>`);
+/* ---------- the check-in and the dot, over a simulated app ---------- */
+const other = $('#other'), dot = $('#dot'), fan = $('#fan'); let run = 0;
+$('#lines').innerHTML = [92, 100, 84, 97, 60, 0, 95, 88, 100, 71, 0, 98, 90, 94, 40, 0, 86, 100].map(w => `<i class="l" style="width:${w}%"></i>`).join('');
+const openOther = () => { other.classList.add('on'); other.inert = false; return mv(other, [{ transform: 'translateY(100%)' }, { transform: 'none' }]); };
+const lastEnd = () => S.acts.at(-1)?.e ?? cur()?.s ?? S.now;
+function log(t, n, hrs, deep) { const last = lastEnd(), from = Math.max(last, S.now - hrs), b = cur(); if (from > last && b) S.acts.push({ s: last, e: from, t: b.t, deep: b.deep }); if (S.now > from) S.acts.push({ s: from, e: S.now, t, n, deep }); }
+async function leave(msg) { other.inert = true; other.classList.remove('ask'); await hideSheet(card); dot.style.visibility = fan.style.visibility = 'hidden'; if (S.tour < 0) go('today', 'journal', true); await mv(other, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 380); other.classList.remove('on'); fire('answered'); if (S.tour < 0) toast(msg || 'Noted in your journal.'); }
+function askCard() {
+  const b = cur(); other.classList.add('ask');
+  const act = { on: x => { x.classList.add('hit'); log(b.t, null, 9, b.deep); setTimeout(leave, 260); }, else: pick, brk: () => { log('break', null, .5, 0); leave('Break noted.'); }, no: () => leave('That time waits in your journal.') }; onCard = act;
+  swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:26px;margin:2px 0 14px">What are you doing?</h2><div class="stack"><button class="opt" data-a="on">On it<small>${esc(nameOf(b))}</small></button><button class="opt" data-a="else">Something else</button><button class="opt" data-a="brk">On a break</button></div><button class="link wide" style="text-align:center;margin-top:6px" data-a="no">Not now</button>`);
 }
 function pick() {
-  const rest = S.blocks.filter(b => b.k === 'shallow' || b.k === 'deep').filter(b => b.s + b.d > S.now && b !== cur());
-  const O = (n, k, id, s) => `<button class="opt sm" data-a="t" data-n="${esc(n)}" data-k="${k}" data-id="${id}">${esc(n)}<small>${s}</small></button>`;
-  onCard = {
-    t: async (b, e) => { await press(b, e); howLong({ n: b.dataset.n, dp: b.dataset.k === 'deep', id: b.dataset.id }); },
-    new: () => {
-      onCard = { k: b => { const n = $('#newt').value.trim(); if (!n) return $('#newt').focus(); howLong({ n, dp: b.classList.contains('deep'), id: 'new' }); } };
-      swap(card, `<h2 style="margin-bottom:14px">Add new</h2><div class="stack"><input class="in" id="newt" placeholder="Name of the task" aria-label="Name of the task" autocomplete="off"><div class="row"><button class="btn f deep" data-a="k">Deep</button><button class="btn f shallow" data-a="k">Shallow</button></div></div>`);
-      $('#newt').focus();
-    }
-  };
-  swap(card, `<h2 style="margin-bottom:14px">Something else</h2><div class="stack" style="gap:8px">${rest.slice(0, 3).map(b => O(b.n, b.k, b.id, 'in today’s plan')).join('')}${ALL.slice(0, 2).map(n => O(n, 'shallow', 'all', '')).join('')}<button class="opt sm" data-a="new">Add new<small>+</small></button></div>`);
+  other.classList.add('ask'); onCard = { t: x => { const t = task(x.dataset.id); howLong(t.n, t.id, t.deep); }, new: () => { onCard = { k: x => { const n = $('#cn').value.trim(); n ? howLong(n, null, +x.dataset.d) : $('#cn').focus(); } }; swap(card, '<h2 style="margin-bottom:12px">Add new</h2><input class="in" id="cn" placeholder="Name of the task" aria-label="Name of the task" autocomplete="off"><div class="row" style="margin-top:12px"><button class="btn f" data-a="k" data-d="0">Shallow</button><button class="btn go f" data-a="k" data-d="1">Deep</button></div>'); $('#cn').focus(); } };
+  swap(card, `<h2 style="margin-bottom:12px">What instead?</h2><div class="stack">${TASKS.filter(t => !t.rest && t.id !== cur()?.t).slice(0, 4).map(t => taskBtn(t)).join('')}<button class="opt" data-a="new" style="justify-content:center">Add new</button></div>`);
 }
-function howLong(t) {
-  const min = since(); let m = min;
-  const draw = () => swap(card, `<h2>${esc(t.n)}</h2><p class="s" style="margin:4px 0 14px">For how long?</p><div class="row w">${[[min, 'All of it'], [20, '20 min'], [10, '10 min'], [0, 'Just now']].map(([v, l]) => `<button class="pill" data-a="m" data-m="${v}" aria-pressed="${v === m}">${l}</button>`).join('')}</div>
-    <div class="stack" style="margin-top:18px;gap:8px"><button class="btn go" data-a="back">Back to the plan</button><button class="btn" data-a="stay">Stay on this</button></div>`);
-  const fin = () => log(t.id, t.n, 'off', Math.min(m, min), t.dp);
-  onCard = {
-    m: b => { m = +b.dataset.m; $$('.pill', card).forEach(p => p.setAttribute('aria-pressed', p === b)); },
-    back: () => { fin(); leave(); },
-    stay: () => { fin(); leave(null, () => { const c = cur(); repair(c.id, { add: 30, title: 'Make room for it' }); }); }
-  };
-  draw();
+function howLong(n, id, deep) {
+  let m = .5; onCard = { m: x => { m = +x.dataset.v; $$('.pill', card).forEach(p => p.setAttribute('aria-pressed', p === x)); }, ok: () => { log(id, n, m, deep); leave(); } };
+  swap(card, `<h2>${esc(n)}</h2><p class="s" style="margin:2px 0 14px">For how long?</p><div class="row w">${[[.5, 'All of it'], [1 / 3, '20 min'], [1 / 6, '10 min'], [0, 'Just now']].map(([v, l], i) => `<button class="pill" data-a="m" data-v="${v}" aria-pressed="${!i}">${l}</button>`).join('')}</div><button class="btn go wide" style="margin-top:16px" data-a="ok">Save</button>`);
 }
-let tick;
-function breakAgo() {
-  onCard = { m: b => {
-    log('brk', 'Break', 'break', Math.min(+b.dataset.m, since())); let s = 600 - b.dataset.m * 60;
-    onCard = { end: () => { clearInterval(tick); leave(); } };
-    swap(card, `<p class="s">Break</p><p class="num" id="bt" style="font-size:84px;font-weight:300;letter-spacing:-.04em;line-height:1.1"></p><p class="s" style="margin-bottom:18px">One short buzz marks the end.</p><button class="btn go wide" data-a="end">Back to the plan</button>`);
-    const show = () => { const n = $('#bt'); if (!n) return clearInterval(tick); n.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); s = Math.max(0, s - 1); };
-    show(); clearInterval(tick); tick = setInterval(show, 1000);
-  } };
-  swap(card, `<h2>On a break</h2><p class="s" style="margin:4px 0 14px">When did it begin?</p><div class="row w">${[[0, 'Just now'], [5, '5 min ago'], [10, '10 min ago']].map(([v, l]) => `<button class="pill" data-a="m" data-m="${v}">${l}</button>`).join('')}</div>`);
-}
-
-/* ---------- the other app, the card and the dot ---------- */
-const other = $('#other'), dot = $('#dot'), fan = $('#fan');
-$('#lines').innerHTML = [92, 100, 84, 97, 60, 0, 95, 88, 100, 71, 0, 98, 90, 94, 40, 0, 86, 100, 93].map(w => `<i class="l" style="width:${w}%;${w ? '' : 'height:8px'}"></i>`).join('');
-function openOther() { other.classList.add('on'); other.inert = false; return mv(other, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 'settle'); }
-async function leave(msg, then) {
-  clearTimeout(idle); other.classList.remove('ask'); other.inert = true;
-  await shutSheet(card); await wait(calm() ? 0 : 180);
-  dot.style.visibility = 'hidden'; showTab('today', true); drawToday({ still: true, hold: 1 }); lookAt(Math.max(540, S.now - 90));
-  const last = S.acts.at(-1), n = A.get(last?.key); if (n && !msg) n.style.visibility = 'hidden';
-  await mv(other, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: 1 }], 'settle', 0, 420); other.classList.remove('on');
-  if (n) n.style.visibility = ''; if (n && !msg) mv(n, [{ opacity: .3, transform: `translateY(${Y(last.s)}px) scaleY(0)` }, { opacity: 1, transform: `translateY(${Y(last.s)}px)` }], 'move');
-  if (msg) toast(msg); then?.();
-}
-let idle;
-async function checkin() { const me = run; openOther(); await wait(calm() ? 200 : 900); if (me !== run) return; askCard(); navigator.vibrate?.(30); idle = setTimeout(shrink, 60000); }
-other.addEventListener('pointerdown', () => { clearTimeout(idle); });
-async function shrink() { other.classList.remove('ask'); await shutSheet(card); dotIn(); }
-
-const D = { x: 0, y: 240 };
-const putDot = () => dot.style.transform = `translate(${D.x}px,${D.y}px)`;
-function dotIn() {
-  D.x = 0; D.y = Math.min(260, other.clientHeight * .4 || 240); putDot(); dot.classList.remove('open', 'ok'); dot.style.visibility = 'visible'; dot.style.opacity = '';
-  mv(dot, [{ opacity: 0 }, { opacity: 1 }], 'quick', 0, 1800);
-}
-async function dotMoment() { const me = run; openOther(); await wait(calm() ? 200 : 800); if (me === run) dotIn(); }
-let dd = null;
-dot.addEventListener('pointerdown', e => { dd = { x: e.clientX, y: e.clientY, ox: D.x, oy: D.y, go: false }; try { dot.setPointerCapture(e.pointerId); } catch {} });
-dot.addEventListener('pointermove', e => {
-  if (!dd) return; const x = e.clientX - dd.x, y = e.clientY - dd.y;
-  if (!dd.go && Math.hypot(x, y) < 8) return; if (!dd.go) fanOut(false); dd.go = true; D.x = Math.min(0, dd.ox + x); D.y = Math.max(0, Math.min(other.clientHeight - 60, dd.oy + y)); putDot();
-});
-dot.addEventListener('pointerup', () => {
-  if (dd?.go) { const f = `translate(${D.x}px,${D.y}px)`, W = other.clientWidth - 52; D.x = D.x < -W / 2 ? -W : 0; putDot(); mv(dot, [{ transform: f }, { transform: `translate(${D.x}px,${D.y}px)` }], 'move'); dot._dragged = true; setTimeout(() => dot._dragged = false, 60); }
-  dd = null;
-});
-function fanOut(on) {
-  dot.classList.toggle('open', on);
-  if (!on) { const b = $$('button', fan); b.forEach((x, i) => mv(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.4)' }], 'quick', i * 20)); return wait(calm() ? 60 : 190).then(() => { fan.style.visibility = 'hidden'; }); }
-  const left = D.x < 0; Object.assign(fan.style, { visibility: 'visible', right: left ? 'auto' : '58px', left: left ? '58px' : 'auto', justifyItems: left ? 'start' : 'end', transform: `translateY(${Math.max(8, Math.min(other.clientHeight - 190, D.y - 60))}px)` });
-  fan.innerHTML = '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>';
-  $$('button', fan).forEach((b, i) => { b.style.transformOrigin = left ? 'left center' : 'right center'; mv(b, [{ opacity: 0, transform: `translateX(${left ? -30 : 30}px) scale(.3)` }, { opacity: 1, transform: 'none' }], 'pop', i * 40); });
-}
-dot.onclick = () => { if (!dot._dragged) fanOut(!dot.classList.contains('open')); };
-fan.onclick = async e => {
-  const f = e.target.closest('[data-f]')?.dataset.f; if (!f) return; await fanOut(false);
-  if (f === 'on') {
-    dot.classList.add('ok'); mv(dot.firstElementChild, [{ transform: 'scale(.7)' }, { transform: 'none' }], 'pop'); const c = cur(); log(c.id, c.n, c.k);
-    await wait(700); await mv(dot, [{ opacity: 1 }, { opacity: 0 }], 'quick', 0, 400); dot.style.visibility = 'hidden'; leave();
-  } else { dot.style.visibility = 'hidden'; other.classList.add('ask'); f === 'else' ? pick() : breakAgo(); }
+const D = { x: 0, y: 200 }, putDot = () => dot.style.transform = `translate(${D.x}px,${D.y}px)`; let dd = null;
+function dotIn() { D.x = 0; D.y = Math.min(230, (other.clientHeight || 600) * .36); putDot(); dot.style.visibility = 'visible'; mv(dot, [{ opacity: 0 }, { opacity: 1 }], 1400, null); }
+dot.onpointerdown = e => { dd = { x: e.clientX, y: e.clientY, ox: D.x, oy: D.y }; try { dot.setPointerCapture(e.pointerId); } catch {} };
+dot.onpointermove = e => { if (!dd) return; const x = e.clientX - dd.x, y = e.clientY - dd.y; if (!dd.go && Math.hypot(x, y) < 8) return; dd.go = true; fan.style.visibility = 'hidden'; D.x = Math.min(0, dd.ox + x); D.y = Math.max(0, Math.min(other.clientHeight - 60, dd.oy + y)); putDot(); };
+dot.onpointerup = () => { if (dd?.go) { const f = dot.style.transform, W = other.clientWidth - 56; D.x = D.x < -W / 2 ? -W : 0; putDot(); mv(dot, [{ transform: f }, { transform: dot.style.transform }], 470); dot._d = true; setTimeout(() => dot._d = false, 60); } dd = null; };
+dot.onclick = () => {
+  if (dot._d) return; if (fan.style.visibility === 'visible') { fan.style.visibility = 'hidden'; return; }
+  const l = D.x < 0; Object.assign(fan.style, { visibility: 'visible', right: l ? 'auto' : '62px', left: l ? '62px' : 'auto', justifyItems: l ? 'start' : 'end', transform: `translateY(${Math.max(8, Math.min((other.clientHeight || 600) - 190, D.y - 58))}px)` });
+  fan.innerHTML = '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; $$('button', fan).forEach((b, i) => mv(b, [{ opacity: 0, transform: `translateX(${l ? -20 : 20}px)` }, { opacity: 1, transform: 'none' }], 380, '--settle', i * 40));
 };
+fan.onclick = e => { const f = e.target.closest('[data-f]')?.dataset.f, b = cur(); if (!f) return; dot.style.visibility = fan.style.visibility = 'hidden'; if (f === 'on') { log(b.t, null, 9, b.deep); leave(); } if (f === 'else') pick(); if (f === 'brk') { log('break', null, .5, 0); leave('Break noted.'); } };
+async function moment(kindOf) { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) kindOf === 'dot' ? dotIn() : askCard(); }
 
-/* ---------- a deep block: the calm screen ---------- */
-const deepv = $('#deepv');
-let from = null;
-function openNow() {
-  const c = cur();
-  if (c.k !== 'deep') return openSheet(head(esc(c.n), `${clock(c.s)} to ${clock(c.s + c.d)}, ${c.s + c.d - S.now} min left`) + `<div class="stack" style="gap:8px"><button class="btn" data-a="over">Running over</button><button class="btn" data-a="early">Finished early</button></div>`, { x: closeSheet, over: () => repair(c.id), early });
-  deepScreen(false);
+/* ---------- one question at a time ---------- */
+const ask = $('#ask');
+function questions(list, end) {
+  let i = 0; ask.innerHTML = '<div class="bar"><div class="meter"><i></i></div><button class="link" data-q="x">Later</button></div><div class="q"></div>'; ask.classList.add('on'); ask.inert = false; mv(ask, [{ transform: 'translateY(100%)' }, { transform: 'none' }]);
+  const draw = () => { const q = list[i]; $('.meter i', ask).style.setProperty('--v', (i + 1) / list.length); $('.q', ask).innerHTML = `<div><h2 style="font-size:26px">${q.h}</h2>${q.p ? `<p class="s" style="font-size:16px;margin-top:6px">${q.p}</p>` : ''}<div style="margin-top:20px">${q.b()}</div></div>`; $('.q', ask).scrollTop = 0; mv($('.q>div', ask), [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], 380); };
+  const next = async () => { if (++i < list.length) return draw(); await end?.(); };
+  ask.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; if (b.dataset.q === 'x') return closeAsk().then(() => fire('ended')); if (list[i].on?.(b, b.dataset.q) !== false) next(); }; draw();
 }
-function deepScreen(start) {
-  const c = cur(), left = c.s + c.d - S.now, n = N.get(c.id), a = $('#app').getBoundingClientRect(), r = n?.getBoundingClientRect();
-  from = r && r.width ? `inset(${Math.max(0, r.top - a.top)}px ${Math.max(0, a.right - r.right)}px ${Math.max(0, a.bottom - r.bottom)}px ${Math.max(0, r.left - a.left)}px round 10px)` : 'inset(40% 20% 40% 20% round 10px)';
-  const next = S.blocks[S.blocks.indexOf(c) + 1];
-  deepv.innerHTML = `<div id="lvl" style="--v:${start ? 1 : left / c.d}"></div><div class="c"><div class="row" style="justify-content:space-between"><button class="link" style="color:#fff" data-a="x">Back to Today</button></div>
-    <div style="margin:auto 0"><h2 style="font-size:28px">${esc(c.n)}</h2>${start ? `<p style="margin-top:18px;font-size:18px">Last time you stopped at: “Outline agreed, prices missing.”</p><p style="margin-top:12px;font-size:18px"><b>First step:</b> open the price sheet.</p>` : `<p class="big num" style="margin-top:6px">${left}</p><p class="s" style="font-size:16px">minutes left, silent until ${clock(c.s + c.d)}</p>`}</div>
-    <div class="row">${start ? '<button class="btn go f" data-a="go">Start</button>' : `<button class="btn f" data-a="over">Running over</button><button class="btn f" data-a="end">Finish now</button>`}</div><p class="s" style="text-align:center;margin-top:12px">Then ${esc(next.d ? next.n.toLowerCase() : 'the next block')}</p></div>`;
-  const was = deepv.classList.contains('on'); deepv.classList.add('on');
-  if (!was) mv(deepv, [{ clipPath: from, opacity: 1 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }], 'settle', 0, 560);
-  mv($('.c', deepv), [{ opacity: 0 }, { opacity: 1 }], 'quick', was ? 0 : 180, 260);
-}
-const closeDeep = () => mv(deepv, [{ clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }, { clipPath: from || 'inset(40%)', opacity: calm() ? 0 : 1 }], 'settle', 0, 420).then(() => deepv.classList.remove('on'));
-deepv.onclick = e => {
-  const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; const c = cur();
-  if (a === 'x') closeDeep();
-  if (a === 'over') closeDeep().then(() => repair(c.id));
-  if (a === 'end') { deepv.classList.remove('on'); S.now = c.s + c.d; blockEnd(c); }
-  if (a === 'go') { S.now = 540; deepScreen(false); }
-};
-function early() {
-  const c = cur(), left = c.s + c.d - S.now;
-  openSheet(head('Finished early', `${left} min to use`) + `<div class="stack" style="gap:8px"><button class="opt sm" data-a="next">Start the next block now</button><button class="opt sm" data-a="brk">Take a break</button><button class="opt sm" data-a="small">Do a small task</button></div>`, {
-    x: closeSheet, small: () => finish('Small task', 'shallow'), brk: () => finish('Break', 'break'), next: () => finish('Buffer', 'buffer')
+const closeAsk = () => { ask.inert = true; return mv(ask, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 340).then(() => ask.classList.remove('on')); };
+const opts = a => `<div class="stack">${a.map(([v, l, s]) => `<button class="opt" data-q="${v}">${l}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`, nextB = (l = 'Next') => `<button class="btn go wide" style="margin-top:18px" data-q="n">${l}</button>`;
+
+function boxEnd(b) {
+  if (!b) return; const parts = []; for (let m = b.s; m < b.e; m += .5) parts.push({ s: m, e: m + .5, k: 0 }); const K = ['As planned', 'Something else', 'Break'], c = `--c:${hue(task(b.t))}`, own = kind(b), at = b.e; let line = '', after = 'done';
+  const nx = sortB().find(x => x.s >= b.e && task(x.t) && !task(x.t).rest);
+  questions([
+    { h: `${esc(nameOf(b))} has ended`, p: 'Did it go as planned? Tap a piece if it didn’t.', b: () => `<div class="pieces">${parts.map((q, j) => `<button class="bx ${own} num" style="${c}" data-q="p" data-j="${j}">${clock(q.s)}<br><span>${K[0]}</span></button>`).join('')}</div>` + nextB(), on: (x, q) => { if (q !== 'p') return; const p = parts[x.dataset.j]; p.k = (p.k + 1) % 3; x.className = 'bx num ' + [own, 'none', 'rest'][p.k]; $('span', x).textContent = K[p.k]; return false; } },
+    { h: 'One line for later', p: 'You’ll see it when you come back to this task.', b: () => `<div class="stack"><label for="q1">Where did you stop?</label><input class="in" id="q1" placeholder="Pricing table needs the shipping cost" autocomplete="off"><label for="q2" style="margin-top:8px">First small step of what’s next?</label><input class="in" id="q2" placeholder="${nx ? esc(nameOf(nx)) : 'Next task'}: open the inbox" autocomplete="off"></div>` + nextB(), on: () => { line = [$('#q1').value.trim(), $('#q2').value.trim() && 'Next: ' + $('#q2').value.trim()].filter(Boolean).join(' '); } },
+    { h: 'What now?', b: () => opts([['done', 'It’s done'], ['more', 'More to do', 'stays on your list'], ['still', 'Still going', 'add time']]), on: (x, q) => { after = q; } }
+  ], async () => {
+    S.now = at; S.acts = S.acts.filter(a => a.s < b.s); for (const p of parts) { const l = S.acts.at(-1), t = p.k ? p.k === 2 ? 'break' : null : b.t; if (l && l._p === p.k && l.e === p.s) l.e = p.e; else S.acts.push({ s: p.s, e: p.e, t, n: p.k === 1 ? 'Something else' : null, deep: p.k ? 0 : b.deep, _p: p.k }); }
+    if (line) S.lines[b.s] = line; else delete S.lines[b.s]; if (S.tour < 0) go('today', after === 'still' ? 'now' : 'journal', true); await closeAsk(); fire('ended'); if (S.tour >= 0) return; after === 'still' ? over(b, 'How much longer?') : toast(after === 'done' ? 'Done, and in your journal.' : 'It stays on your list, with your line.');
   });
-  function finish(n, k) {
-    const i = S.blocks.indexOf(c); c.d -= left; const nb = B('early', n, k, left);
-    if (k === 'buffer') { let j = i + 1; while (!S.blocks[j].fixed) j++; S.blocks.splice(j, 0, nb); } else S.blocks.splice(i + 1, 0, nb);
-    log(c.id, c.n, c.k); flow(S.blocks); closeSheet(); drawToday({ stagger: 28 }); toast(k === 'buffer' ? 'Everything moved up. The spare time waits before the next fixed item.' : `${dur(left)}: ${n.toLowerCase()}.`);
-  }
 }
-
-/* ---------- block end: what happened, two journal lines, where to go ---------- */
-const end = $('#end');
-function blockEnd(c) {
-  S.block = c; const parts = []; for (let m = c.s; m < c.s + c.d; m += 30) parts.push({ s: m, e: Math.min(m + 30, c.s + c.d), k: c.k, n: 'As planned' });
-  const nx = S.blocks.slice(S.blocks.indexOf(c) + 1).find(b => b.k !== 'buffer' && b.k !== 'break' && b.d);
-  $('.scroll', end).innerHTML = `<p class="s num">${clock(S.now)}</p><h1 style="margin:4px 0 22px">${esc(c.n)} is up</h1>
-    <h3>What happened</h3><p class="s" style="margin:2px 0 10px">Tap a piece if it went differently.</p>
-    <div class="bar30">${parts.map((p, i) => `<button class="${c.k} num" data-p="${i}">${clock(p.s)}<br><span>As planned</span></button>`).join('')}</div>
-    <div class="stack" style="margin:26px 0"><div><h3 style="margin-bottom:8px"><label for="j1">Where did you stop?</label></h3><input class="in" id="j1" placeholder="Pricing table needs the shipping cost" autocomplete="off"></div>
-    <div><h3 style="margin-bottom:8px"><label for="j2">First small step of what’s next?</label></h3><input class="in" id="j2" placeholder="${nx ? esc(nx.n) + ': ' : ''}open the inbox" autocomplete="off"></div></div>
-    <div class="stack" style="gap:8px"><button class="btn go" data-e="done">Done</button><div class="row"><button class="btn f" data-e="more">More to do</button><button class="btn f" data-e="still">Still going</button></div></div>`;
-  const KIND = [[c.k, 'As planned'], ['off', 'Something else'], ['break', 'Break']];
-  end.classList.add('on'); end.inert = false; $('.scroll', end).scrollTop = 0;
-  mv(end, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 'settle'); rise([...$('.scroll', end).children], 45);
-  mvBars($$('.bar30 button', end));
-  end.onclick = async e => {
-    const p = e.target.closest('[data-p]'), a = e.target.closest('[data-e]')?.dataset.e;
-    if (p) { const q = parts[p.dataset.p], i = (KIND.findIndex(k => k[0] === q.k) + 1) % 3;[q.k, q.n] = KIND[i]; p.className = q.k + ' num'; $('span', p).textContent = q.n; mv(p, [{ transform: 'scale(.86)' }, { transform: 'none' }], 'pop'); return; }
-    if (!a) return;
-    if (a === 'still') { hide(); showTab('today', true); S.now -= 1; drawToday({ still: true }); return repair(c.id, { add: 30, title: 'Still going' }); }
-    S.acts = S.acts.filter(x => x.s < c.s).concat(join(parts, c)); const t = $('#j1').value.trim() || 'No line this time.', st = $('#j2').value.trim();
-    S.jour.push({ t: S.now, n: `${c.n}, ${dur(c.d)}`, x: t + (st ? ' Next: ' + st : '') });
-    hide(); showTab('today', true); const keep = S.acts; S.acts = keep.filter(x => x.s < c.s); drawToday({ still: true }); lookAt(c.s, false);
-    await wait(calm() ? 0 : 260); S.acts = keep; drawToday(); toast(a === 'done' ? 'Ticked off, and written in the journal.' : 'It stays on your list, with your note.');
-  };
-  function hide() { end.inert = true; mv(end, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 'settle', 0, 420).then(() => end.classList.remove('on')); }
-}
-const mvBars = b => b.forEach((x, i) => mv(x, [{ transform: 'scaleY(.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], 'move', 160 + i * 60));
-const join = (parts, c) => parts.reduce((o, p) => { const l = o.at(-1), id = p.k === c.k ? c.id : p.k; if (l && l.id === id) l.e = p.e; else o.push({ key: 'e' + p.s + id, id, s: p.s, e: p.e, k: p.k, n: p.k === c.k ? c.n : p.n }); return o; }, []);
-function fillGap(a) {
-  const plan = S.blocks.find(b => a.s < b.s + b.d && a.e > b.s && b.k !== 'buffer') || cur();
-  openSheet(head('No record', `${clock(a.s)} to ${clock(a.e)}`) + '<div class="stack" style="gap:8px"><button class="btn go" data-a="same">Same as the plan</button><button class="btn" data-a="x">Leave it open</button></div>',
-    { x: closeSheet, same: () => { a.k = plan.k; a.n = plan.n; a.id = plan.id; closeSheet(); drawToday(); } });
-}
-
-/* ---------- shutdown: each step folds into one line when it is settled ---------- */
-const shut = $('#shut');
 function shutdown() {
-  const gap = S.acts.find(a => a.k === 'none'); let at = 0; const notes = S.notes.map(n => ({ n, h: null })), eve = [];
-  const T = ['Time with no record', 'Captured notes', 'Unfinished tasks', 'Daily habits', 'Tomorrow', 'This evening'];
-  const inner = [
-    () => gap ? `<p>${clock(gap.s)} to ${clock(gap.e)}</p><div class="row w" style="margin-top:10px"><button class="pill" data-s="gap">Same as the plan</button><button class="pill" data-s="skip" data-t="Left as no record">Leave it</button></div>` : '',
-    () => notes.map((x, i) => `<div class="note"><p style="font-weight:600">${esc(x.n)}</p><div class="row w" style="margin-top:8px;gap:6px">${['Project', 'Small task', 'Date', 'Delete'].map(h => `<button class="pill" data-s="note" data-i="${i}" data-h="${h}">${h}</button>`).join('')}</div></div>`).join('') + '<button class="link" data-s="sort">Sort tomorrow</button>',
-    () => `<p style="font-weight:600">Invoices, two left</p><div class="row w" style="margin-top:10px">${['Tomorrow', 'Another day', 'Holding list', 'Drop'].map(t => `<button class="pill" data-s="skip" data-t="Invoices: ${t.toLowerCase()}">${t}</button>`).join('')}</div>`,
-    () => ['Read 20 pages', 'Walk for 30 minutes', 'Phone out of the bedroom'].map(t => `<button class="mile" data-s="habit" aria-pressed="false"><span class="tick">${TICK}</span>${t}</button>`).join('') + '<button class="btn" style="margin-top:6px" data-s="habits">Next</button>',
-    () => `<p>Friday has 2 h 30 of deep work booked.</p><div class="row w" style="margin-top:10px"><button class="pill" data-s="skip" data-t="Friday is planned">Fill my day</button><button class="pill" data-s="skip" data-t="Friday waits for the morning">Leave it for the morning</button></div>`,
-    () => `<p>Pick one or two. They have no times.</p><div class="row w" style="margin-top:10px">${['Walk', 'Read a novel', 'Cook', 'Call family', 'Football'].map(t => `<button class="pill" data-s="eve" aria-pressed="false">${t}</button>`).join('')}</div><button class="btn" style="margin-top:12px" data-s="eves">Next</button>`];
-  const sc = $('.scroll', shut);
-  sc.innerHTML = `<div class="row" style="justify-content:space-between"><h1>Shutdown</h1><button class="link" data-s="x">Later</button></div><p class="s" style="margin:6px 0 16px">Close every open loop, then stop.</p>${T.map((t, i) => `<div class="step wait" data-n="${i}"><div class="t"><span class="tick">${TICK}</span><div><h3>${t}</h3><small></small></div></div><div class="in-s" hidden></div></div>`).join('')}<button class="btn go wide" style="margin-top:16px;min-height:60px;font-size:18px" data-s="close" disabled>Shutdown complete</button>`;
-  const steps = $$('.step', sc);
-  const shift = fn => { const m = new Map([...sc.children].map(n => [n, n.getBoundingClientRect().top])); fn(); [...sc.children].forEach(n => { const d = m.get(n) - n.getBoundingClientRect().top; if (d) mv(n, [{ transform: `translateY(${d}px)` }, { transform: 'none' }], 'settle'); }); };
-  const open = i => { const s = steps[i]; if (!s) return; s.classList.remove('wait'); const b = $('.in-s', s); b.innerHTML = inner[i](); b.hidden = false; rise([...b.children]); };
-  const done = t => shift(() => { const s = steps[at]; s.classList.add('done'); $('small', s).textContent = t; $('.in-s', s).hidden = true; at++; if (at === 1 && !notes.length) at++; open(at); if (at === steps.length) { const c = $('[data-s=close]', sc); c.disabled = false; mv(c, [{ transform: 'scale(.94)' }, { transform: 'none' }], 'pop', 200); c.scrollIntoView?.({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } });
-  shut.classList.add('on'); shut.inert = false; sc.scrollTop = 0; mv(shut, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 'settle'); rise([...sc.children], 30);
-  if (gap) open(0); else { steps[0].classList.add('done'); steps[0].classList.remove('wait'); $('small', steps[0]).textContent = 'Nothing missing'; at = 1; open(1); }
-  shut.onclick = async e => {
-    const b = e.target.closest('[data-s]'); if (!b) return; const a = b.dataset.s;
-    if (a === 'x') return hide();
-    if (a === 'gap') { gap.k = 'shallow'; gap.n = 'Invoices'; gap.id = 'inv'; done('Filled from the plan'); }
-    if (a === 'skip') done(b.dataset.t);
-    if (a === 'note') { const c = b.closest('.note'); if (c._b) return; c._b = 1; notes[b.dataset.i].h = b.dataset.h; await mv(c, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(70%)' }], 'settle', 0, 300); if (notes.every(n => n.h)) { S.notes = []; done('Both have a home'); } else shift(() => c.remove()); }
-    if (a === 'sort') { S.notes = []; done('In tomorrow’s small tasks'); }
-    if (a === 'habit' || a === 'eve') { const on = b.getAttribute('aria-pressed') !== 'true'; if (a === 'eve') { if (on && eve.length > 1) return; on ? eve.push(b.textContent) : eve.splice(eve.indexOf(b.textContent), 1); } b.setAttribute('aria-pressed', on); if (on) mv($('.tick', b) || b, [{ transform: 'scale(.85)' }, { transform: 'none' }], 'pop'); }
-    if (a === 'habits') done($$('.mile[aria-pressed=true]', sc).length + ' of 3 marked');
-    if (a === 'eves') done(eve.join(' and ') || 'Left free');
-    if (a === 'close') foldDay(eve);
-  };
-  function hide() { shut.inert = true; return mv(shut, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 'settle', 0, 420).then(() => shut.classList.remove('on')); }
+  const gap = S.acts.find(a => !a.t && !a.n), Q = [], eve = [];
+  if (gap) Q.push({ h: `${clock(gap.s)} to ${clock(gap.e)} has no record`, p: 'Guessing isn’t needed. Empty is fine.', b: () => opts([['same', 'Same as the plan'], ['no', 'Leave it empty']]), on: (x, q) => { if (q === 'same') { const b = S.boxes.find(z => z.s <= gap.s && z.e > gap.s); if (b) { gap.t = b.t; gap.deep = b.deep; } } } });
+  S.notes.forEach(n => Q.push({ h: `“${esc(n)}”`, p: 'You caught this thought today. Where does it go?', b: () => opts([['p', 'A project'], ['s', 'Tomorrow’s small tasks'], ['d', 'A date'], ['x2', 'Delete it']]) }));
+  Q.push({ h: 'Invoices: two are left', p: 'Give the rest a place, so you can stop thinking about it.', b: () => opts([['a', 'Tomorrow'], ['b', 'Another day'], ['c', 'Holding list'], ['d', 'Drop it']]) },
+    { h: 'Your daily habits', b: () => ['Read 20 pages', 'Walk for 30 minutes', 'Phone out of the bedroom'].map(t => `<button class="mile" data-q="h" aria-pressed="false"><span class="tick">${TICK}</span>${t}</button>`).join('') + nextB(), on: (x, q) => { if (q === 'h') { x.setAttribute('aria-pressed', x.getAttribute('aria-pressed') !== 'true'); return false; } } },
+    { h: 'Tomorrow', p: 'Friday has 2 h of deep work booked.', b: () => opts([['f', 'Fill my day'], ['l', 'Plan it in the morning']]) },
+    { h: 'And this evening?', p: 'Pick one or two. They have no times.', b: () => `<div class="row w">${['Walk', 'Read a novel', 'Cook', 'Call family', 'Football'].map(t => `<button class="pill" data-q="e" aria-pressed="false">${t}</button>`).join('')}</div>` + nextB('Shutdown complete'), on: (x, q) => { if (q !== 'e') return; const o = x.getAttribute('aria-pressed') !== 'true'; if (o && eve.length > 1) return false; o ? eve.push(x.textContent) : eve.splice(eve.indexOf(x.textContent), 1); x.setAttribute('aria-pressed', o); return false; } });
+  questions(Q, () => fold(eve));
 }
-/* the day folds into one line. It is the longest movement in the app, and it plays once a day */
-async function foldDay(eve) {
-  const f = $('#fold'), H = $('#app').clientHeight || 640, k = (H - 60) / 510, mid = H / 2; if (S.acts.at(-1).id !== 'shut') S.acts.push({ key: 'shut', id: 'shut', s: 1035, e: 1050, n: 'Shutdown', k: 'shut' });
-  const s = sums(), label = s.deep >= 150 ? (s.match >= 70 ? 'A great day.' : 'A good day.') : s.deep >= 75 && s.match >= 70 ? 'A fair day.' : '';
-  const col = { deep: '#2a93a4', off: '#8c7fae' };
-  f.innerHTML = S.acts.map(a => `<i style="height:${(a.e - a.s) * k - 3}px;background:${col[a.k] || '#6fa3a8'}"></i>`).join('') + `<div class="msg"><h2 style="font-size:30px">Shutdown complete</h2><p class="big num" style="margin-top:26px">${dur(s.deep)}</p><small>deep, with ${dur(150)} booked</small><p style="margin-top:14px;font-size:18px">${s.match}% plan match. ${label}</p><p style="margin-top:14px"><small>${eve.length ? 'Tonight: ' + eve.join(' and ').toLowerCase() + '. ' : ''}No questions until 9:00.</small></p><button class="btn" data-x>See the week</button></div>`;
-  f.classList.add('on'); f.inert = false; const msg = $('.msg', f), bars = $$('i', f);
-  mv(f, [{ opacity: 0 }, { opacity: 1 }], 'quick', 0, 300); msg.style.opacity = 0;
-  if (!calm() && f.animate) {
-    await Promise.all(bars.map((b, i) => { const a = S.acts[i], y = 30 + (a.s - 540) * k, h = (a.e - a.s) * k; const an = b.animate([{ transform: `translateY(${y}px)`, opacity: 0, offset: 0 }, { transform: `translateY(${y}px)`, opacity: 1, offset: .25 }, { transform: `translateY(${mid - h / 2}px) scaleY(${3 / h})`, opacity: 1 }], { duration: 1000, delay: i * 32, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' }); return an.finished.catch(() => {}); }));
-    await Promise.all(bars.map((b, i) => { const h = (S.acts[i].e - S.acts[i].s) * k, t = `translateY(${mid - h / 2}px)`; return b.animate([{ transform: `${t} scale(1,${3 / h})`, opacity: 1 }, { transform: `${t} scale(0,${3 / h})`, opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.5,0,.1,1)', fill: 'both' }).finished.catch(() => {}); }));
-  }
-  bars.forEach(b => b.remove()); msg.style.opacity = ''; rise([...msg.children], 70); shut.classList.remove('on'); shut.inert = true; S.now = 1050; S.closed = true;
-  f.onclick = e => { if (e.target.closest('[data-x]')) { showTab('week', true); f.inert = true; mv(f, [{ opacity: 1 }, { opacity: 0 }], 'quick', 0, 300).then(() => f.classList.remove('on')); } };
+async function fold(eve) { // the day's boxes gather into one line: once a day, about a second
+  const f = $('#fold'), H = app.clientHeight || 640, k = (H * .7) / 8.5, d = deepDone(), p = total(b => kind(b) === 'deep'), m = match(), label = d >= p ? m >= 70 ? 'A great day.' : 'A good day.' : d >= p / 2 && m >= 70 ? 'A fair day.' : '';
+  f.innerHTML = S.boxes.map(b => `<i class="bx ${kind(b)}" style="--c:${hue(task(b.t))};height:${(b.e - b.s) * k - 3}px"></i>`).join('') + `<div style="position:relative"><h2 style="font-size:28px">Shutdown complete</h2><p class="big num" style="margin-top:22px">${dur(d)}</p><small>deep, of ${dur(p)} planned</small><p style="margin-top:12px">${m}% plan match. ${label}</p><p class="s" style="margin-top:12px">${eve.length ? 'Tonight: ' + esc(eve.join(' and ').toLowerCase()) + '. ' : ''}No questions until 9:00.</p><button class="btn" style="margin-top:24px" data-x>See the week</button></div>`;
+  f.classList.add('on'); f.inert = false; const bars = $$('i', f), msg = f.lastElementChild; msg.style.opacity = 0; ask.classList.remove('on'); ask.inert = true;
+  if (!calm() && f.animate) await Promise.all(bars.map((n, i) => { const b = S.boxes[i], y = H * .1 + (b.s - 9) * k, h = (b.e - b.s) * k; return n.animate([{ transform: `translateY(${y}px)`, opacity: 1 }, { transform: `translateY(${H / 2 - h / 2}px) scaleY(${3 / h})`, opacity: 1, offset: .8 }, { transform: `translateY(${H / 2 - h / 2}px) scale(0,${3 / h})`, opacity: 0 }], { duration: 1200, delay: 250, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' }).finished.catch(() => {}); }));
+  bars.forEach(n => n.remove()); msg.style.opacity = ''; appear([...msg.children], 60); f.onclick = e => { if (e.target.closest('[data-x]')) { go('week', 'hours', true); f.inert = true; mv(f, [{ opacity: 1 }, { opacity: 0 }], 260, null).then(() => f.classList.remove('on')); } };
 }
 
-/* ---------- Week ---------- */
+/* ---------- Week, Month, Goals ---------- */
 const DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-function weekBars() {
-  const t = sums().deep; const real = [...WEEK0.real, t];
-  return DN.map((d, i) => ({ d, real: real[i] ?? 0, plan: WEEK0.plan[i] ?? 0, past: i < 4 }));
-}
-const CH = 180, PK = CH / 210;
-function drawWeek() {
-  const t = weekBars(), total = t.reduce((a, d) => a + d.real, 0);
-  $('#wsub').textContent = '4 to 10 January';
-  $('#ws').innerHTML = `<div class="row" style="align-items:baseline;gap:8px"><b class="num" id="wsum" style="font-size:52px;font-weight:300;letter-spacing:-.04em;line-height:1"></b><span class="s">deep of ${dur(WEEK0.target)}</span></div>
-    <div id="chart" class="pile" role="img" aria-label="Deep hours by day: ${t.map(d => d.d + ' ' + dur(d.real)).join(', ')}">${t.map((d, i) => `<div class="col ${i === 3 ? 'today' : ''}"><div class="well">${d.plan ? `<div class="goalp" style="height:${d.plan * PK}px"></div>` : ''}</div>${d.d}<br><span class="num">${d.real ? dur(d.real).replace(' min', ' m') : ''}</span></div>`).join('')}</div>
-    <p class="s" style="margin:4px 0 16px">Outlines show what you booked. A short day resets nothing.</p>
-    <div id="wbody">${GOALS.map((g, i) => { const v = [330, 270, 0][i]; return `<div class="g"><div class="row"><h3>${g.n}</h3><small class="num">${v ? dur(v) : 'no time yet'}</small></div><div class="meter"><i style="--v:${v / 420}"></i></div></div>`; }).join('')}
-    <button class="btn go wide" style="margin-top:12px" data-w="0">Review and plan the week</button></div>`;
-  roll($('#wsum'), dur(total));
-  $$('.well', $('#ws')).forEach((w, i) => { const d = t[i]; if (!d.real) return; stackDeep(w, d.real, i); });
-}
-/* deep blocks start where they sat in the day, then fall and pile up: the pile is the scoreboard */
-function stackDeep(w, mins, i, later) {
-  const parts = mins > 90 ? [mins - 60, 60] : [mins]; let y = CH;
-  parts.reverse().forEach((m, j) => { const h = m * PK; y -= h; const n = el(`<i class="m deep ${later ? 'later' : ''}" style="height:${h - 2}px"></i>`); w.append(n); n.style.transform = `translateY(${y}px)`; n._fall = [CH * (parts.length - 1 - j) * .37, y]; });
-}
-const fall = () => $$('.m', $('#ws')).forEach(n => n._fall && mv(n, [{ transform: `translateY(${n._fall[0]}px)`, opacity: .5 }, { transform: `translateY(${n._fall[1]}px)`, opacity: 1 }], 'move', 60 + 34 * [...n.closest('#chart').children].indexOf(n.closest('.col'))));
-
-function weekStep(i) {
-  const free = 22, used = S.share.reduce((a, b) => a + b * 1.5, 0), dots = `<div class="dots">${[0, 1, 2, 3, 4, 5].map(j => `<i class="${i === j ? 'on' : ''}"></i>`).join('')}</div>`;
-  const nx = (l = 'Next') => `<button class="btn go wide" style="margin-top:16px" data-w="${i + 1}">${l}</button>`;
-  const P = [
-    () => `<h2>Look</h2><p style="margin:8px 0">You worked ${dur(weekBars().reduce((a, d) => a + d.real, 0))} deep, and followed 84% of the plan. Most time leaked between 11:00 and 12:00.</p>`,
-    () => `<h2>Why</h2><div class="stack" style="margin-top:12px"><label for="w1">What helped?</label><input class="in" id="w1" placeholder="Starting before opening messages"><label for="w2">What got in the way?</label><input class="in" id="w2" placeholder="Tuesday’s site visit"></div>`,
-    () => `<h2>Clear</h2>${['Invoices, two left', 'Portfolio photos', 'Backup the files'].map(t => `<div class="note" style="margin-top:10px"><p style="font-weight:600;margin-bottom:8px">${t}</p><div class="row" style="gap:6px">${['Keep', 'Move', 'Drop'].map(x => `<button class="pill" data-c aria-pressed="false">${x}</button>`).join('')}</div></div>`).join('')}`,
-    () => `<h2>Share out</h2><p class="s num" id="free" style="margin:4px 0 6px">${free - used} h of ${free} h still free</p>${GOALS.map((g, j) => `<div class="row" style="justify-content:space-between;margin-top:10px"><span style="font-weight:600">${g.n}</span><div class="stepper"><button data-h="${j}" data-d="-1" aria-label="Less for ${g.n}">−</button><b class="num" id="h${j}"></b><button data-h="${j}" data-d="1" aria-label="More for ${g.n}">+</button></div></div>`).join('')}`,
-    () => `<h2>Place</h2><p style="margin:8px 0">Each block is at your usual deep time, on the days with the most room.</p>`,
-    () => `<h2>Look ahead</h2><p style="margin:8px 0 12px">1 February has just come into view. Which mornings are for deep work?</p><div class="days" id="ahead">${DN.slice(0, 5).map((d, j) => `<button data-b="${j}" class="${S.book[4].includes(j) ? 'deep' : ''}">${d}</button>`).join('')}</div>`];
-  const b = $('#wbody'), nxt = i >= 4;
-  $('#wsub').textContent = nxt ? 'Next, 11 to 17 January' : '4 to 10 January';
-  b.innerHTML = dots + P[i]() + nx(i === 5 ? 'Week is planned' : 'Next'); rise([...b.children].slice(1), 40);
-  $$('#ws .goalp').forEach(g => g.style.display = nxt ? 'none' : ''); $('#ws>.s').hidden = true;
-  $('#ws').scrollTo?.({ top: 0, behavior: 'auto' });
-  if (i === 3) S.share.forEach((h, j) => roll($('#h' + j), dur(h * 90)));
-  if (i === 4) {
-    roll($('#wsum'), dur(S.share.reduce((a, c) => a + c, 0) * 90));
-    $$('#ws .m').forEach((n, j) => mv(n, [{ opacity: 1 }, { opacity: 0 }], 'quick', j * 15).then(() => n.remove()));
-    const n = S.share.reduce((a, c) => a + c, 0), cnt = [0, 0, 0, 0, 0]; $$('#ws .col .num').forEach(x => x.textContent = '');
-    for (let q = 0; q < Math.min(n, 10); q++) { const c = q % 5, y = CH - (++cnt[c]) * 90 * PK, m = el(`<i class="m deep" style="height:${90 * PK - 2}px;transform:translateY(${y}px)"></i>`); $$('#ws .well')[c].append(m); mv(m, [{ transform: 'translateY(-60px)', opacity: 0 }, { transform: `translateY(${y}px)`, opacity: 1 }], 'move', 200 + q * 70); }
-  }
-}
-$('#ws').addEventListener('click', e => {
-  const t = e.target, w = t.closest('[data-w]'), h = t.closest('[data-h]'), c = t.closest('[data-c]'), b = t.closest('[data-b]');
-  if (w) { const i = +w.dataset.w; if (i > 5) { showTab('month'); toast('Next week has its deep blocks.'); return drawWeek(); } weekStep(i); }
-  if (h) { const j = +h.dataset.h, n = S.share[j] + +h.dataset.d, sum = S.share.reduce((a, x) => a + x, 0) + +h.dataset.d; if (n < 0 || sum > 10) return; S.share[j] = n; roll($('#h' + j), dur(n * 90)); $('#free').textContent = `${22 - sum * 1.5} h of 22 h still free`; }
-  if (c) { $$('[data-c]', c.parentNode).forEach(x => x.setAttribute('aria-pressed', x === c)); }
-  if (b) { const j = +b.dataset.b, a = S.book[4], on = !a.includes(j); on ? a.push(j) : a.splice(a.indexOf(j), 1); b.classList.toggle('deep', on); mv(b, [{ transform: 'scale(.88)' }, { transform: 'none' }], 'pop'); }
-});
-
-/* ---------- Month ---------- */
-const WKS = ['11 Jan', '18 Jan', '25 Jan', '1 Feb'];
-let openWk = 0;
-function drawMonth(first) {
-  $('#mo').innerHTML = GOALS.map(g => `<div class="g"><div class="row" style="margin-bottom:6px"><h3>${g.n}</h3><span class="num" style="font-weight:600">${g.h} h</span></div><div class="row" style="margin:0"><div class="ms" role="img" aria-label="${g.done} of ${g.ms.length} milestones">${g.ms.map((_, i) => `<i class="${i < g.done ? 'on' : ''}"></i>`).join('')}</div>${g.flag ? `<span class="flag">Last worked on ${g.last}</span>` : `<small>Last worked on ${g.last}</small>`}</div></div>`).join('')
-    + `<h2 style="margin:20px 0 4px">Next four weeks</h2><p class="s" style="margin-bottom:10px">Deep blocks booked, against 12 h a week</p>` + WKS.map((w, i) => { const n = S.book[i + 1]; return `<div class="wk" data-k="${i + 1}"><button aria-expanded="${openWk === i + 1}"><span style="font-weight:600">${w}</span><span class="seg">${Array.from({ length: 8 }, (_, j) => `<i class="${j < n.length ? 'on' : ''}"></i>`).join('')}</span><span class="num">${dur(n.length * 90)}</span></button>${openWk === i + 1 ? `<div class="days">${DN.slice(0, 5).map((d, j) => `<button data-b="${j}" class="${n.includes(j) ? 'deep' : ''}" aria-pressed="${n.includes(j)}">${d}</button>`).join('')}</div>` : ''}</div>`; }).join('');
-}
-const flip = (box, fn) => { const k = n => n.dataset.k, m = new Map($$('[data-k]', box).map(n => [k(n), n.getBoundingClientRect().top])); fn(); $$('[data-k]', box).forEach(n => { const o = m.get(k(n)), d = o === undefined ? 0 : o - n.getBoundingClientRect().top; if (d) mv(n, [{ transform: `translateY(${d}px)`, zIndex: 1 }, { transform: 'none', zIndex: 1 }], 'move'); else if (o === undefined) mv(n, [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], 'pop'); }); };
-$('#mo').addEventListener('click', e => {
-  const w = e.target.closest('.wk'); if (!w) return; const k = +w.dataset.k, b = e.target.closest('[data-b]');
-  if (b) {
-    const j = +b.dataset.b, a = S.book[k], on = !a.includes(j);
-    if (!on) return openSheet(head('Move this block', `${DN[j]}, week of ${WKS[k - 1]}`) + `<p style="margin-bottom:12px">Pick its new place first.</p><div class="days">${DN.slice(0, 5).map((d, q) => `<button data-a="to" data-q="${q}" ${a.includes(q) ? 'disabled style="opacity:.35"' : ''}>${d}</button>`).join('')}</div><button class="link" data-a="del">Drop it instead</button>`, { x: closeSheet, to: t => { a.splice(a.indexOf(j), 1, +t.dataset.q); closeSheet(); drawMonth(); }, del: t => { if (t.dataset.sure) { a.splice(a.indexOf(j), 1); closeSheet(); drawMonth(); } else { t.dataset.sure = 1; t.textContent = 'Tap again to drop it'; } } });
-    a.push(j); drawMonth(); const row = $(`.wk[data-k="${k}"]`); mv($$('.seg i', row)[a.length - 1], [{ transform: 'translateY(-26px) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], 'pop'); mv($(`[data-b="${j}"]`, row), [{ transform: 'scale(.88)' }, { transform: 'none' }], 'pop');
-  } else flip($('#mo'), () => { openWk = openWk === k ? 0 : k; drawMonth(); }), rise($$('.days button', $('#mo')), 25);
-});
-
-/* ---------- Goals ---------- */
-let openG = -1;
-function drawGoals() {
-  $('#go').innerHTML = `<div class="season" role="img" aria-label="Week 1 of 13">${Array.from({ length: 13 }, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`
-    + GOALS.map((g, i) => `<div class="g" data-k="g${i}"><button class="wide" data-g="${i}" aria-expanded="${openG === i}"><h3 style="font-size:18px">${g.n}</h3><p class="s" style="margin:2px 0 8px">${g.why}</p><div class="ms">${g.ms.map((_, j) => `<i class="${j < g.done ? 'on' : ''}"></i>`).join('')}</div></button>${openG === i ? `<div class="miles" style="margin-top:10px">${g.ms.map((m, j) => `<button class="mile" data-m="${j}" aria-pressed="${j < g.done}"><span class="tick">${TICK}</span>${m}</button>`).join('')}</div>` : ''}</div>`).join('')
-    + `<h2 data-k="ha" style="margin:18px 0 10px">Active, ${ACTIVE.length} of 3</h2>` + ACTIVE.map((p, i) => `<div class="pj act" data-k="${p.n}"><span>${p.n}<small>${GOALS[p.g].n}</small></span><button class="pill" data-p="${i}">Pause</button></div>`).join('')
-    + '<h2 data-k="hh" style="margin:18px 0 10px">Holding list</h2>' + HOLD.map((p, i) => `<div class="pj hold" data-k="${p.n}"><span>${p.n}<small>${GOALS[p.g].n}</small></span><button class="pill" data-st="${i}">Start</button></div>`).join('');
-}
-$('#go').addEventListener('click', e => {
-  const t = e.target, g = t.closest('[data-g]'), m = t.closest('[data-m]'), p = t.closest('[data-p]'), s = t.closest('[data-st]'), box = $('#go');
-  if (g) { flip(box, () => { openG = openG === +g.dataset.g ? -1 : +g.dataset.g; drawGoals(); }); rise($$('.mile', box), 25); }
-  if (m) { const G = GOALS[openG], j = +m.dataset.m; G.done = j < G.done ? j : j + 1; $$('.mile', box).forEach((x, i) => x.setAttribute('aria-pressed', i < G.done)); mv($('.tick', m), [{ transform: 'scale(.7)' }, { transform: 'none' }], 'pop'); const d = $$('.ms i', m.closest('.g')); d.forEach((x, i) => x.classList.toggle('on', i < G.done)); mv(d[j], [{ transform: 'scale(1,2.4)' }, { transform: 'none' }], 'pop'); }
-  if (p) flip(box, () => { HOLD.unshift(ACTIVE.splice(+p.dataset.p, 1)[0]); drawGoals(); });
-  if (s) {
-    const i = +s.dataset.st, go = () => flip(box, () => { ACTIVE.push(HOLD.splice(HOLD.indexOf(want), 1)[0]); drawGoals(); }), want = HOLD[i];
-    if (ACTIVE.length < 3) return go();
-    $$('.pj.act', box).forEach((x, j) => mv(x, [{ transform: 'none' }, { transform: 'translateX(7px)' }, { transform: 'none' }], 'settle', j * 40, 320));
-    openSheet(head('Three is the limit', `To start ${esc(want.n)}, finish or pause one.`) + ACTIVE.map((a, j) => `<div class="note"><p style="font-weight:600;margin-bottom:8px">${a.n}</p><div class="row"><button class="pill" data-a="pz" data-j="${j}">Pause</button><button class="pill" data-a="fn" data-j="${j}">Finish</button></div></div>`).join(''), {
-      x: closeSheet, pz: b => { closeSheet(); flip(box, () => { HOLD.unshift(ACTIVE.splice(+b.dataset.j, 1)[0]); ACTIVE.push(HOLD.splice(HOLD.indexOf(want), 1)[0]); drawGoals(); }); }, fn: b => { closeSheet(); const f = ACTIVE[b.dataset.j].n; flip(box, () => { ACTIVE.splice(+b.dataset.j, 1); ACTIVE.push(HOLD.splice(HOLD.indexOf(want), 1)[0]); drawGoals(); }); toast(f + ' is finished.'); }
-    });
-  }
-});
-
-/* ---------- moving between screens: Today shrinks into its own column of the week ---------- */
-const ORDER = ['today', 'week', 'month', 'goals'];
-function showTab(t, still) {
-  const was = S.tab, a = $('#' + was), b = $('#' + t); S.tab = t;
-  $$('#tabs [data-tab]').forEach(x => x.dataset.tab === t ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
-  $('#mark').style.transform = `translateX(${ORDER.indexOf(t) * 100}%)`;
-  const stage = $('#ds').getBoundingClientRect();
-  if (t === 'week' && was !== 'week') drawWeek(); if (t === 'month' && was !== 'month') { openWk = 0; drawMonth(); } if (t === 'goals' && was !== 'goals') drawGoals(); if (t === 'today' && was !== t) drawToday({ still: true });
-  $$('.view').forEach(v => { v.classList.toggle('on', v === b); v.inert = v !== b; });
-  if (still || was === t) { if (t === 'week') fall(); return; }
-  const out = ORDER.indexOf(t) > ORDER.indexOf(was);
-  a.style.visibility = 'visible';
-  mv(a, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `scale(${out ? .92 : 1.06})` }], 'quick', 0, 200).then(() => a.style.visibility = '');
-  if (t === 'week' && was === 'today' && !calm()) {
-    const w = $('#ws .today .well'), r = w.getBoundingClientRect();
-    rise([...$('#ws').children].filter(x => x.id !== 'chart'), 40);
-    $$('#ws .col:not(.today)').forEach((c, i) => mv(c, [{ opacity: 0 }, { opacity: 1 }], 'quick', 200 + i * 25, 240));
-    mv(w, [{ transformOrigin: '0 0', transform: `translate(${stage.left - r.left}px,${stage.top - r.top}px) scale(${stage.width / (r.width || 1)},${stage.height / (r.height || 1)})`, opacity: .6, zIndex: 3 }, { transformOrigin: '0 0', transform: 'none', opacity: 1, zIndex: 3 }], 'settle', 0, 520);
-    fall();
-  } else { mv(b, [{ opacity: 0, transform: `scale(${out ? 1.05 : .95})` }, { opacity: 1, transform: 'none' }], 'settle', 0, 420); if (t === 'week') fall(); }
-}
-$('#tabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if (t) { closeSheet(); if (t !== S.tab) showTab(t); else if (t === 'today') lookAt(S.now, true); } });
-$('#add').onclick = () => {
-  openSheet(head('Catch a thought') + '<div class="stack"><input class="in" id="th" placeholder="It waits for shutdown" aria-label="Your thought" autocomplete="off"><button class="btn go" data-a="ok">Keep it</button></div>', { x: closeSheet, ok: keep });
-  const i = $('#th'); i.focus(); i.onkeydown = e => { if (e.key === 'Enter') keep(); };
-  function keep() { const v = i.value.trim(); if (!v) return i.focus(); S.notes.push(v); closeSheet(); toast('Kept for shutdown.'); mv($('#add i'), [{ transform: 'scale(1.3)' }, { transform: 'none' }], 'pop'); }
+const GOALS = [{ n: 'Two steady clients', c: 'blue', why: 'Income I don’t have to chase every month', ms: ['Write the proposal', 'Send it to three firms', 'Hold two calls', 'Agree on terms', 'Sign one client'], done: 2, h: 14, last: 'today' },
+  { n: 'New website live', c: 'plum', why: 'People can find me and see the work', ms: ['Plan the pages', 'Write the text', 'Build it', 'Put it online'], done: 1, h: 8, last: 'today' },
+  { n: 'Read six hard books', c: 'indigo', why: 'My focus gets stronger', ms: ['Book 1', 'Book 2', 'Book 3', 'Book 4', 'Book 5', 'Book 6'], done: 1, h: 2, last: '16 days ago' }];
+V['week.hours'] = () => {
+  const t = { blue: 0, plum: 0 }; S.acts.forEach(a => { if (a.deep) { const c = task(a.t)?.c || 'slate'; t[c] = (t[c] || 0) + a.e - a.s; } });
+  const days = [{ blue: 1.5, plum: 1 }, { blue: 1.5 }, { blue: 2, plum: 1 }, t, {}, {}, {}], plan = [2.5, 2.5, 2.5, 3, 2.5, 0, 0], sum = o => Object.values(o).reduce((a, b) => a + b, 0), all = days.reduce((a, d) => a + sum(d), 0), K = 175 / 4;
+  pane.innerHTML = `<p class="big num">${dur(all)}</p><small>of deep work, against a target of 12 h</small><div id="bars" role="img" aria-label="${days.map((d, i) => DN[i] + ' ' + dur(sum(d))).join(', ')}">${days.map((d, i) => `<div>${plan[i] ? `<span class="goalp" style="height:${plan[i] * K + 4}px"></span>` : ''}${Object.entries(d).filter(x => x[1]).map(([c, h]) => `<i style="--c:${HUES[c]};height:${h * K - 2}px"></i>`).join('')}</div>`).join('')}</div><div class="dn">${DN.map((d, i) => `<span>${i === 3 ? `<b>${d}</b>` : d}<br><span class="num">${sum(days[i]) ? sum(days[i]).toFixed(1).replace('.0', '') + ' h' : ''}</span></span>`).join('')}</div>`
+    + [['Client proposal', 'blue'], ['Website plan', 'plum']].map(([n, c]) => { const h = days.reduce((a, d) => a + (d[c] || 0), 0); return `<div class="item row"><i class="sw" style="--c:${HUES[c]}"></i><span class="f">${n}</span><b class="num">${dur(h)}</b></div>`; }).join('') + '<p class="s" style="margin-top:8px">Dashed lines show what you had planned.</p>';
+  $$('#bars i').forEach((n, i) => mv(n, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, '--move', i * 45));
 };
-$('#today').addEventListener('click', e => {
-  const d = e.target.closest('[data-do]')?.dataset.do, t = e.target.closest('[data-task]');
-  if (t && !t._dragged) return place(t.dataset.task, t.getBoundingClientRect());
-  if (d === 'fill') fill(); if (d === 'over') repair(cur().id); if (d === 'early') early(); if (d === 'open') openNow(); if (d === 'shutdown') shutdown();
-  if (d === 'startday') { S.plan = false; S.acts = []; S.now = 540; drawToday(); $('#ds').scrollTo?.(0, 0); if (cur().k === 'deep') later(() => deepScreen(true)); else toast('The day has started.'); }
-  if (d === 'write') {
-    openSheet(head('Write', clock(S.now)) + '<div class="stack"><input class="in" id="wr" placeholder="One line about right now" aria-label="Journal line" autocomplete="off"><button class="btn go" data-a="ok">Add to the journal</button></div>', { x: closeSheet, ok: () => { const v = $('#wr').value.trim(); if (!v) return $('#wr').focus(); S.jour.push({ t: S.now, n: cur().n, x: v }); closeSheet(); drawJournal(); const l = $('#jl').lastElementChild; l.scrollIntoView?.({ block: 'center' }); rise([l]); } });
-    $('#wr').focus();
-  }
-});
+V['week.review'] = () => {
+  pane.innerHTML = '<h2>How did the week go?</h2><p style="margin:8px 0 20px">You followed 84% of your plan. Most time slipped between 11:00 and 12:00.</p><div class="stack"><label for="r1">What helped?</label><input class="in" id="r1" placeholder="Starting before opening messages" autocomplete="off"><label for="r2" style="margin-top:10px">What got in the way?</label><input class="in" id="r2" placeholder="Tuesday’s site visit" autocomplete="off"></div><button class="btn go wide" style="margin-top:22px" data-k>Save, then plan next week</button>';
+  pane.onclick = e => { if (e.target.closest('[data-k]')) go('week', 'next'); };
+};
+V['week.next'] = () => {
+  const sum = S.share.reduce((a, b) => a + b, 0);
+  pane.innerHTML = `<h2>Who gets your deep hours?</h2><p style="margin:8px 0 8px">Next week has 22 free hours. <b class="num" id="nf">${dur(sum * 1.5)}</b> go to your goals.</p>` + GOALS.map((g, j) => `<div class="item row sp"><span class="row f"><i class="sw" style="--c:${HUES[g.c]}"></i><b style="font-weight:600">${g.n}</b></span><div class="step"><button data-j="${j}" data-d="-1" aria-label="Less for ${g.n}">−</button><b class="num">${dur(S.share[j] * 1.5)}</b><button data-j="${j}" data-d="1" aria-label="More for ${g.n}">+</button></div></div>`).join('') + '<button class="btn go wide" style="margin-top:18px" data-k>Book these hours</button>';
+  pane.onclick = e => { const b = e.target.closest('[data-j]'); if (b) { const j = +b.dataset.j, n = S.share[j] + +b.dataset.d; if (n < 0 || sum + +b.dataset.d > 10) return; S.share[j] = n; const y = pane.scrollTop; again(); pane.scrollTop = y; $(`[data-j="${j}"][data-d="${b.dataset.d}"]`).focus({ preventScroll: true }); } if (e.target.closest('[data-k]')) toast('Booked at 9:00, on the days with the most room.'); };
+};
+const dots = (g, on = g.done) => `<div class="ms" style="--c:${HUES[g.c]}" role="img" aria-label="${on} of ${g.ms.length} steps">${g.ms.map((_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
+V['month.goals'] = () => { pane.innerHTML = GOALS.map(g => `<div class="item"><div class="row sp"><h3>${g.n}</h3><b class="num">${g.h} h</b></div>${dots(g)}<small style="display:block;margin-top:8px">${g.last === 'today' ? 'Last worked on today' : `Quiet for ${g.last.replace(' ago', '')}. Want to book it some time?`}</small></div>`).join('') + '<p class="s">Hours are deep work this month.</p>'; };
+V['month.ahead'] = () => {
+  pane.innerHTML = '<h2>Which mornings are for deep work?</h2><p class="s" style="margin:4px 0 8px">Each one books 90 minutes.</p>' + ['11 January', '18 January', '25 January', '1 February'].map((w, i) => `<div class="item"><div class="row sp" style="margin-bottom:8px"><h3>Week of ${w}</h3><small class="num">${dur(S.ahead[i].length * 1.5)}</small></div><div class="days">${DN.slice(0, 5).map((d, j) => `<button data-i="${i}" data-j="${j}" aria-pressed="${S.ahead[i].includes(j)}">${d}</button>`).join('')}</div></div>`).join('');
+  pane.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const a = S.ahead[b.dataset.i], j = +b.dataset.j, on = !a.includes(j); on ? a.push(j) : a.splice(a.indexOf(j), 1); b.setAttribute('aria-pressed', on); $('small', b.closest('.item')).textContent = dur(a.length * 1.5); if (!on) toast('Booking removed.', () => { a.push(j); again(); }); };
+};
+let openG = 0;
+V['goals.season'] = () => {
+  pane.innerHTML = GOALS.map((g, i) => `<div class="item"><button class="wide" data-g="${i}" aria-expanded="${openG === i}"><h2 style="font-size:19px">${g.n}</h2><p class="s">${g.why}</p>${dots(g)}</button>${openG === i ? `<div style="margin-top:8px">${g.ms.map((m, j) => `<button class="mile" data-s="${j}" aria-pressed="${j < g.done}"><span class="tick">${TICK}</span>${m}</button>`).join('')}</div>` : ''}</div>`).join('');
+  pane.onclick = e => { const g = e.target.closest('[data-g]'), s = e.target.closest('[data-s]'), y = pane.scrollTop; if (g) openG = openG === +g.dataset.g ? -1 : +g.dataset.g; if (s) { const j = +s.dataset.s; GOALS[openG].done = j < GOALS[openG].done ? j : j + 1; } if (g || s) { again(); pane.scrollTop = y; } };
+};
+let ACT = [['Client proposal', 'blue'], ['Website plan', 'plum'], ['Order form', 'teal']], HOLD = [['Price list as a PDF', 'ochre'], ['Reading notes', 'indigo'], ['Portfolio photos', 'pink']];
+V['goals.projects'] = () => {
+  const r = ([n, c], a) => `<div class="item row"><i class="sw" style="--c:${HUES[c]}"></i><span class="f" style="font-weight:600">${n}</span>${a}</div>`;
+  pane.innerHTML = `<h2>Active, ${ACT.length} of 3</h2>` + ACT.map((p, i) => r(p, `<button class="pill" data-p="${i}">Pause</button>`)).join('') + '<h2 style="margin-top:20px">Waiting</h2>' + HOLD.map((p, i) => r(p, `<button class="pill" data-s="${i}">Start</button>`)).join('');
+  pane.onclick = e => {
+    const p = e.target.closest('[data-p]'), s = e.target.closest('[data-s]'); if (p) { HOLD.unshift(ACT.splice(+p.dataset.p, 1)[0]); again(); } if (!s) return; const w = HOLD[s.dataset.s], start = () => { HOLD.splice(HOLD.indexOf(w), 1); ACT.push(w); again(); };
+    if (ACT.length < 3) return start(); openSheet(top_('Three is the limit', `Which one makes room for ${w[0]}?`) + `<div class="stack">${ACT.map((a, i) => `<div class="row"><b class="f" style="font-weight:600">${a[0]}</b><button class="pill" data-a="pz" data-i="${i}">Pause</button><button class="pill" data-a="fn" data-i="${i}">Finish</button></div>`).join('')}</div>`, { pz: x => { HOLD.unshift(ACT.splice(+x.dataset.i, 1)[0]); closeSheet(); start(); }, fn: x => { ACT.splice(+x.dataset.i, 1); closeSheet(); start(); } });
+  };
+};
 
-/* ---------- moments ---------- */
-let run = 0;
-function later(fn) { const me = run; setTimeout(() => me === run && fn(), calm() ? 60 : 450); }
-function reset(now, { upto = now, repaired = now >= 660, plan = false } = {}) {
-  run++; clearTimeout(idle); clearInterval(tick); sheetClose = null; scrim.classList.remove('on'); $$('.old').forEach(g => g.remove()); $('#ds').style.paddingBottom = '';
-  shutSheet(sheet, true); shutSheet(card, true); [other, deepv, end, shut, $('#fold')].forEach(x => { x.classList.remove('on', 'ask'); }); dot.style.visibility = fan.style.visibility = 'hidden'; $('#toast').replaceChildren();
-  S.plan = plan; S.fin = 1050; S.now = now; S.closed = false;
-  const b = clone(BASE); if (repaired) { b[0].d = 120; b[1].d = 0; } S.blocks = plan ? emptyDay() : flow(b);
-  S.acts = plan ? [] : history(upto); S.jour = JOUR.filter(j => j.t <= upto); if (S.notes.length < 2) S.notes = ['Ask about the hosting bill', 'Try a one-page price table'];
-  showTab('today', true); drawToday({ still: S.booted !== true }); S.booted = true; lookAt(plan ? 540 : now);
-  const me = run; setTimeout(() => { if (me === run && !drag) S.blocks.forEach(b => N.get(b.id) && tl.append(N.get(b.id))); }, S.booted2 ? 1200 : 0); S.booted2 = true;
+/* ---------- the guide: nine small steps, each one done by hand ---------- */
+const coach = $('#coach'), welcome = $('#welcome'); let halfAt = 11;
+const nextFree = () => { let h = Math.max(9, Math.ceil(Math.max(9, ...S.boxes.map(b => b.e)))); while (h < 23 && !free(h, h + 1)) h++; return h; };
+const tourBox = () => { let b = sortB().find(x => task(x.t) && !task(x.t).rest); if (!b) { b = free(9, 10) ? box(9, 10, 'prop') : box(nextFree(), nextFree() + 1, 'prop'); S.boxes.push(b); } return b; };
+const click = s => () => $(s)?.click();
+const STEPS = [
+  { on: 'made', t: 'Make a box', p: () => 'Press on <b>9:00</b>, glide down over <b>10:00</b>, then lift. A quick glide takes whole lines, so that’s two hours.', show: () => page?.show(9.5, 10.5) },
+  { on: 'task', skip: () => !(sheetOpen() && $('#sheet .tasks')), t: 'Give it a job', p: () => 'Pick what this time is for. A task keeps its color everywhere in the app.', show: click('#sheet [data-id=prop]') },
+  { on: 'saved', skip: () => !(sheetOpen() && $('#pad')), t: 'Deep or shallow?', p: () => 'Pull the task <b>down for deep</b>: hard work that needs all of you. Leave it <b>up for shallow</b>: work you can pause. Deep is solid, shallow is an outline.', show: () => { $('#pad [data-d="1"]')?.click(); setTimeout(() => $('#sheet [data-a=ok]')?.click(), calm() ? 0 : 900); } },
+  { on: 'saved', enter: () => { halfAt = nextFree(); }, t: 'Now half an hour', p: () => `Press on <b>${clock(halfAt)}</b> and keep still. The line grows. Slide to a half, lift, and give it a job.`, show: async () => { if (sheet.classList.contains('on')) return ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click(); await page?.show(halfAt + .25, halfAt + .25, 1100); } },
+  { on: 'changed', t: 'Change your mind', p: () => 'Drag a box to move it, or tap it to change it. Plans break, and fixing one is part of the method.', show: () => { const b = S.boxes[0]; if (b) editBox(b); }, next: 1 },
+  { on: 'answered', enter: () => { const b = tourBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'The quiet dot', p: () => 'Now you’re working, in another app. Every 30 minutes this dot appears without a sound. Tap it, then <b>On it</b>. You can also ignore it.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(700); } $('#fan [data-f=on]')?.click(); } },
+  { on: 'ended', enter: () => { boxEnd(tourBox()); }, t: 'When the box ends', p: () => 'Say how it went and leave yourself one line. Next time you’ll know exactly where to start.', show: async () => { $('#q1') && ($('#q1').value = 'Stopped at the price table.'); ($('#ask [data-q=n]') || $('#ask [data-q=done]'))?.click(); } },
+  { enter: () => go('today', 'journal', true), t: 'Plan, and what happened', p: () => 'The Journal keeps what you really did, next to what you planned. That gap teaches you how long things take.', next: 1 },
+  { t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> deep hours, a short review, next week.<br><b>Month:</b> goals and early bookings.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
+function fire(ev, d) {
+  if (S.tour < 0) return; const s = STEPS[S.tour];
+  if (S.tour === 4 && (ev === 'moved' || ev === 'closed')) return later(() => step(5));
+  if (S.tour === 3 && ev === 'saved' && d && !(d.s % 1 || d.e % 1)) { halfAt = nextFree(); coachText('That took the whole hour. Press on <b>' + clock(halfAt) + '</b>, keep still until the line grows, then slide to a half.'); return; }
+  if (s.on === ev) later(() => step(S.tour + 1));
 }
-const MOM = [
-  ['Plan the day', 'Tap or drag tasks onto the strip, or let the rules fill it.', () => reset(530, { plan: true })],
-  ['Start a deep block', 'The block opens into a calm screen.', () => { reset(540, { upto: 540 }); later(() => deepScreen(true)); }],
-  ['The silent dot', 'Thirty minutes into deep work. Tap it, drag it or ignore it.', () => { reset(570, { upto: 540 }); dotMoment(); }],
-  ['A block ends', 'Say what happened and write two journal lines.', () => { reset(630, { upto: 570 }); later(() => blockEnd(S.blocks[0])); }],
-  ['A 30-minute check-in', 'It floats over another app during shallow work.', () => { reset(870, { upto: 840 }); checkin(); }],
-  ['Running over', 'Add time and watch the rest of the day make room.', () => { reset(890, { upto: 870 }); later(() => repair('calls')); }],
-  ['Shut down', 'Close each loop, then the day folds away.', () => { reset(1035); later(shutdown); }],
-  ['The week', 'Today shrinks into its column, and deep hours pile up.', () => { reset(1035); later(() => showTab('week')); }],
-  ['The month', 'Tap a week to book deep blocks.', () => { reset(1035); showTab('month'); }],
-  ['Goals and projects', 'Try to start a fourth project.', () => { reset(1035); showTab('goals'); }]];
-$('#moments').innerHTML = MOM.map(([t, d], i) => `<li><button data-i="${i}"><b>${t}</b><small>${d}</small></button></li>`).join('');
-$('#moments').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; $$('#moments li').forEach(l => l.classList.toggle('on', l === b.parentNode)); guide(false); MOM[b.dataset.i][2](); };
-const guide = on => { const g = $('#guide'); g.classList.toggle('on', on); $('#gbtn').setAttribute('aria-expanded', on); $('#gbtn').textContent = on ? 'Close' : 'Moments'; };
-$('#gbtn').onclick = () => guide(!$('#guide').classList.contains('on'));
-const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
-const look = v => { v ? root.dataset.look = v : delete root.dataset.look; $$('#look button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
-$('#look').onclick = e => { const b = e.target.closest('button'); if (b) { look(b.dataset.v); store('dw-look', b.dataset.v); } };
-const setCalm = () => { root.classList.toggle('calm', calm()); $('#calm').setAttribute('aria-pressed', calm()); $('#calm').textContent = calm() ? 'On' : 'Off'; };
-$('#calm').onclick = () => { calmSet = !calm(); store('dw-calm', calmSet ? '1' : '0'); setCalm(); };
-osCalm.addEventListener?.('change', setCalm);
-look(store('dw-look') || ''); { const c = store('dw-calm'); if (c) calmSet = c === '1'; } setCalm();
-[deepv, end, shut, other, card, sheet, $('#fold')].forEach(x => x.inert = !(x === deepv)); 
-reset(872, { upto: 840 });
-if (innerWidth < 680) toast('Tap Moments to try each part.');
+const later = fn => { const t = S.tour; setTimeout(() => S.tour === t && fn(), calm() ? 30 : 420); };
+const coachText = h => { $('#coach p').innerHTML = h; mv($('#coach p'), [{ opacity: 0 }, { opacity: 1 }], 240, null); size(); };
+const size = () => app.style.setProperty('--ch', coach.offsetHeight + 'px');
+function step(i) {
+  if (i >= STEPS.length) return endTour(); const s = STEPS[i]; S.tour = i; if (s.skip?.()) return step(i + 1); s.enter?.();
+  coach.innerHTML = `<span class="s num">Step ${i + 1} of ${STEPS.length}</span><h2>${s.t}</h2><p>${s.p()}</p><div class="row sp"><button class="link" data-c="skip" style="padding:0">${s.last ? '' : 'Skip the guide'}</button><span class="row">${s.show ? '<button class="btn" data-c="show">Show me</button>' : ''}${s.next ? `<button class="btn" data-c="next">${s.last ? 'Start planning' : 'Next'}</button>` : ''}</span></div>`;
+  coach.hidden = false; size(); mv(coach, [{ opacity: 0 }, { opacity: 1 }], 240, null);
+}
+coach.onclick = e => { const c = e.target.closest('[data-c]')?.dataset.c; if (c === 'skip') endTour(); if (c === 'next') { closeSheet(); step(S.tour + 1); } if (c === 'show') STEPS[S.tour].show(); };
+function quiet() { run++; closeSheet(); [other, ask, $('#fold'), welcome].forEach(x => { x.classList.remove('on', 'ask'); }); card.classList.remove('on'); dot.style.visibility = fan.style.visibility = 'hidden'; $('#toast').replaceChildren(); }
+function startTour() { quiet(); S.boxes = []; S.acts = []; S.now = 8.5; S.tour = 0; app.classList.add('touring'); step(0); go('today', 'plan', true); }
+function endTour() { S.tour = -1; quiet(); coach.hidden = true; app.classList.remove('touring'); store('dw-tour', '1'); reset(14.5); toast('This is a sample day. Glide on any empty line.'); }
+function hello() {
+  welcome.innerHTML = `<div><svg viewBox="0 0 300 170" role="img" aria-label="A lined page with an hour on each line, one solid box and one outlined box">${[0, 1, 2, 3, 4, 5].map(i => { const y = 15 + i * 28, o = 26 * Math.exp(-(((y + 14 - 85) / 34) ** 2)); return `<path d="M${46 + o} ${y}H300" stroke="var(--line)"/>` + (i < 5 ? `<text x="${38 + o}" y="${y + 19}" text-anchor="end" font-size="13" fill="var(--mute)">${9 + i}:00</text>` : ''); }).join('')}<path d="M46 0${Array.from({ length: 35 }, (_, k) => `L${(46 + 26 * Math.exp(-(((k * 5 - 85) / 34) ** 2))).toFixed(1)} ${k * 5}`).join('')}" fill="none" stroke="var(--now)" stroke-width="2.5"/><rect x="92" y="17" width="206" height="52" rx="8" fill="${HUES.blue}"/><text x="108" y="48" fill="#fff" font-size="15" font-weight="700">Deep work is solid</text><rect x="93" y="102" width="204" height="24" rx="7" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="108" y="119" fill="var(--ink)" font-size="14">Shallow is an outline</text></svg>
+    <h1 style="font-size:29px">Give every hour a job, then see how the day really went</h1><ul><li><b>Plan</b><span>Glide a finger down a lined page.</span></li><li><b>Work</b><span>The phone stays quiet while you focus.</span></li><li><b>Look back</b><span>One line at each switch shows the truth.</span></li></ul>
+    <div class="stack"><button class="btn go" data-w="tour">Show me how</button><button class="btn" data-w="skip">Look around first</button></div><p class="s" style="margin-top:14px;text-align:center">A design prototype with sample data</p></div>`;
+  welcome.classList.add('on'); welcome.inert = false; welcome.onclick = e => { const w = e.target.closest('[data-w]')?.dataset.w; if (w === 'tour') startTour(); if (w === 'skip') endTour(); };
+}
+
+/* ---------- menu, help, settings ---------- */
+function reset(now) { S.now = now; S.boxes = sample(); S.acts = history(now); S.lines = { ...LINES }; go('today', 'plan', true); }
+const TRY = [['A check-in arrives', () => { reset(14.5); S.acts = history(14); moment('card'); }], ['The dot in deep work', () => { reset(9.5); S.acts = []; S.lines = {}; moment('dot'); }], ['A box ends', () => { reset(10.9); S.acts = history(10.5); boxEnd(S.boxes[0]); }], ['Running over', () => { reset(14.5); go('today', 'now'); over(cur()); }], ['Close the day', () => { reset(17); shutdown(); }]];
+function menu() {
+  const lk = root.dataset.look || '';
+  openSheet(top_('Menu') + `<button class="opt" data-a="tour">Start the guide again</button><p class="s" style="margin:16px 0 8px">Try a moment</p><div class="stack">${TRY.map((t, i) => `<button class="opt" style="min-height:50px" data-a="try" data-i="${i}">${t[0]}</button>`).join('')}</div>
+    <div class="row sp" style="margin-top:18px"><span>Theme</span><div class="row">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button class="pill" data-a="look" data-v="${v}" aria-pressed="${v === lk}">${l}</button>`).join('')}</div></div>
+    <div class="row sp" style="margin-top:8px"><span>Reduced motion</span><button class="pill" data-a="calm" aria-pressed="${calm()}">${calm() ? 'On' : 'Off'}</button></div>
+    <div class="row sp" style="margin-top:8px"><span>Today’s page</span><button class="pill" data-a="clear">Empty it</button></div>
+    <p class="s" style="margin-top:16px">This is a design prototype with sample data. A web page can’t float over other apps, so those parts appear over a simulated one.</p>`, {
+    tour: startTour, try: x => { closeSheet(); quiet(); TRY[x.dataset.i][1](); }, clear: () => { const was = S.boxes; S.boxes = []; closeSheet(); go('today', 'plan'); toast('The page is empty.', () => { S.boxes = was; page?.sync(); }); },
+    look: x => { look(x.dataset.v); store('dw-look', x.dataset.v); $$('[data-a=look]', sheet).forEach(b => b.setAttribute('aria-pressed', b === x)); }, calm: x => { calmSet = !calm(); store('dw-calm', calmSet ? '1' : '0'); setCalm(); x.setAttribute('aria-pressed', calm()); x.textContent = calm() ? 'On' : 'Off'; } });
+}
+const look = v => v ? root.dataset.look = v : delete root.dataset.look, setCalm = () => root.classList.toggle('calm', calm());
+app.addEventListener('click', e => {
+  const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'add') addByHand(); if (m === 'menu') menu();
+  if (m === 'help') { const [h, l] = HELP[S.tab + '.' + S.sub[S.tab]]; openSheet(top_(h) + `<ul>${l.map(t => `<li class="item" style="padding:12px 0">${t}</li>`).join('')}</ul><button class="btn wide" style="margin-top:8px" data-a="tour">Start the guide</button>`, { tour: startTour }); }
+});
+look(store('dw-look') || ''); { const c = store('dw-calm'); if (c) calmSet = c === '1'; } setCalm(); osCalm.addEventListener?.('change', setCalm);
+[sheet, card, other, ask, $('#fold'), welcome].forEach(x => x.inert = true);
+reset(14.5); if (!store('dw-tour')) hello();
+globalThis.__dw = { S, page: () => page };
 }
