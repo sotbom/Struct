@@ -14,5 +14,5 @@
 .mile{display:flex;gap:12px;align-items:center;min-height:52px;width:100%}
 /* closing the day: the boxes fold into one line */
 #fold{z-index:60;padding:24px 18px 20px;text-align:center}.fin{margin:auto 0;width:100%}
-#fold>i{position:absolute;left:0;top:0;border-radius:6px;transform-origin:0 0;will-change:transform}#fold i{background:var(--cx)}#fold i.shallow{background:color-mix(in srgb,var(--cx) 42%,var(--bg));box-shadow:none}#fold i.rest,#fold i.none,#fold i.pray{background:var(--line);box-shadow:none}
+#fold>i{position:absolute;left:0;top:0;border-radius:6px;transform-origin:0 0;will-change:transform}#fold i{background:var(--c)}#fold i.shallow{background:color-mix(in srgb,var(--cx) 42%,var(--bg));box-shadow:none}#fold i.rest,#fold i.none,#fold i.pray{background:var(--line);box-shadow:none}
 .rib{display:flex;gap:2px;height:8px;margin:0 0 30px}.rib i{border-radius:2px}.rib i:first-child{border-radius:4px 2px 2px 4px}.rib i:last-child{border-radius:2px 4px 4px 2px}
