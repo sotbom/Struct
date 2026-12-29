@@ -47,7 +47,7 @@ class Flier { // one thing on its way from its old place to its new one. Caught 
     for (const w of this.w) { const p = w.out || w.in ? 1 : k; w.n.style.transform = `translate(${mix_(w.a.x, w.b.x, p).toFixed(1)}px,${mix_(w.a.y, w.b.y, p).toFixed(1)}px) scale(${mix_(w.a.k, w.b.k, p).toFixed(3)})`; if (w.out) w.n.style.opacity = unit(1 - k * 3.4).toFixed(2); if (w.in) w.n.style.opacity = unit(k * 2.4 - 1.2).toFixed(2); }
   }
   step(dt) { const up = this.s0 - this.b.sc.scrollTop, a = this.q.step(dt), b = this.k.step(dt); this.up = up; return a || b; }
-  land() { this.b.n.style.opacity = ''; if (this.veil !== undefined) return this.n.remove(); mv(this.n, [{ opacity: 1 }, { opacity: 0 }], 110, null).then(() => this.n.remove()); } // what only stands on the new one, like a handle, comes in softly
+  land() { this.b.n.style.opacity = ''; if (this.veil !== undefined) return this.n.remove(); const low = $('#main').dataset.way === 'in'; (low ? mv(this.b.n, [{ opacity: 0, offset: 0 }], 150, null) : mv(this.n, [{ opacity: 1 }, { opacity: 0 }], 110, null)).then(() => this.n.remove()); } // what only stands on the new one, like a handle, comes in softly
 }
 function soar() { if (aloft) return; aloft = true; flow(dt => { const m = [...flock].map(([id, f]) => [id, f, f.step(dt)]); for (const [id, f, on] of m) { if (on) f.draw(f.up); else { flock.delete(id); f.land(); } } return aloft = flock.size > 0; }); }
 function depart() { // the old screen steps out of the way as it is, and remembers where its things stood
