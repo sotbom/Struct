@@ -48,6 +48,9 @@ const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
 function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
 function closeSheet() { scrim.classList.remove('on'); return hideSheet(sheet); }
 scrim.onclick = () => { if (S.tour < 0 && performance.now() - opened > 350) closeSheet(); };
+/* a tap that opens a sheet ends on whatever the sheet has under the finger. Only a press that began in a sheet counts there */
+let began = true; app.addEventListener('pointerdown', e => { began = !!e.target.closest?.('.sheet'); }, true);
+for (const s of [sheet, card]) s.addEventListener('click', e => { if (e.isTrusted && e.detail && !began) { e.stopPropagation(); e.preventDefault(); } }, true);
 sheet.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onSheet[b.dataset.a]?.(b); };
 card.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onCard[b.dataset.a]?.(b); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.tour < 0) closeSheet(); });
@@ -56,9 +59,9 @@ const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.
 const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
 function chooseTask(b, fresh) {
-  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}</div><div class="row" style="margin-top:8px"><button class="btn f" data-a="rm">Remove this box</button><button class="btn f" data-a="new">New task</button></div>`, {
+  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><button class="btn wide" style="margin-top:8px" data-a="rm">Remove this box</button>`, {
     rm: () => removeBox(b, fresh), x: () => { closeSheet(); if (fresh) toast(`Added ${clock(b.s)} to ${clock(b.e)}.`, () => removeBox(b)); },
-    t: x => { const t = task(x.dataset.id); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh); },
+    t: x => { const from = x.getBoundingClientRect(), t = task(x.dataset.id); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh, from); },
     new: () => newTask(t => { b.t = t.id; page?.sync(); fire('task', t); depth(b, fresh); }, () => chooseTask(b, fresh))
   }, b);
 }
@@ -80,25 +83,31 @@ function padOn(b) {
   p.onpointerup = p.onpointercancel = () => { if (!d) return; d = null; p.classList.remove('drag'); set(b.deep); };
   return x => set(+x.dataset.d);
 }
-function depth(b, fresh) {
-  openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + `<div class="row">${fresh ? '<button class="btn f" data-a="rm">Remove</button>' : ''}<button class="btn go f" data-a="ok">Done</button></div>`, { d: x => set(x), rm: () => removeBox(b, fresh), ok: () => { fire('depth', b); done(b); } }, b); const set = padOn(b);
+function flyIn(p, from, b) { // the task you tapped becomes the box you pull to deep
+  if (calm() || !from?.width) return; const s = sheet.getBoundingClientRect(), a = app.getBoundingClientRect(); p.style.transition = 'none'; const r = p.getBoundingClientRect(); p.style.transition = ''; if (!r.width) return;
+  const n = el(`<div class="puck bx fly ${kind(b)}" aria-hidden="true" style="--c:${hueB(b)};left:${r.left - s.left}px;top:${r.top - s.top}px;right:auto;width:${r.width}px;transition:none">${esc(nameOf(b))}</div>`), dx = from.left - r.left, dy = from.top - (a.top + app.clientHeight - sheet.offsetHeight + sheet._y.x + r.top - s.top); sheet.append(n); p.style.visibility = 'hidden';
+  mv(n, [{ transform: `translate(${dx}px,${dy}px)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'none', opacity: 1 }], 430, '--move').then(() => { p.style.visibility = ''; n.remove(); });
+}
+function depth(b, fresh, from) {
+  openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + `<div class="row">${fresh ? '<button class="btn f" data-a="rm">Remove</button>' : ''}<button class="btn go f" data-a="ok">Done</button></div>`, { d: x => set(x), rm: () => removeBox(b, fresh), ok: () => { fire('depth', b); done(b); } }, b); const set = padOn(b); flyIn($('#puck'), from, b);
 }
 function done(b) { closeSheet(); page?.sync(); if (S.tab !== 'today' && !weekView) again(); fire('saved', b); }
 /* a start on any 5 minutes, a length in 30-minute steps */
 const hhmm = h => clock(h).padStart(5, '0'), unclock = (v, was) => { const [a, b] = v.split(':').map(Number); return v ? r5(a + b / 60) : was; };
+const showS = h => { const n = $('#st'), t = clock(h), d = unclock(n.textContent, h) > h ? -1 : 1; $('#s').value = hhmm(h); if (n.textContent !== t) { n.textContent = t; roll(n, d); } }, showLen = l => { const n = $('#len'), t = dur(l); if (n.textContent !== t) { n.textContent = t; roll(n); } }, pickS = () => { try { $('#s').showPicker?.(); } catch {} }; // the phone's own clock opens, and the page shows the time the way it does everywhere
 const whyNot = (s, e) => s < 0 || e > 24 ? 'That runs past midnight.' : e - s < .5 - 1e-6 ? 'A box is at least 30 minutes.' : 'Another box is already there.';
-const timeRows = (s, e) => `<div class="stack"><div class="row sp"><label for="s">Starts</label><div class="step"><button data-a="s" data-v="-1" aria-label="5 minutes earlier">−</button><input type="time" step="300" class="num" id="s" value="${hhmm(s)}"><button data-a="s" data-v="1" aria-label="5 minutes later">+</button></div></div><div class="row sp"><span>Length</span><div class="step"><button data-a="len" data-v="-1" aria-label="30 minutes shorter">−</button><b class="num" id="len">${dur(e - s)}</b><button data-a="len" data-v="1" aria-label="30 minutes longer">+</button></div></div></div><p class="s" id="clash" aria-live="polite" style="min-height:22px;margin-top:8px"></p>`;
+const timeRows = (s, e) => `<div class="stack"><div class="row sp"><span>Starts</span><div class="step"><button data-a="s" data-v="-1" aria-label="5 minutes earlier">−</button><label class="tin"><b class="num" id="st">${clock(s)}</b><input type="time" step="300" id="s" aria-label="Start" value="${hhmm(s)}"></label><button data-a="s" data-v="1" aria-label="5 minutes later">+</button></div></div><div class="row sp"><span>Length</span><div class="step"><button data-a="len" data-v="-1" aria-label="30 minutes shorter">−</button><b class="num" id="len">${dur(e - s)}</b><button data-a="len" data-v="1" aria-label="30 minutes longer">+</button></div></div></div><p class="s" id="clash" aria-live="polite" style="min-height:22px;margin-top:8px"></p>`;
 function editBox(b) {
   if (!b) return; fire('tapped'); const t = task(b.t); if (!t && b.t !== 'away' && S.tour < 0) return chooseTask(b);
-  const turn = (ds, dl) => { const s = r5(b.s + ds), e = r5(b.e + ds + dl); if (!free(s, e, b)) { $('#s').value = hhmm(b.s); $('#clash').textContent = whyNot(s, e); return mv($(dl ? '#len' : '#s'), [{ transform: 'none' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); } b.s = s; b.e = e; $('#clash').textContent = ''; $('#s').value = hhmm(s); $('#len').textContent = dur(e - s); $('.top p', sheet).textContent = span(b); page?.sync(); };
+  const turn = (ds, dl) => { const s = r5(b.s + ds), e = r5(b.e + ds + dl); if (!free(s, e, b)) { showS(b.s); $('#clash').textContent = whyNot(s, e); return mv($(dl ? '#len' : '#s'), [{ transform: 'none' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); } b.s = s; b.e = e; $('#clash').textContent = ''; showS(s); showLen(e - s); $('.top p', sheet).textContent = span(b); page?.sync(); };
   openSheet(top_(esc(nameOf(b)), span(b), '') + (t && !t.rest ? padHtml(b) : '') + timeRows(b.s, b.e) + `<div class="row" style="margin-top:6px"><button class="btn f" data-a="rm">Remove</button><button class="btn f" data-a="ch">Change task</button></div><button class="btn go wide" style="margin-top:8px" data-a="ok">Done</button>`,
     { d: x => set?.(x), s: x => turn(x.dataset.v / 12, 0), len: x => turn(0, x.dataset.v / 2), rm: () => { removeBox(b); fire('closed'); }, ch: () => chooseTask(b), ok: () => { done(b); fire('closed'); } }, b);
-  const set = t && !t.rest ? padOn(b) : null; $('#s').onchange = () => turn(unclock($('#s').value, b.s) - b.s, 0);
+  const set = t && !t.rest ? padOn(b) : null; $('#s').onclick = pickS; $('#s').onchange = () => turn(unclock($('#s').value, b.s) - b.s, 0);
 }
 function addByHand() {
   page?.drop(); let s = 9; while (s < 23.5 && !free(s, s + .5)) s = r5(s + 1 / 12); let n = free(s, s + 1) ? 1 : .5;
-  const set = (a, l) => { s = r5(Math.max(0, Math.min(23.5, a))); n = Math.max(.5, l); $('#s').value = hhmm(s); $('#len').textContent = dur(n); const ok = free(s, s + n); $('#okb').disabled = !ok; $('#clash').textContent = ok ? '' : whyNot(s, s + n); };
+  const set = (a, l) => { s = r5(Math.max(0, Math.min(23.5, a))); n = Math.max(.5, l); showS(s); showLen(n); const ok = free(s, s + n); $('#okb').disabled = !ok; $('#clash').textContent = ok ? '' : whyNot(s, s + n); };
   openSheet(top_('Add a box', 'The same as a glide, by hand') + timeRows(s, s + n) + `<button class="btn go wide" id="okb" data-a="ok">Choose the task</button><button class="btn wide" style="margin-top:8px" data-a="fill">Fill my day for me</button>`,
     { s: x => set(s + x.dataset.v / 12, n), len: x => set(s, n + x.dataset.v / 2), ok: () => { const b = box(s, s + n, null, 0); S.boxes.push(b); page?.sync(); chooseTask(b, true); }, fill: () => { const was = S.boxes, d = S.day; S.boxes = was.concat(sample().filter(n => free(n.s, n.e))); closeSheet(); page?.sync(); toast('Deep work first, then the rest.', () => { S.plan[d] = was; page?.sync(); }); } });
-  $('#s').onchange = () => set(unclock($('#s').value, s), n);
+  $('#s').onclick = pickS; $('#s').onchange = () => set(unclock($('#s').value, s), n);
 }

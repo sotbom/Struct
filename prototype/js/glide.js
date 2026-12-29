@@ -19,9 +19,9 @@ const PUSH = 4, BACK = 8, latch = (was, y, lo, hi) => y > hi + PUSH ? 1 : y < lo
 const r5 = h => Math.round(h * 12) / 12, HALF = .5, EPS = 1e-6, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const halves = h => Math.floor(h / HALF + EPS) * HALF; // the most half hours that fit
 
-class Lines { // 25 lines on a page of height P. Hours in [from, to) can be taller
-  constructor({ P, boxes = [], work = [9, 18], tall = 1, low = 1 }) {
-    this.P = P; this.boxes = boxes; const w = Array.from({ length: 24 }, (_, i) => i >= Math.floor(work[0]) && i < Math.ceil(work[1]) ? tall : low), sum = w.reduce((a, x) => a + x, 0);
+class Lines { // 25 lines on a page of height P. The work hours, and hours with a short box in them, can be taller
+  constructor({ P, boxes = [], work = [9, 18], busy = [], tall = 1, low = 1 }) {
+    this.P = P; this.boxes = boxes; const w = Array.from({ length: 24 }, (_, i) => i >= Math.floor(work[0]) && i < Math.ceil(work[1]) || busy.includes(i) ? tall : low), sum = w.reduce((a, x) => a + x, 0);
     this.b = [0]; w.forEach((x, i) => this.b.push(this.b[i] + x / sum * P)); this.b[24] = P;
   }
   pos(v) { const i = Math.min(23, Math.max(0, Math.floor(v))); return this.b[i] + (this.b[i + 1] - this.b[i]) * (v - i); }
