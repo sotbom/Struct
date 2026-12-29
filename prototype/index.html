@@ -125,6 +125,11 @@ small,.s{font-size:14px;color:var(--mute)}
 .armed #pend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #pend p{flex:1 1 180px;font-size:15px;line-height:1.35}#pend .row{flex:1 1 100%}#pend .btn{min-height:46px;padding:0 16px}
 .touch #pend{opacity:0;pointer-events:none}
+/* gliding is on: the paper takes a light tint, and a notice stands beside the tapped line. Only its button catches the finger */
+#page{transition:background-color .25s}.armed #page{background:color-mix(in srgb,var(--now) 7%,var(--bg))}
+#note{position:absolute;left:62px;right:14px;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 14px 14px 16px;transition:opacity .16s}
+#note p{font-size:16px;line-height:1.35;margin-bottom:10px}#note .btn{pointer-events:auto;min-height:44px;background:var(--bg);color:var(--ink)}
+.touch #note{opacity:0;visibility:hidden}
 .step input{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-width:92px;height:46px;text-align:center}
 /* a week or a month on one sheet */
 .tip{flex:none;height:54px;padding:0 18px;display:flex;align-items:center}

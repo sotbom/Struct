@@ -56,7 +56,7 @@ const nameOf = b => task(b.t)?.n || 'No job yet';
 const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', goals: 'Goals', ahead: 'Four weeks' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
 const WHEN = { today: 'Thursday 7 January', week: '4 to 10 January', month: 'January', goals: 'January to March' };
 const HELP = {
-  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
+  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours. Scrolling is paused until the box is made, or until you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
   'week.plan': ['Your week on one sheet', ['Glide across the days. The one under your finger opens up and tells you what’s there.', 'Tap a day to open it at that hour, and plan it there.', 'The arrows at the top go to other weeks.']],
   'month.plan': ['Your month on one sheet', ['Each square is a day, with its boxes from morning to evening.', 'Glide over the days to look. Tap one to open it.']],
   'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
@@ -96,14 +96,13 @@ V['today.plan'] = () => {
 };
 let page = null;
 const ROW = 76; // an hour is this tall when you plan. The whole-day sheet squeezes all 24 onto the screen
-const hint = { armed: '<p>Glide down for whole hours, or keep still for an exact start.</p><button class="btn" data-pe="no">Cancel</button>', pend: '<p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30min</button></div>' };
 function pageView(wrap) {
   /* The page scrolls until a double tap arms it. Then one finger draws: g is the first touch (a glide or a hold), st is the
      second glide, pend is a start that waits for its length. moving drags a box that was picked up with a hold. */
   wrap.innerHTML = '<div id="page"><div id="day">' + Array.from({ length: 25 }, () => '<i class="ln"></i>').join('') + Array.from({ length: 24 }, (_, i) => `<b class="lb num" aria-hidden="true" style="font-weight:500"><span>${i}:00</span></b>`).join('')
     + [0, 1, 2, 3].map(i => `<i class="qb num" aria-hidden="true" style="--h:${35 + i * 25}"></i>`).join('') + [0, 1, 2].map(i => `<i class="qb fb num" aria-hidden="true" data-k="${i}"></i>`).join('')
-    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap, then glide down</span></div><div id="nowl"><b>Now</b></div><div id="tms" aria-hidden="true"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><div id="pend" hidden></div>';
-  const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P), tms = $('#tms', P), tm = [];
+    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap, then glide down</span></div><div id="nowl"><b>Now</b></div><div id="tms" aria-hidden="true"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><div id="pend" hidden><p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30min</button></div></div><div id="note" role="status" hidden><p><b>Now glide over the hours to add a time block.</b> Scrolling is paused.</p><button class="btn" data-pe="no">Back to scrolling</button></div>';
+  const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), note = $('#note', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P), tms = $('#tms', P), tm = [];
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
     armed = false, arming = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0;
   const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
@@ -135,10 +134,14 @@ function pageView(wrap) {
     const d = total(b => kind(b) === 'deep'), s = total(b => kind(b) === 'shallow'); $('#sums').innerHTML = S.boxes.length ? `Deep ${dur(d)}<br>Shallow ${dur(s)}` : 'Nothing<br>planned yet';
     nowl.hidden = S.day !== TODAY || S.tour >= 0 || S.now >= 24; ui(); run_(); draw();
   }
-  let mode = '';
   function ui() { // what the page says it is waiting for
-    settle(); const m = pend ? 'pend' : armed ? 'armed' : ''; if (m !== mode) { mode = m; if (m) bar.innerHTML = hint[m]; } bar.hidden = !m; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
+    settle(); const m = armed || pend; bar.hidden = !pend; if (!m || pend) note.hidden = true; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
     if (hold || g || st) return; sel.style.visibility = pend ? 'visible' : 'hidden'; sel.className = 'num'; sel.innerHTML = pend ? '<b>30min</b>' : ''; if (pend) se = [at(pend.s) + 1, at(pend.s + .5) - 1];
+  }
+  /* armed, and the finger is gone: say so beside the line that was tapped. It stays until a glide or Back to scrolling, because the page can't scroll until then */
+  function tell(cy) {
+    if (!armed || pend) return; const was_ = note.hidden, h = 126, y = cy - h - 26; note.hidden = false; note.style.top = (y >= 4 ? y : Math.min(H - h - 4, cy + 34)) + 'px';
+    if (was_) mv(note, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300);
   }
   function arm(on) { if (on === armed) return; armed = on; if (!on) pend = null; ui(); run_(); }
   function draw() {
@@ -239,8 +242,8 @@ function pageView(wrap) {
   const lift = keep => {
     const q = g?.up(), z = st, first = arming; g = st = null; arming = false; calmDown(); blocks(); open = null; run_();
     if (z) { if (keep && (z.moved || z.y > at(z.s) - 6 && z.y < at(z.s + .5) + 6)) return commit(z.s, z.end()); return ui(); }
-    if (!keep || q.kind === 'none') { pend = was; was = null; ui(); if (keep) toast(reason(q).filter(Boolean).join('. ') + '.'); return; }
-    if (first && q.tap) return ui(); // the double tap itself makes nothing
+    if (!keep || q.kind === 'none') { pend = was; was = null; ui(); tell(fin.cy); if (keep) toast(reason(q).filter(Boolean).join('. ') + '.'); return; }
+    if (first && q.tap) { ui(); return tell(fin.cy); } // the double tap itself makes nothing
     was = null; if (q.kind === 'box') return commit(q.s, q.e);
     pend = { s: q.s }; ui(); P.scrollTo?.({ top: Math.max(0, idle.pos(q.s) - H * .25), behavior: calm() ? 'auto' : 'smooth' }); fire('start');
   };
