@@ -47,6 +47,7 @@ top = await js('() => 0') + Number(sh('dumpsys window').match(/type=statusBars f
 shot('welcome');
 check('its own font is there', await js(`() => document.fonts.check('16px Figtree') && [...document.fonts].some(f => f.status === 'loaded')`));
 check('the page is 360 wide', await js('() => innerWidth') === 360, await js('() => innerWidth + " x " + innerHeight'));
+const tall = await js('() => innerHeight'); // with the three buttons. Swipe gestures leave more room
 await touch('[data-w=skip]'); await wait(4500); shot('today');
 for (const t of ['week', 'month', 'stats', 'goals', 'today']) { await touch(`[data-t=${t}]`); await wait(700); if (t !== 'today') shot(t); const r = await rect('#tabs'), h = await js('() => innerHeight'); check(`${t} opens and keeps its tabs`, await js(`() => document.querySelector('#tabs [aria-current=page]')?.dataset.t`) === t && r[1] + r[3] <= h + 1); }
 sh('cmd vibrator_manager cancel || true');
@@ -65,7 +66,7 @@ await js(`() => document.querySelector('#subs').children[2].click()`); await wai
 const box = await rect('#pane input'), high = await js('() => innerHeight'); check('the keyboard leaves the field in view', box[1] + box[3] <= high && high < 700, `page ${high} high, field ends at ${Math.round(box[1] + box[3])}`); shot('keyboard'); await back();
 sh('cmd uimode night yes'); await wait(1500); await touch('[data-t=today]'); shot('dark'); check('follows dark mode', await js(`() => getComputedStyle(document.querySelector('#app')).backgroundColor`) === 'rgb(16, 22, 23)'); sh('cmd uimode night no'); await wait(800);
 sh('cmd overlay disable com.android.internal.systemui.navbar.threebutton; cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural'); await wait(3500); sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(800);
-await attach(); await until(async () => await js('() => innerHeight') > 728, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > 728);
+await attach(); await until(async () => await js('() => innerHeight') > tall, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > tall);
 check('no errors in the page', !errors.length, errors.join(' | '));
 });
 
