@@ -20,7 +20,7 @@ function pageView(wrap) {
   const O = dayFrom(), WK = dayWork(); let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
     fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, rigid = false, adopt = null, first_ = true;
   const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
-  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WK, o: O, tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
+  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WK, o: O, tall: 1.6 - .6 * t, low: S.who ? .4 + .6 * t : .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
   const settle = () => { idle = new Lines(geo()); };
   const at = v => { // in an open hour the held quarter is taller, so a time sits where its block sits
     v -= O; const i = Math.min(23, Math.max(0, Math.floor(v + 1e-6))); let t = Math.max(0, v - i); if (open?.R === i + O) { const q = Math.min(3, Math.floor(t * 4 + 1e-6)), a = q ? WP[q - 1].x : 0, b = q < 3 ? WP[q].x : 1; t = a + (b - a) * (t * 4 - q); } return lines[i] + (lines[i + 1] - lines[i]) * t; };
@@ -68,16 +68,16 @@ function pageView(wrap) {
     for (const b of S.boxes) { const n = nodes.get(b.id); if (!n) continue; n._a.go(b.s); n._b.go(b.e); n._l.go(moving?.b === b ? 1 : 0); if (rigid) { n._a.set(b.s); n._b.set(b.e); } else if (n._a.step(step_) | n._b.step(step_) | n._l.step(step_)) slack = true; }
     const tags = times();
     for (let i = 0; i < 24; i++) { // a plain hour steps aside for a time that comes close
-      const h = lines[i + 1] - lines[i]; let y = mix((lines[i] + lines[i + 1]) / 2 - 9, lines[i], (h - 28) / 22); if (O && i === 24 - O && tags.some(t => Math.abs(t.c - y - 9) < t.r + 7)) y += 21; // the day's name steps below a time that stands there
+      const h = lines[i + 1] - lines[i]; let y = mix((lines[i] + lines[i + 1]) / 2 - 9, lines[i], (h - 28) / 22); if (O && i === 24 - O && h > 40 && tags.some(t => Math.abs(t.c - y - 9) < t.r + 7)) y += 21; // the day's name steps below a time that stands there
       const k = reach ? bell(y + 9) / reach : 0, r = 9 * (1 + .4 * k), o = Math.min(bell(y + 9 - r), bell(y + 9 + r)), n = lb[i];
       n.style.transform = `translate(${num(o)}px,${num(y)}px) scale(${(1 + .4 * k).toFixed(3)})`;
-      n.style.opacity = h < 8 || h < 14 && i % 2 && k < .5 || tags.some(t => Math.abs(t.c - y - 9) < t.r + r - 2) ? 0 : 1; n.classList.toggle('near', k > .55);
+      n.style.opacity = h < (i + O === 24 ? 5 : 8) || h < 14 && (i + O) % 2 && k < .5 || tags.some(t => Math.abs(t.c - y - 9) < t.r + r - 2) ? 0 : 1; n.classList.toggle('near', k > .55);
     }
     let p = `${M},0 `; if (amp > .004) for (let y = Math.max(0, fy - 170); y <= Math.min(T, fy + 170); y += 9) p += num(M + bell(y)) + ',' + num(y) + ' '; poly.setAttribute('points', p + `${M},${T}`);
     for (const b of S.boxes) { // the curve pushes a box right by its own height at the nearest point, so they never touch
       const n = nodes.get(b.id); if (!n) continue; const y = own_(n._a) + 1, z = own_(n._b) - 1, h = Math.max(3, z - y), want = bell(Math.max(y, Math.min(z, fy))); n._x = calm() ? 0 : want >= n._x ? want : n._x + (want - n._x) * .16; if (want < .1 && n._x < .4) n._x = 0; else if (n._x > want + .1) slack = true;
       const l = n._l.x; n.style.transform = `translate(${num(n._x)}px,${num(y)}px)${l ? ` scale(${(1 + .02 * l).toFixed(4)})` : ''}`; n.style.height = num(h) + 'px';
-      const k = Math.max(.8, Math.min(1, h / 24)), ty = Math.min(13, (h - 19 * k) / 2), o = Math.max(0, Math.min(1, (h - 11) / 4)); if (n._h !== h || n._w !== n._x) { n._h = h; n._w = n._x; n.firstChild.style.cssText = `transform:translateY(${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; n.lastChild.style.cssText = `transform:translate(${num(-n._x)}px,${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; }
+      const k = Math.max(.8, Math.min(1, h / 24)), ty = Math.min(13, (h - 19 * k) / 2), o = n._k === 'bx pray' ? +(h > 8) : Math.max(0, Math.min(1, (h - 11) / 4)); if (n._h !== h || n._w !== n._x) { n._h = h; n._w = n._x; n.firstChild.style.cssText = `transform:translateY(${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; n.lastChild.style.cssText = `transform:translate(${num(-n._x)}px,${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; }
       const c = n._k + (moving?.b === b ? ' held' : '') + (moving?.b === b && off ? ' off' : ''); if (n._c !== c) n.className = n._c = c;
     }
     nowl.style.transform = `translateY(${num(at(S.now))}px)`; empty.style.transform = `translateY(${num(at(9.5))}px)`;

@@ -34,15 +34,16 @@ function around(list, n, who) {
     const put = (s, l) => { out.push(s === b.s && Math.abs(l - b.e + b.s) < EPS_ && !from ? b : { ...b, s: r5(s), e: r5(s + l), ...(!from ? { own: [b.s, b.e, r5(s), r5(s + l)] } : { id: from + '+' + out.length, from, part: 1, cut: 1 }) }); from = b.id; t = r5(s + l); };
     for (let i = 0; i < 9 && len > EPS_; i++) {
       const p = P.find(p => x < p.e - EPS_ && x + len > p.s + EPS_); if (!p) { if (x + len <= o + 24 + EPS_) put(x, len); break; } if (x >= p.s - EPS_) { x = p.e; continue; }
+      if (!work_ && p.s - x >= Math.max(1 / 6, len / 2) - EPS_) { put(x, p.s - x); break; } // a meal or a break gets shorter
       const a = step(p.s - x); if (a >= .5 && len - a >= .5 - EPS_) { put(x, a); len = r5(len - a); x = p.e; } else if (!from && p.s - x >= len / 2 && p.s - len >= t - EPS_) x = p.s - len; else x = p.e;
     }
   }
   return [...out, ...P].sort((a, b) => a.s - b.s);
 }
-/* short nights are asked about, never decided by the app: until someone answers, a routine keeps its usual evening */
-const asked = who => who && who.short === 'auto' ? { ...who, short: 'usual' } : who;
+/* short nights are asked about, never decided by the app: a routine keeps the evening it had on the day it was accepted, until someone answers */
+const asked = (who, n = TODAY) => who && who.short === 'auto' ? { ...who, short: who.salah && Routine.build(wd(n) > 4 ? n + 7 - wd(n) : n, who).sw ? 'short' : 'usual' } : who;
 const readySalah = (n, who) => around(readyDay(n, asked(who)), n, who);
-{ const base = useRoutine; useRoutine = (who, ...a) => { const back = base(asked(who), ...a); for (let n = a[0] ?? TODAY; n < 366; n++) S.plan[n] = around(S.plan[n], n, S.who); return back; }; }
+{ const base = useRoutine; useRoutine = (who, ...a) => { const back = base(asked(who, a[0]), ...a); for (let n = a[0] ?? TODAY; n < 366; n++) S.plan[n] = around(S.plan[n], n, S.who); return back; }; }
 /* new answers for the days to come. Ready days are made again, a day someone changed keeps their changes, and a box that stays the same box slides to its new time */
 function applyWho(next) {
   const was = { who: S.who, plan: { ...S.plan } }, old = S.who, sig = l => l.filter(b => b.k !== 'pray').map(b => [b.s.toFixed(2), b.e.toFixed(2), b.role, b.t]).join('|'); S.who = next;
@@ -80,17 +81,17 @@ function praySheet(b) {
   }, b);
 }
 /* the one line in the menu. Who never chose Salah sees this switch, and nothing else about it anywhere */
-const salahRow = () => { const w = S.who, on = !!w?.salah; return `<div class="row sp" style="margin-top:8px"><span class="f">Salah times${on ? `<small>${w.city}${w.paused ? ', paused' : ''}</small>` : ''}</span><div class="row">${on ? '<button class="pill" data-a="salx">Change</button>' : ''}<button class="pill" role="switch" data-a="sal" aria-label="Salah times" aria-checked="${on}" aria-pressed="${on}">${on ? 'On' : 'Off'}</button></div></div>`; };
+const salahRow = () => { const w = S.who, on = !!w?.salah; return `<div class="row sp" style="margin-top:8px"><span class="f">Salah times${on ? `<small style="display:block">${w.city}${w.paused ? ', paused' : ''}</small>` : ''}</span><div class="row">${on ? '<button class="pill" data-a="salx">Change</button>' : ''}<button class="pill" role="switch" data-a="sal" aria-label="Salah times" aria-checked="${on}" aria-pressed="${on}">${on ? 'On' : 'Off'}</button></div></div>`; };
 const salahActs = {
   salx: () => salahSheet(),
   sal: () => { const w = S.who, on = !!w?.salah, back = applyWho(on ? w.w ? { ...w, salah: false, paused: false } : null : { ...(w || Routine.fresh()), salah: true, short: w?.short === 'short' ? 'short' : 'usual' }); go(S.tab, null, true); if (!on) return salahSheet(true); closeSheet(); toast('Salah times are off.', back); }
 };
 function salahSheet(fresh) {
   const n = TODAY, set = next => { applyWho(next); refresh(); }, asr = a => hm(Routine.times(n, S.who.city, a).A), w = S.who;
-  const draw = () => { openSheet(top_('Salah times', 'Worked out on this phone. Your mosque’s own times always win.', '') + `<div class="stack salah"><div class="row sp"><label for="sc" class="f">City</label><select class="in" id="sc">${Object.keys(Routine.CITY).map(c => `<option${c === S.who.city ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
+  const draw = () => { openSheet(top_('Salah times', 'Your mosque’s own times always win.', '') + `<div class="stack salah"><div class="row sp"><label for="sc" class="f">City</label><select class="in" id="sc">${Object.keys(Routine.CITY).map(c => `<option${c === S.who.city ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
     <div><p style="margin:4px 0 8px">Asr begins today</p><div class="row">${[['h', 'Hanafi'], ['s', 'Shafi’i, Maliki, Hanbali']].map(([v, l]) => `<button class="opt two" data-a="asr" data-v="${v}" aria-pressed="${S.who.asr === v}"><b class="num">${asr(v)}</b><small>${l}</small></button>`).join('')}</div></div>
     <button class="opt" data-a="own">Your mosque’s times<small>${S.who.cong ? 'Set by you' : 'Not set yet'}</small></button>
-    ${stepRow('The walk', 'One way', 'w', S.who.walk + ' min', '5 minutes shorter', '5 minutes longer')}${swRow('Jumu’ah on Fridays', 'Takes the place of Zuhr', 'jum', S.who.jum !== false)}${S.who.w ? swRow('Dinner before Isha', 'For the short nights', 'din', S.who.short === 'short') : ''}${swRow('Pause for now', 'Prayers leave your days until you switch this off', 'pau', S.who.paused)}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Done</button>`, {
+    ${stepRow('The walk', 'One way', 'w', S.who.walk + ' min', '5 minutes shorter', '5 minutes longer')}${swRow('Jumu’ah on Fridays', 'Takes the place of Zuhr', 'jum', S.who.jum !== false)}${S.who.w ? swRow('Dinner before Isha', 'For the short nights', 'din', S.who.short === 'short') : ''}${swRow('Pause for now', 'Your days go on without them', 'pau', S.who.paused)}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Done</button>`, {
     asr: x => { set({ ...S.who, asr: x.dataset.v }); $$('[data-a=asr]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); }, own: () => mosqueSheet(draw), w: x => { const v = S.who.walk + x.dataset.v * 5, next = { ...S.who, walk: v }; if (v < 0 || v > 45 || !clear_(n, next)) return nope($('#vw')); set(next); say_($('#vw'), v + ' min'); },
     jum: x => { set({ ...S.who, jum: S.who.jum === false }); turnSw(x, S.who.jum); }, din: x => { set({ ...S.who, short: S.who.short === 'short' ? 'usual' : 'short', season: null }); turnSw(x, S.who.short === 'short'); }, pau: x => { set({ ...S.who, paused: !S.who.paused }); turnSw(x, S.who.paused); },
     ok: () => { closeSheet(); if (fresh) toast('Your days now make room for Salah.', () => { applyWho(w.w ? { ...w, salah: false } : null); refresh(); }); }
@@ -98,7 +99,7 @@ function salahSheet(fresh) {
 }
 function mosqueSheet(back) {
   const n = TODAY, now = () => congNow(n, S.who), T = Routine.times(n, S.who.city, S.who.asr), P = [['F', 'Fajr', T.F], ['Z', 'Zuhr', T.Z], ['J', 'Jumu’ah', T.Z], ['A', 'Asr', T.A], ['I', 'Isha', T.I]].filter(q => q[0] !== 'J' || S.who.jum !== false), c = now(), own = !!S.who.cong;
-  openSheet(top_('Your mosque’s times', 'When the congregation stands. Change them when your mosque does.', '') + `<div class="stack salah">${P.map(([k, l, s]) => `<div class="row sp"><label for="m${k}" class="f">${l}<small class="num">${k === 'J' ? 'On Fridays' : `Begins at ${hm(s)}`}</small></label><input class="in num" type="time" step="300" id="m${k}" data-k="${k}" value="${hhmm(mins5(c[k]) / 60)}"></div>`).join('')}<div class="row sp"><span class="f">Maghrib</span><span class="s">Right after the adhaan</span></div></div><p class="s" id="mw" aria-live="polite" style="margin:14px 0 16px">${own ? 'Between changes, each time keeps its distance to the adhaan.' : 'Until you change them, the congregation stands 15 minutes after the adhaan.'}</p><div class="row">${own ? '<button class="btn f" data-a="calc">Use calculated times</button>' : ''}<button class="btn go f" data-a="ok">Done</button></div>`, {
+  openSheet(top_('Your mosque’s times', 'When the congregation stands', '') + `<div class="stack salah">${P.map(([k, l, s]) => `<div class="row sp"><label for="m${k}" class="f">${l}<small class="num">${k === 'J' ? 'On Fridays' : `Begins at ${hm(s)}`}</small></label><input class="in num" type="time" step="300" id="m${k}" data-k="${k}" value="${hhmm(mins5(c[k]) / 60)}"></div>`).join('')}<div class="row sp"><span class="f">Maghrib</span><span class="s">Right after the adhaan</span></div></div><p class="s" id="mw" aria-live="polite" style="margin:14px 0 16px">${own ? 'Change them when your mosque does. In between, they move along with the adhaan.' : 'Until you change them, the congregation stands 15 minutes after the adhaan.'}</p><div class="row">${own ? '<button class="btn f" data-a="calc">Clear them</button>' : ''}<button class="btn go f" data-a="ok">Done</button></div>`, {
     calc: () => { applyWho({ ...S.who, cong: null, typed: 0 }); refresh(); back(); }, ok: () => back()
   });
   $$('[data-k]', sheet).forEach(i => { i.onchange = () => { const k = i.dataset.k, l = P.find(p => p[0] === k), [a, b] = i.value.split(':').map(Number), next = i.value && a * 60 + b >= l[2] && setCong(S.who, n, k, a * 60 + b); if (!next) { i.value = hhmm(mins5(now()[k]) / 60); nope(i); return say_($('#mw'), `${l[1]} has to fit between its own beginning and the next prayer.`); } applyWho(next); refresh(); say_($('#mw'), `${l[1]} is set for every day from now on.`); }; });
@@ -110,7 +111,7 @@ function season(n = TODAY) {
   const want = usual.night < 420 && short.sw ? 'short' : usual.night >= (have === 'short' ? 435 : 420) ? 'usual' : have; return want === have || w.season === want ? null : { want, usual, short };
 }
 function seasonNote() {
-  const q = S.day === TODAY && S.tour < 0 ? season() : null, had = $('#season'); if (!q) { if (had) mv(had, [{ opacity: 1 }, { opacity: 0 }], 160, null).then(() => had.remove()); return; } if (had) return;
+  const q = S.day === TODAY && S.tour < 0 ? season() : null, had = $('#season'); if (!q) { if (had) mv(had, [{ opacity: 1 }, { opacity: 0 }], 160, null).then(() => { const h = had.offsetHeight + 10; had.remove(); mv($('#pagew'), [{ transform: `translateY(${h}px)` }, { transform: 'none' }], 400, '--move'); }); return; } if (had) return;
   const n = el(`<button id="season"><span class="f"><b>${q.want === 'short' ? 'The nights are short now' : 'The nights are longer again'}</b><small>${q.want === 'short' ? 'Shall dinner move before Isha?' : 'Shall dinner go back after Isha?'}</small></span><u>See how</u></button>`); $('#sum').after(n); n.onclick = seasonSheet; mv(n, [{ opacity: 0 }, { opacity: 1 }], 260, null);
 }
 function seasonSheet() {
@@ -126,7 +127,7 @@ const afterPrayer = t => Math.max(t, ...S.boxes.filter(b => b.k === 'pray' && b.
 const running = p => S.boxes.find(b => worky(b) && b.s < p.s - EPS_ && Math.abs(b.e - p.s) < EPS_), restOfIt = (p, id) => S.boxes.find(b => b.part && b.s >= p.e - EPS_ && b.from === id);
 function adhaan() {
   const p = cur(); if (p?.k !== 'pray') return; const b = running(p); other.classList.add('ask'); hum(30);
-  onCard = { ok: () => { const line = $('#sl')?.value.trim() || ''; if (b) { S.now = p.s; record(b); const a = S.acts.at(-1); if (line && a) S.lines[a.s] = line; } S.pray = { id: b?.id, line }; leave('Paused. The phone stays quiet until you’re back.', 'now'); } };
+  onCard = { ok: () => { const line = $('#sl')?.value.trim() || ''; if (b) { S.now = p.s; record(b); const a = S.acts.at(-1); if (line && a) S.lines[a.s] = line; } S.pray = { id: b?.id, line }; leave('Paused.', 'now'); } };
   swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:28px;margin:2px 0 4px">${p.n}</h2><p>${b ? `${esc(nameOf(b))} pauses here. ` : ''}The congregation is at ${clock(p.at)}.</p>${b ? '<input class="in" id="sl" style="margin-top:18px" placeholder="Where did you stop?" aria-label="Where did you stop?" autocomplete="off" enterkeyhint="done">' : ''}<button class="btn go wide" style="margin-top:12px" data-a="ok">${b ? 'Pause here' : 'Go'}</button>`);
 }
 async function adhaanNow() { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) adhaan(); }
@@ -147,7 +148,7 @@ function backFrom(p, rest, line) { // the rest of your box, or what comes next
 const MOSQUE = { w: { F: 380, Z: 810, J: 820, A: 960, I: 1155 }, s: { F: 270, Z: 810, J: 820, A: 1050, I: 1275 } }; // one made-up mosque, winter and summer
 function salahDay(n, h, more = {}, c = n > 90 && n < 270 ? 's' : 'w') {
   reset(h, n); useRoutine({ ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: true, short: 'usual', cong: MOSQUE[c], typed: n, ...more });
-  S.acts = S.boxes.filter(b => b.k !== 'pray' && b.s < h).map(b => ({ s: b.s, e: Math.min(b.e, h), t: b.t, n: b.n, deep: b.deep })); S.lines = {}; go('today', 'plan', true);
+  S.acts = S.boxes.filter(b => b.k !== 'pray' && b.s < h).map(b => ({ s: b.s, e: Math.min(b.e, h), t: b.t, n: b.n, deep: b.deep, role: b.role, k: b.k, c: b.c })); S.lines = {}; go('today', 'plan', true);
 }
 function adhaanDay() { // deep work that Zuhr falls into: planned in two parts, and the first one is running
   salahDay(11, 13.25); const l = S.boxes.filter(b => !['msg', 'lunch', 'pm', 'pm2', 'msg2'].includes(b.role)), a = box(11.75, 13.25, 'web', 1), z = S.boxes.find(b => b.key === 'Z').e;

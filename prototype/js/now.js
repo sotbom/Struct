@@ -50,7 +50,7 @@ function nowStrip(ng, b, nx) {
   grip.onkeydown = e => { const s = e.key === 'ArrowDown' ? .5 : e.key === 'ArrowUp' ? -.5 : 0; if (!s) return; e.preventDefault(); const r = ok(s); if (r) { save(s, r); $('#grip', pane)?.focus(); } };
 }
 /* stopping in the middle of a box. The part you did stays, and the rest is a box of its own that can start again later */
-const record = b => { const s = Math.max(lastEnd() > S.now ? b.s : lastEnd(), b.s); if (S.now - s > 1e-6) S.acts.push({ s, e: S.now, t: b.t === 'away' ? null : b.t, n: b.n || null, deep: b.deep }); };
+const record = b => { const s = Math.max(lastEnd() > S.now ? b.s : lastEnd(), b.s); if (S.now - s > 1e-6) S.acts.push({ s, e: S.now, t: b.t === 'away' ? null : b.t, n: b.n || null, deep: b.deep, ...(b.role ? { role: b.role, k: b.k, c: b.c } : {}) }); };
 function cutHere(b) { const left = r5(b.e - S.now); record(b); if (S.now - b.s < 1 / 24) S.boxes = S.boxes.filter(x => x.id !== b.id); else b.e = r5(S.now); return left; }
 const restOf = (b, s, left) => ({ id: 'b' + ++uid, from: b.id, s: r5(s), e: r5(s + left), t: b.t, deep: b.deep, part: 1, ...(b.role ? { n: b.n, role: b.role, k: b.k, c: b.c } : {}) });
 function pack(first, from) { // the rest goes in first, and the boxes after it make room around whatever is fixed
