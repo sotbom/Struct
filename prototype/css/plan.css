@@ -1,6 +1,6 @@
 /* the notebook page: it scrolls, and a double tap arms it */
 #sum{flex:none;display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 10px 4px 18px}
-#sum .pill{min-height:40px;padding:0 13px}#sums{line-height:1.2;font-size:13px}
+#sum .pill{min-height:40px;padding:0 13px}#zoom{min-width:98px;text-align:center}#zoom span{display:block}#sums{line-height:1.2;font-size:13px}
 .touring.tz #sum{display:flex}
 #pagew{position:relative;flex:1;min-height:0;margin:0 0 0 6px;overflow:clip}
 #page{position:absolute;inset:0;overflow-x:clip;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;user-select:none;-webkit-user-select:none;scrollbar-width:none}

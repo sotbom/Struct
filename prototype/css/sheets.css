@@ -1,14 +1,15 @@
 /* sheets */
-#hero{position:absolute;left:0;top:0;z-index:19;contain:strict;overflow:hidden;background:var(--raise);visibility:hidden;pointer-events:none}#hero i{position:absolute;inset:0;border-radius:inherit}
+/* the box a sheet comes from: it lies over the sheet, and gives way while the sheet takes its shape */
+#hero{position:absolute;inset:0;z-index:3;visibility:hidden;pointer-events:none}#hero i{position:absolute;left:0;top:0;contain:strict;overflow:hidden}#hero b{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:var(--raise);border-radius:24px 24px 0 0;padding:18px 18px 20px;box-shadow:0 -8px 30px -10px rgb(0 0 0/.25);visibility:hidden}
 .sheet::after{content:"";position:absolute;left:0;right:0;top:99%;height:400px;background:var(--raise)}
-.sheet.on{visibility:visible}.sheet .body{overflow-y:auto;max-height:calc(var(--vh,700px)*.74)}
+.sheet.on{visibility:visible}#sheet::before{content:"";position:absolute;left:50%;top:7px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}.touring #sheet::before{display:none}.sheet .body{overflow-y:auto;max-height:calc(var(--vh,700px)*.74)}
 .touring .sheet .body{max-height:calc(var(--vh,700px) - var(--ch,200px) - 54px)}.touring #card .body{max-height:calc(var(--vh,700px) - var(--ch,200px) - 60px)}
-#scrim{position:absolute;inset:0;z-index:15;background:rgb(4 16 18/.4);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
-#scrim.on{opacity:1;visibility:visible;transition-delay:0s}
+#scrim{position:absolute;inset:0;z-index:15;background:rgb(4 16 18/.4);opacity:0;pointer-events:none}
+#scrim.on{pointer-events:auto}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
-.opt{width:100%;min-height:58px;padding:8px 16px;border-radius:16px;background:var(--soft);font-weight:600;font-size:17px;display:flex;align-items:center;gap:12px;transition:transform .16s,background-color .16s,color .16s}
-.opt:active{transform:scale(.985)}.opt small{margin-left:auto;font-weight:400;text-align:right}
+.opt{width:100%;min-height:58px;padding:8px 16px;border-radius:16px;background:var(--soft);font-weight:600;font-size:17px;display:flex;align-items:center;gap:12px;transition:background-color .16s,color .16s}
+.opt.dn{scale:.985}.opt small{margin-left:auto;font-weight:400;text-align:right}
 .opt.hit{background:var(--ink);color:var(--bg)}.opt.hit small{color:inherit}
 .tasks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tasks .opt{font-size:15px;min-height:52px;padding:6px 12px;gap:10px;line-height:1.2}

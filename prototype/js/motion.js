@@ -1,7 +1,7 @@
 /* Motion: springs that keep their place and speed when the goal changes, so any movement can be caught half way.
    No drawing here, so it can be tested alone.
    A spring is [stiffness, damping] for a mass of 1. */
-const SP = { snap: [760, 46], move: [420, 36], pop: [620, 30], soft: [260, 32], fade: [900, 60] };
+const SP = { snap: [760, 46], move: [420, 36], pop: [620, 30], soft: [260, 32], fly: [300, 32], page: [280, 33], fade: [900, 60], gone: [2200, 94] };
 class Spring {
   constructor(x = 0, s = SP.move, eps = .1) { this.x = this.to = x; this.v = 0; this.s = s; this.eps = eps; }
   go(to, s) { this.to = to; if (s) this.s = s; return this; }
@@ -14,6 +14,8 @@ class Spring {
   }
 }
 Spring.still = false; // the reduced-motion switch
+/* a spring worked out ahead: where it is at every 60th of a second, starting with the speed it has. The phone plays this by itself, so a busy page can't make it stutter */
+function bake(from, to, v = 0, s = SP.move, eps = .1) { const q = new Spring(from, s, eps), l = [from]; q.v = v; q.to = to; while (l.length < 100 && q.step(1 / 60)) l.push(q.x); if (l.at(-1) !== to || l.length < 2) l.push(to); return l; }
 /* A shape that belongs somewhere. While its key stays the same it follows its place exactly. When the key changes, it flows there from where it is */
 class Shape {
   constructor(s = SP.snap) { this.d = [0, 1, 2, 3].map(() => new Spring(0, s)); this.o = new Spring(0, SP.fade, .01); this.key = null; this.x = this.y = this.w = this.h = 0; }
@@ -25,4 +27,4 @@ class Shape {
   }
   step(dt) { let m = this.o.step(dt); for (const q of this.d) m = q.step(dt) || m; return m; }
 }
-Object.assign(globalThis, { SP, Spring, Shape });
+Object.assign(globalThis, { SP, Spring, Shape, bake });

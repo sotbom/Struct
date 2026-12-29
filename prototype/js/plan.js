@@ -17,8 +17,8 @@ function pageView(wrap) {
   /* the box being drawn has four edges, each on its own spring. The quarters, the 5-minute blocks and the one outline are shapes that flow */
   const SL = { l: new Spring(0, SP.pop), r: new Spring(0, SP.pop), a: new Spring(0, SP.pop), b: new Spring(0, SP.pop), o: new Spring(0, SP.fade, .01) }, qs = [0, 1, 2, 3].map(() => new Shape()), fs = [0, 1, 2].map(() => new Shape()), ring = new Shape(), WP = [1, 2, 3].map(i => new Spring(i / 4, SP.snap, .0004)), LV = new Float64Array(25), zoomS = new Spring(0, [440, 42], .0006);
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
-    fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, rigid = false, adopt = null, first_ = true;
-  const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
+    fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, at_ = null, rigid = false, adopt = null, first_ = true;
+  const nodes = new Map(), now = () => performance.now(), sc = () => at_ ?? P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
   const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
   const settle = () => { idle = new Lines(geo()); };
   const at = v => { // in an open hour the held quarter is taller, so a time sits where its block sits
@@ -28,7 +28,7 @@ function pageView(wrap) {
   const picking = () => g && (g.stage === 'quarters' || g.stage === 'fives');
 
   /* how close you look: one page, any height between the whole day and tall hours */
-  function setT(t, v, cy) { rigid = true; T = t; day.style.height = T + 'px'; settle(); lines = [...idle.b]; P.scrollTop = Math.max(0, idle.pos(v) - cy); wrap.classList.toggle('whole', whole()); const z = $('#zoom'); if (z) z.textContent = whole() ? 'Hours' : 'Whole day'; LV.fill(0); ui(); draw(); rigid = false; }
+  function setT(t, v, cy) { rigid = true; T = t; at_ = 0; settle(); lines = [...idle.b]; at_ = Math.max(0, Math.min(T - H, idle.pos(v) - cy)); day.style.height = T + 'px'; P.scrollTop = at_; wrap.classList.toggle('whole', whole()); const z = $('#zoom'), zt = whole() ? 'Hours' : 'Whole day'; if (z && z.textContent !== zt) z.innerHTML = `<span>${zt}</span>`, roll(z.firstChild, whole() ? 1 : -1); LV.fill(0); ui(); draw(); at_ = null; rigid = false; }
   function zoomTo(t, v, cy) {
     const me = ++zooming; if (calm() || !globalThis.requestAnimationFrame) return setT(t, v, cy); arm(false); zoomS.x = Math.log(T); zoomS.go(Math.log(t));
     flow(dt => { if (dead || me !== zooming) return false; const m = zoomS.step(dt); setT(m ? Math.exp(zoomS.x) : t, v, cy); return m; }); // caught half way, it turns round from where it is
@@ -247,7 +247,7 @@ function pageView(wrap) {
     } G.style.visibility = 'hidden';
   }
   page = {
-    sync, look, drop: () => arm(false), pending: () => !!pend, armed: () => armed, busy: () => !!(g || st), geometry: () => ({ H, T, W, lines, amp, fy, pend, se, g, sc: sc(), whole: whole(), shifts: [...nodes].map(([id, n]) => [id, n._x]), SL, qs, fs, ring, open, nodes, off, fy, amp, at, label, T }),
+    sync, look, home: () => P.scrollTo?.({ top: Math.max(0, idle.pos(S.now) - H * .4), behavior: calm() ? 'auto' : 'smooth' }), drop: () => arm(false), pending: () => !!pend, armed: () => armed, busy: () => !!(g || st), geometry: () => ({ H, T, W, lines, amp, fy, pend, se, g, sc: sc(), whole: whole(), shifts: [...nodes].map(([id, n]) => [id, n._x]), SL, qs, fs, ring, open, nodes, off, fy, amp, at, label, T }),
     show: (a, b) => finger(a, [[null, 80], [(x, cy) => [x, cy + idle.pos(b) - idle.pos(a)], 850], [null, 200]]),
     showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [x => [x + 24, g.top + g.rows()[g.q].y + g.rows()[g.q].h / 2 - sc()], 400], [(x, y) => [x, y + g.F], 400], [null, 450]]),
     showLonger: () => pend && finger(pend.s + .5, [[null, 80], [(x, cy) => [x, cy + idle.pos(pend.s + 1) - idle.pos(pend.s)], 900], [null, 250]])

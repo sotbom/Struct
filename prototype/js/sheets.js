@@ -1,27 +1,48 @@
 /* ---------- sheets ---------- */
 const sheet = $('#sheet'), card = $('#card'), scrim = $('#scrim'); let onSheet = {}, onCard = {};
-/* A sheet that comes from a box starts as that box and grows into place. Closing it is the same movement home. Without a box it rises from the bottom */
-const hero = { p: new Spring(0, SP.move, .003), b: null, A: null, B: null };
-const rectOf = b => { const n = b && $(`[data-b="${b.id}"]`, pane), q = n?.getBoundingClientRect(), a = app.getBoundingClientRect(); return q?.width > 4 && q.bottom > a.top + 20 && q.top < a.bottom - 20 ? { x: q.left - a.left, y: q.top - a.top, w: q.width, h: q.height } : null; };
-const sheetRect = sh => ({ x: 0, y: app.clientHeight - sh.offsetHeight, w: app.clientWidth, h: sh.offsetHeight + 24 });
+/* A sheet that comes from a box starts as that box and grows into place. Closing it is the same movement home. Without a box it rises from the bottom.
+   The sheet itself has the box's outline on the way (a clip), and the box lies over it and gives way. A finger can pull it down, at any moment */
+const hero = { p: new Spring(0, SP.move, .003), b: null, A: null, B: null, n: null }, veil = $('#hero'); sheet.append(veil);
+const nodeOf = b => b && $(`[data-b="${b.id}"]:not([inert])`, pane), rectOf = b => { const n = nodeOf(b), q = n?.getBoundingClientRect(), a = app.getBoundingClientRect(); return q?.width > 4 && q.bottom > a.top + 20 && q.top < a.bottom - 20 ? { x: q.left - a.left, y: q.top - a.top, w: q.width, h: q.height, n, X: q.left, Y: q.top } : null; };
+const sheetRect = sh => ({ x: 0, y: app.clientHeight - sh.offsetHeight, w: app.clientWidth, h: sh.offsetHeight });
+function dressAs(b) { // the box's own look, laid over the sheet
+  const i = veil.firstChild, k = skin(hero.A, app); i.className = ''; i.style.cssText = ''; Object.assign(i.style, k.bg, { borderRadius: 'inherit' }); if (/, 0\)$|transparent/.test(k.bg.backgroundColor)) i.style.backgroundColor = css('--bg'); hero.r = k.r;
+  i.replaceChildren(...k.L.map(l => { const n = document.createElement('b'); n.textContent = l.w; Object.assign(n.style, l.st, { whiteSpace: l.one ? 'nowrap' : 'normal', transform: `translate(${l.x}px,${l.y}px) scale(${l.k})` }); return n; }));
+}
+const bare_ = (n, fade) => { if (!n) return; n.style.opacity = ''; if (fade) mv(n, [{ opacity: 0 }, { opacity: 1 }], 180, null); }, hide_ = b => { const n = nodeOf(b); if (n === hero.n && n?.style.opacity === '0') return; if (hero.n !== n) bare_(hero.n); hero.n = n; if (n) n.style.opacity = 0; };
+function drawSheet(sh) {
+  const y = sh._y.x, on = sh === sheet && hero.b && hero.A && hero.B, p = on ? hero.p.x : 1, moving = on && p !== 1;
+  if (moving) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p, w = Math.max(4, m('w')), h = Math.max(4, m('h')), r = hero.r + (24 - hero.r) * Math.max(0, p), i = veil.firstChild.style, q = v => v.toFixed(1) + 'px'; sh.style.transform = `translateY(${q(m('y') - B.y + y)})`; sh.style.clipPath = `inset(0 ${q(B.w - m('x') - w)} ${q(B.h - h)} ${q(m('x'))} round ${q(r)} ${q(r)} ${q(hero.r * Math.max(0, 1 - p))} ${q(hero.r * Math.max(0, 1 - p))})`; veil.style.visibility = 'visible'; i.transform = `translateX(${q(m('x'))})`; i.width = q(w); i.height = q(h); i.borderRadius = q(r); i.opacity = unit(1 - (p - .06) / .46).toFixed(3); sh.style.opacity = sh.inert && !hero.n ? unit(p * 2).toFixed(3) : ''; } // a removed box has nowhere to go, so it fades
+  else { sh.style.transform = y ? `translateY(${y.toFixed(1)}px)` : ''; if (sh === sheet) { sh.style.clipPath = sh.style.opacity = ''; veil.style.visibility = 'hidden'; } }
+  if (sh === sheet) scrim.style.opacity = unit(Math.min(p, 1 - Math.max(0, y) / (sh._h || 500))).toFixed(3);
+}
 function sheetFlow(sh) {
   if (sh._run) return; sh._run = true; flow(dt => {
-    const y = sh._y.step(dt), h = sh === sheet && hero.b ? hero.p.step(dt) : false, H = $('#hero'), p = hero.p.x; sh.style.transform = sh._y.x ? `translateY(${sh._y.x.toFixed(1)}px)` : '';
-    if (sh === sheet && hero.b) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p; if (h && A && B) { H.style.visibility = 'visible'; H.style.transform = `translate(${m('x').toFixed(1)}px,${m('y').toFixed(1)}px)`; H.style.width = Math.max(4, m('w')).toFixed(1) + 'px'; H.style.height = Math.max(4, m('h')).toFixed(1) + 'px'; H.style.borderRadius = (10 + 14 * Math.max(0, p)).toFixed(0) + 'px'; H.firstChild.style.opacity = Math.max(0, Math.min(1, 1 - p * 1.7)).toFixed(2); sh.style.opacity = Math.max(0, Math.min(1, (p - .5) / .35)).toFixed(2); } else { H.style.visibility = 'hidden'; sh.style.opacity = ''; } }
-    if (y || h) return true; sh._run = false; if (sh.inert) { sh.classList.remove('on'); sh.style.opacity = ''; if (sh === sheet) hero.b = null; } sh._done?.(); return false;
+    const y = sh._y.step(dt), on = sh === sheet && hero.b, h = on ? hero.p.step(dt) : false; if (on && (h || sh.inert) && nodeOf(hero.b) !== hero.n) hide_(hero.b); drawSheet(sh);
+    if (y || h) return true; sh._run = false; if (sh.inert) { sh.classList.remove('on'); if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } } else if (on && hero.n?.style.opacity === '0') bare_(hero.n, 1); sh._done?.(); return false;
   });
 }
 function swap(sh, html, box_) {
   const body = $('.body', sh), was = sh.classList.contains('on') && !(sh.inert && sh === sheet && hero.b) ? Math.max(0, sh.offsetHeight - (sh._y?.x || 0)) : 0; sh.style.setProperty('--vh', app.clientHeight + 'px'); sh._y ??= new Spring(0, SP.move);
-  body.innerHTML = html; body.scrollTop = 0; sh.classList.add('on'); sh.inert = false; const H = sh.offsetHeight || 500, A = !was && box_ && !calm() && rectOf(box_);
-  if (A) { const back = hero.b === box_ && hero.p.x > 0; hero.b = box_; hero.A = A; hero.B = sheetRect(sh); if (!back) hero.p.set(0); hero.p.go(1); sh._y.set(0); const f = $('#hero').firstChild; f.className = 'bx ' + kind(box_); f.style.setProperty('--c', hueB(box_)); }
+  const A = !was && box_ && !calm() && rectOf(box_), back = A && hero.b === box_ && hero.p.x > 0; if (A) { hero.A = A; if (!back) dressAs(box_); }
+  body.innerHTML = html; body.scrollTop = 0; sh.classList.add('on'); sh.inert = false; const H = sh._h = sh.offsetHeight || 500;
+  if (A) { hero.b = box_; hero.B = sheetRect(sh); if (!back) { hero.p.set(0); sh._y.set(0); } hero.p.go(1); sh._y.go(0); hide_(box_); }
   else { if (sh === sheet && hero.b) { hero.B = sheetRect(sh); hero.p.go(1); } sh._y.x = was ? H - was : H * 1.05; sh._y.go(0); if (was) { roll(body, .6); if (sh === sheet && hero.b && box_ === undefined) hero.b = hero.p.x < 1 ? hero.b : null; } }
-  sheetFlow(sh);
+  drawSheet(sh); sheetFlow(sh);
 }
 function hideSheet(sh) {
-  if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; const A = sh === sheet && hero.b && !calm() && rectOf(hero.b); if (A) { hero.A = A; hero.B = sheetRect(sh); hero.p.go(0); const f = $('#hero').firstChild; f.className = 'bx ' + kind(hero.b); f.style.setProperty('--c', hueB(hero.b)); } else { if (sh === sheet) hero.b = null; sh.style.opacity = ''; $('#hero').style.visibility = 'hidden'; sh._y.go((sh.offsetHeight || 500) * 1.05); }
+  if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; const A = sh === sheet && hero.b && !calm() && rectOf(hero.b); if (A) { const n = A.n; if (hero.p.x === 1) n.style.opacity = ''; hero.A = A; if (hero.p.x === 1) dressAs(hero.b); hero.B = sheetRect(sh); hero.p.go(0); sh._y.go(0); hide_(hero.b); } else { if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } sh._y.go((sh.offsetHeight || 500) * 1.05); }
   sheetFlow(sh); return new Promise(res => { sh._done = res; });
 }
+/* pulling the sheet down. It follows the finger, and leaves with the speed of the finger or springs back */
+{ let d = null, dragged = 0; const S0 = performance, begin = (x, y, t) => { d = sheet.inert || !sheet._y || t.closest?.('.puck,input,[data-own]') ? null : { x, y, b: t.closest?.('.body'), l: [] }; };
+  const go_ = (x, y, e) => {
+    if (!d) return; if (!d.on) { const a = x - d.x, b = y - d.y; if (Math.hypot(a, b) < 7) return; if (b < Math.abs(a) || d.b?.scrollTop > 0) { d = null; return; } d.on = true; d.y = y; d.o = sheet._y.x; }
+    if (e.cancelable) e.preventDefault(); const v = d.o + y - d.y, u = v < 0 || S.tour >= 0 ? v / 5 : v; sheet._y.set(u); d.l.push([S0.now(), u]); if (d.l.length > 6) d.l.shift(); if (!sheet._run) drawSheet(sheet);
+  };
+  const end = () => { if (!d?.on) { d = null; return; } const l = d.l, a = l[0], z = l.at(-1), v = S0.now() - z[0] > 90 ? 0 : (z[1] - a[1]) / Math.max(8, z[0] - a[0]) * 1000, y = z[1]; d = null; dragged = S0.now(); sheet._y.v = v; if (S.tour < 0 && y > 6 && (v > 650 || y + v * .1 > sheet._h * .42)) closeSheet(); else { sheet._y.go(0); sheetFlow(sheet); } };
+  sheet.addEventListener('touchstart', e => { e.touches.length === 1 ? begin(e.touches[0].clientX, e.touches[0].clientY, e.target) : end(); }, { passive: true }); sheet.addEventListener('touchmove', e => go_(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false }); for (const t of ['touchend', 'touchcancel']) sheet.addEventListener(t, end);
+  sheet.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') begin(e.clientX, e.clientY, e.target); }); addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && d) go_(e.clientX, e.clientY, e); }); addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); }); sheet.addEventListener('click', e => { if (S0.now() - dragged < 80) { e.stopPropagation(); e.preventDefault(); } }, true); }
 let opened = 0;
 const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
 function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
@@ -53,7 +74,7 @@ const padHtml = b => `<div class="pad" id="pad"><button data-a="d" data-d="0" ar
 function padOn(b) {
   const p = $('#puck'), H = 79.5; let d = null;
   const set = (v, y) => { b.deep = v; p.classList.toggle('deep', !!v); p.classList.toggle('shallow', !v); p.style.transform = `translateY(${y ?? v * H}px)`; $$('#pad button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.d === v)); page?.sync(); };
-  set(b.deep);
+  p.style.transition = 'none'; set(b.deep); p.offsetWidth; p.style.transition = ''; // it lies there from the start, and only moves when you move it
   p.onpointerdown = e => { d = { y: e.clientY, o: b.deep * H }; p.classList.add('drag'); try { p.setPointerCapture(e.pointerId); } catch {} };
   p.onpointermove = e => { if (!d) return; const y = Math.max(0, Math.min(H, d.o + e.clientY - d.y)), v = y > H / 2 ? 1 : 0; if (v !== b.deep) set(v, y); else p.style.transform = `translateY(${y}px)`; };
   p.onpointerup = p.onpointercancel = () => { if (!d) return; d = null; p.classList.remove('drag'); set(b.deep); };
