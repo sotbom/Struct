@@ -17,7 +17,7 @@ const planned = n => !!S.mine[n] || S.plan[n].some(b => !b.role && !b.ahead) && 
 /* fills the days from `from` on. A day the person has changed (S.mine[n]) is never written over. With keep, a day that already has a plan
    stays too. Returns a way back */
 function useRoutine(who, from = TODAY, days = 28, keep) {
-  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; S.who = who; S.mine ??= {};
+  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; if (!keep) delete who.ask; if (S.who && Routine.kindOf(S.who) !== Routine.kindOf(who)) who.adj = {}; /* new answers make a new suggestion, and changes belong to the routine they were made in */ S.who = who; S.mine ??= {};
   for (let n = from; n < Math.min(366, from + days); n++) if (keep ? !planned(n) : !S.mine[n]) keep ? dayAnew(n, who) : S.plan[n] = readyDay(n, who);
   globalThis.routineSeen?.(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; globalThis.routineSeen?.(); };
 }
