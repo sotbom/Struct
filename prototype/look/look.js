@@ -26,8 +26,8 @@ class Phone { // what a scene gets: p
   async drag(x0, y0, x1, y1, ms = 300) { await this.down(x0, y0); await this.wait(30); await this.move(x1, y1, ms); await this.wait(30); await this.up(); }
   async pinch(from, to, ms = 300) { const c = [W / 2, H / 2], q = d => [[c[0], c[1] - d / 2], [c[0], c[1] + d / 2]], T = ms * this.k, t0 = Date.now(); await this.ev('touchStart', q(from)); for (;;) { const u = Math.min(1, (Date.now() - t0) / T); await this.ev('touchMove', q(from + (to - from) * u)); if (u === 1) break; await wait(14); } await this.up(); }
   mid(sel) { return this.page.evaluate(s => { const n = [...document.querySelectorAll(s)].find(n => n.getClientRects().length && !n.closest('.leaving,[inert]')) || document.querySelector(s); if (!n) throw Error('nothing matches ' + s); n.scrollIntoViewIfNeeded?.(); const q = n.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, sel); }
-  hour(h) { return this.js(h => { const P = document.querySelector('#page'), g = page.geometry(), i = Math.min(23, Math.floor(h)); return P.getBoundingClientRect().top + g.lines[i] + (g.lines[i + 1] - g.lines[i]) * (h - i) - P.scrollTop; }, h); } // where an hour is on the day page
-  async see(h) { await this.js(h => { const P = document.querySelector('#page'); P.scrollTop = page.geometry().lines[Math.floor(h)] - 40; }, h); await this.wait(80); }
+  hour(h) { return this.js(h => { const P = document.querySelector('#page'), g = page.geometry(); h -= g.O || 0; const i = Math.min(23, Math.floor(h)); return P.getBoundingClientRect().top + g.lines[i] + (g.lines[i + 1] - g.lines[i]) * (h - i) - P.scrollTop; }, h); } // where an hour is on the day page
+  async see(h) { await this.js(h => { const P = document.querySelector('#page'); P.scrollTop = page.geometry().lines[Math.floor(h) - (page.geometry().O || 0)] - 40; }, h); await this.wait(80); }
 }
 /* things a picture can't say: words that are cut, on top of each other, too faint or too small to press */
 const audit = () => {

@@ -2,7 +2,7 @@
 const other = $('#other'), dot = $('#dot'), fan = $('#fan'); let run = 0;
 $('#lines').innerHTML = [92, 100, 84, 97, 60, 0, 95, 88, 100, 71, 0, 98, 90, 94, 40, 0, 86, 100].map(w => `<i class="l" style="width:${w}%"></i>`).join('');
 const openOther = () => { other.classList.add('on'); other.inert = false; return mv(other, [{ transform: 'translateY(100%)' }, { transform: 'none' }]); };
-const lastEnd = () => S.acts.at(-1)?.e ?? cur()?.s ?? S.now;
+const lastEnd = () => afterPrayer(S.acts.at(-1)?.e ?? cur()?.s ?? S.now);
 function log(t, n, hrs, deep) { const last = lastEnd(), from = Math.max(last, r5(S.now - hrs)), b = cur(); if (from > last && b) S.acts.push({ s: last, e: from, t: b.t, deep: b.deep }); if (S.now > from) S.acts.push({ s: from, e: S.now, t, n, deep }); }
 async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); await hideSheet(card); dot.style.visibility = fan.style.visibility = 'hidden'; if (S.tour < 0) go('today', to, true); await mv(other, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 380); other.classList.remove('on'); fire('answered'); if (S.tour < 0) toast(msg || 'Noted in your journal.'); }
 function askCard() {

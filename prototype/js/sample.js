@@ -32,6 +32,6 @@ function past() { // sample deep hours. The three days before today match the Ho
 const S = { day: TODAY, week: 4, mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: [], done: {}, at: null, arm: false, whole: false, plan: {}, threads: false, get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', stats: 'compare', goals: 'season' }, cmp: 'week', rw: 4, rm: 0, since: -60, now: 14.5, acts: [], lines: { ...LINES }, notes: [], todos: [], show: [1, 0, 0, 0], draft: { n: '', imp: 0, urg: 0 }, tby: 'q', tdone: false, hold: null, nk: null, who: null, mine: {}, tour: -1, share: [3, 2, 1] };
 const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
 const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
-const free = (s, e, not) => s >= 0 && e <= 24 && e - s > .5 - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
+const free = (s, e, not) => s >= dayFrom() && e <= dayFrom() + 24 && e - s > .5 - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
 const total = f => S.boxes.filter(f).reduce((a, b) => a + b.e - b.s, 0);
-const nameOf = b => b.n || (task(b.t) ? task(b.t).n + (b.part ? ', the rest' : '') : 'No job yet');
+const nameOf = b => b.n && b.n + (b.part ? ', the rest' : '') || (task(b.t) ? task(b.t).n + (b.part ? ', the rest' : '') : 'No job yet');

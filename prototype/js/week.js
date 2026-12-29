@@ -22,9 +22,9 @@ const G2 = (d, w) => Math.exp(-((d / w) ** 2));
 const FULL_ = { day: 7, deep: 12 }, wk = { y: [], v: [], seen: 0 }; // what a full day holds, and the week's deep target. Both are the person's to change
 const work = b => kind(b) === 'deep' || kind(b) === 'shallow' || kind(b) === 'none';
 V['week.plan'] = () => {
-  const days = [0, 1, 2, 3, 4, 5, 6].map(i => S.week + i), past = i => days[i] < TODAY, plan = i => S.plan[days[i]];
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => S.week + i), past = i => days[i] < TODAY, plan = i => S.plan[days[i]], O = Math.min(...days.map(d => dayFrom(d)));
   pane.className = 'page';
-  pane.innerHTML = `<button id="deepm" data-w="aim" aria-label="Change the targets"><span class="row sp"><span><b class="num" id="dh"></b> <span class="s">deep</span></span><span class="s num" id="da"></span></span><span id="dbar"></span></button><div id="wkw"><div id="wk"><i id="wfull"><b>Full</b></i><svg id="wline" aria-hidden="true"><path/></svg>${DN.map((n, i) => `<span class="wn${days[i] === TODAY ? ' now' : ''}">${n}</span><i class="wt"></i>`).join('')}<div id="wgrid">${[...Array(24).keys()].map(h => `<i class="wr"></i><b class="wl num">${h}:00</b>`).join('')}<div class="wsel" id="wsel"></div><div class="wsel dash" id="wslot"></div></div>${days.map((d, i) => `<button class="wc${past(i) ? ' past' : ''}${dayOff(d) ? ' hol' : ''}" data-d="${d}"><span></span></button>`).join('')}${days.map(d => `<b class="bead num" aria-hidden="true">${dnum(d)}</b>`).join('')}<div id="wheld" class="bx"></div><div class="tm live num"><b></b></div><div class="tm live num"><b></b></div><div id="wsay" class="num"></div><div id="ghost"></div></div><div id="note" role="status" hidden><p></p><button class="btn" data-pe="no">Back to the week</button></div></div>`;
+  pane.innerHTML = `<button id="deepm" data-w="aim" aria-label="Change the targets"><span class="row sp"><span><b class="num" id="dh"></b> <span class="s">deep</span></span><span class="s num" id="da"></span></span><span id="dbar"></span></button><div id="wkw"><div id="wk"><i id="wfull"><b>Full</b></i><svg id="wline" aria-hidden="true"><path/></svg>${DN.map((n, i) => `<span class="wn${days[i] === TODAY ? ' now' : ''}">${n}</span><i class="wt"></i>`).join('')}<div id="wgrid">${[...Array(24).keys()].map(h => `<i class="wr"></i><b class="wl num">${(h + O) % 24}:00</b>`).join('')}<div class="wsel" id="wsel"></div><div class="wsel dash" id="wslot"></div></div>${days.map((d, i) => `<button class="wc${past(i) ? ' past' : ''}${dayOff(d) ? ' hol' : ''}" data-d="${d}"><span></span></button>`).join('')}${days.map(d => `<b class="bead num" aria-hidden="true">${dnum(d)}</b>`).join('')}<div id="wheld" class="bx"></div><div class="tm live num"><b></b></div><div class="tm live num"><b></b></div><div id="wsay" class="num"></div><div id="ghost"></div></div><div id="note" role="status" hidden><p></p><button class="btn" data-pe="no">Back to the week</button></div></div>`;
   const wrap = $('#wkw'), B = $('#wk'), grid = $('#wgrid'), cols = $$('.wc', B), beads = $$('.bead', B), names = $$('.wn', B), ropes = $$('.wt', B), path = $('path', B), rules = $$('.wr', B), hrs = $$('.wl', B), sel = $('#wsel'), slotEl = $('#wslot'), held = $('#wheld'), tms = $$('.tm', B), say = $('#wsay'), full = $('#wfull'), note = $('#note', wrap), lab = new Label(say);
   /* the box being drawn, the free place and the two times flow, as on a day */
   const SL = { l: new Spring(0, SP.pop), r: new Spring(0, SP.pop), a: new Spring(0, SP.snap), b: new Spring(0, SP.snap), o: new Spring(0, SP.fade, .01) }, place = new Shape(SP.snap), ty = tms.map(() => new Spring(0, SP.snap)), seen = new Map(); let li = 0, going = 0;
@@ -33,8 +33,8 @@ V['week.plan'] = () => {
   const calmY = l => Y0 + SAG * Math.min(1.3, l), hours = (i, not) => plan(i).reduce((t, b) => t + (work(b) && b !== not ? b.e - b.s : 0), 0), deepOf = i => plan(i).reduce((t, b) => t + (kind(b) === 'deep' ? b.e - b.s : 0), 0);
   const buzz = (ms, sure) => { try { if (f || sure) navigator.vibrate?.(ms); } catch {} }, run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function measure() { // the hours in use get the room, so the names can be read
-    let a = 8, z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); })); ln = new Lines({ P: H, work: [a, z], tall: 2, low: .13 });
-    rules.forEach((n, h) => { n.style.transform = `translateY(${ln.pos(h).toFixed(1)}px)`; n.style.opacity = h >= a && h <= z ? .7 : 0; }); let p = -99; hrs.forEach((n, h) => { const y = ln.pos(h), on = h >= a && h <= z && y - p > 22; n._y = y; n._on = on; if (on) p = y; n.style.transform = `translateY(${(y - 9).toFixed(1)}px)`; });
+    let a = 8, z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); })); ln = new Lines({ P: H, work: [a, z], tall: 2, low: .13, o: O });
+    rules.forEach((n, h) => { h += O; n.style.transform = `translateY(${ln.pos(h).toFixed(1)}px)`; n.style.opacity = h >= a && h <= z ? .7 : 0; }); let p = -99; hrs.forEach((n, h) => { h += O; const y = ln.pos(h), on = h >= a && h <= z && y - p > 22; n._y = y; n._on = on; if (on) p = y; n.style.transform = `translateY(${(y - 9).toFixed(1)}px)`; });
   }
   const box_ = b => { const y = ln.pos(b.s), h = ln.pos(b.e) - y; return `<i class="bx ${kind(b)}${h < 17 ? ' xs' : ''}" data-b="${b.id}" style="--c:${hueB(b)};top:${y.toFixed(1)}px;height:${Math.max(3, h - 1.5).toFixed(1)}px"><em>${esc(nameOf(b))}</em></i>`; };
   function sync() {
@@ -78,7 +78,7 @@ V['week.plan'] = () => {
 
   /* carrying a box: it finds the nearest free place in the day under the finger */
   function slot(i, s, len, b) {
-    const l = plan(i).filter(q => q !== b).sort((a, z) => a.s - z.s); let at_ = 0, best = null; for (const q of [...l, { s: 24, e: 24 }]) { if (q.s - at_ >= len - 1e-6) { const c = r5(Math.max(at_, Math.min(q.s - len, s))); if (best === null || Math.abs(c - s) < Math.abs(best - s)) best = c; } at_ = Math.max(at_, q.e); } return best;
+    const l = plan(i).filter(q => q !== b).sort((a, z) => a.s - z.s); const o = dayFrom(days[i]); let at_ = o, best = null; for (const q of [...l, { s: o + 24, e: o + 24 }]) { if (q.s - at_ >= len - 1e-6) { const c = r5(Math.max(at_, Math.min(q.s - len, s))); if (best === null || Math.abs(c - s) < Math.abs(best - s)) best = c; } at_ = Math.max(at_, q.e); } return best;
   }
   function lift(b, i) {
     const n = $(`[data-b="${b.id}"]`, B), y0 = ln.pos(b.s); car = { b, from: i, len: b.e - b.s, off: f.y - TOP - y0, x: f.x, y: f.y - TOP, w: Math.max(74, xs[i + 1] - xs[i]), to: { i, s: b.s }, sw: new Spring(xs[i + 1] - xs[i] - 3, SP.pop).go(Math.max(74, xs[i + 1] - xs[i])), sx: new Spring((xs[i] + xs[i + 1]) / 2 - f.x, SP.move).go(0), sl: new Spring(0, SP.pop, .01).go(1) }; n?.classList.add('gone'); going++; place.put(xs[i] + 1.5, y0, xs[i + 1] - xs[i] - 3, ln.pos(b.e) - y0, i + ':' + b.s);
@@ -86,7 +86,7 @@ V['week.plan'] = () => {
   }
   function carry() {
     car.x = f.x; car.y = f.y - TOP; const i = dayAt(f.x), s0 = ln.inv(car.y - car.off), s = r5(car.b.s + Math.round((s0 - car.b.s) * 2) / 2);
-    if (i !== wasDay) { wasDay = i; buzz(9); } const no = past(i) ? 'That day has passed' : (car.near = slot(i, Math.max(0, Math.min(24 - car.len, s)), car.len, car.b)) === null ? 'No room that long' : ''; if (no) { if (!bumped) { bumped = 1; buzz(28); } } else { bumped = 0; car.to = { i, s: car.near }; }
+    if (i !== wasDay) { wasDay = i; buzz(9); } const no = past(i) ? 'That day has passed' : (car.near = slot(i, Math.max(O, Math.min(O + 24 - car.len, s)), car.len, car.b)) === null ? 'No room that long' : ''; if (no) { if (!bumped) { bumped = 1; buzz(28); } } else { bumped = 0; car.to = { i, s: car.near }; }
     const n = car.to ? hours(car.to.i, car.b) + (work(car.b) ? car.len : 0) : 0, room = FULL_.day - n; label(`${DN[car.to.i]} ${dnum(days[car.to.i])}`, no || (room > 0 ? 'room left for ' + dur(room) : room < 0 ? dur(-room) + ' over a full day' : 'a full day')); run_();
   }
   function put(keep) {
@@ -98,7 +98,7 @@ V['week.plan'] = () => {
 
   /* adding a box: the same double tap and glide as on a day, in whole hours. A hold goes into that day for an exact start */
   function begin(i, x, y) {
-    if (past(i)) { toast('That day has passed.'); return false; } const n = new Glide({ P: H, boxes: plan(i), work: [0, 24], W, strict: true }); n.b = ln.b; if (y < TOP || !n.down(x, y - TOP, now())) { toast('That time is taken. Start on an empty place.'); return false; }
+    if (past(i)) { toast('That day has passed.'); return false; } const n = new Glide({ P: H, boxes: plan(i), work: [0, 24], o: O, W, strict: true }); n.b = ln.b; if (y < TOP || !n.down(x, y - TOP, now())) { toast('That time is taken. Start on an empty place.'); return false; }
     g = n; gi = i; SL.o.set(0); B.classList.add('touch'); note.hidden = true; read(); return true;
   }
   function read() { if (g.stage === 'press') return; bin.on('Let go here to cancel'); const q = g.sel(), d = g.stop; label(q.ok ? dur(q.e - q.s) : `Only ${q.left}min free here`, q.ok ? `${FULL[gi]} ${dnum(days[gi])}` : 'A box needs 30min'); if (d && !bumped) { buzz(28); const w = plan(gi).find(b => Math.abs((d > 0 ? b.s - q.e : q.s - b.e)) < .5), n = w && $(`[data-b="${w.id}"]`, B); if (n) mv(n, [{ translate: '0 0' }, { translate: `0 ${d * 4}px` }, { translate: '0 0' }], 260, null); } bumped = d; }
@@ -111,7 +111,7 @@ V['week.plan'] = () => {
     if (f || e.button > 0) return; const [x, y] = XY(e), i = dayAt(x), t = now(); try { B.setPointerCapture(e.pointerId); } catch {} f = { id: e.pointerId, x, y, x0: x, y0: y, t }; clearTimeout(openT); if (!amp) fx = x;
     if (lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40) { lastTap = null; buzz(12, true); f = null; run_(); return arm(true); } lastTap = null; // the second tap only switches to planning
     if (armed) { if (!begin(i, x, y)) f = null; run_(); return; }
-    const h = ln.inv(y - TOP), b = y > TOP && plan(i).find(q => h >= q.s && h < q.e); if (b) f.timer = setTimeout(() => { if (!f || f.go || g) return; if (past(i)) { toast('That day has passed.'); return; } lift(b, i); }, 450);
+    const h = ln.inv(y - TOP), b = y > TOP && plan(i).find(q => h >= q.s && h < q.e); if (b && b.k !== 'pray') f.timer = setTimeout(() => { if (!f || f.go || g) return; if (past(i)) { toast('That day has passed.'); return; } lift(b, i); }, 450);
   };
   B.onpointermove = e => { if (f?.id !== e.pointerId) return; [f.x, f.y] = XY(e); if (g || car) { const o = bin.over(e.clientY); if (o !== off) { off = o; bin.set(o); said = ''; buzz(14); (g ? sel : held).classList.toggle('off', o); if (g) g.still0 = now(); } if (off) { label(car ? 'Let go to remove' : 'Let go to cancel'); return run_(); } } if (g) { g.move(f.x, f.y - TOP, now()); if (g.stage === 'quarters') return dive(); read(); return run_(); } if (car) return carry(); if (!f.go && Math.hypot(f.x - f.x0, f.y - f.y0) < 8) return; clearTimeout(f.timer); f.go = true; look_(); run_(); };
   const end = keep => e => { if (f?.id !== e.pointerId) return; clearTimeout(f.timer); const q = f; if (g) { made(keep); return quietly(); } if (car) { put(keep); return quietly(); } quietly(); if (!keep || q.go || now() - q.t > 600) return; const i = dayAt(q.x), h = q.y > TOP ? ln.inv(q.y - TOP) : null; lastTap = { x: q.x, y: q.y, t: now() }; openT = setTimeout(() => { if (!dead && !armed) { const b = h !== null && plan(i).find(a => h >= a.s && h < a.e); openDay(days[i], b ? b.s : h ?? undefined, 1); } }, 345); };

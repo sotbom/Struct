@@ -64,19 +64,19 @@ function depth(b, fresh) {
 }
 function done(b) { closeSheet(); page?.sync(); if (S.tab !== 'today' && !weekView) again(); fire('saved', b); }
 /* a start on any 5 minutes, a length in 30-minute steps */
-const hhmm = h => clock(h).padStart(5, '0'), unclock = (v, was) => { const [a, b] = v.split(':').map(Number); return v ? r5(a + b / 60) : was; };
-const whyNot = (s, e) => s < 0 || e > 24 ? 'That runs past midnight.' : e - s < .5 - 1e-6 ? 'A box is at least 30 minutes.' : 'Another box is already there.';
+const hhmm = h => clock(h).padStart(5, '0'), unclock = (v, was) => { const [a, b] = v.split(':').map(Number); return v ? sameDay(r5(a + b / 60)) : was; };
+const whyNot = (s, e) => s < dayFrom() || e > dayFrom() + 24 ? dayFrom() ? 'That runs into another day.' : 'That runs past midnight.' : e - s < .5 - 1e-6 ? 'A box is at least 30 minutes.' : prayerAt(s, e) || 'Another box is already there.';
 const timeRows = (s, e) => `<div class="stack"><div class="row sp"><label for="s">Starts</label><div class="step"><button data-a="s" data-v="-1" aria-label="5 minutes earlier">−</button><input type="time" step="300" class="num" id="s" value="${hhmm(s)}"><button data-a="s" data-v="1" aria-label="5 minutes later">+</button></div></div><div class="row sp"><span>Length</span><div class="step"><button data-a="len" data-v="-1" aria-label="30 minutes shorter">−</button><b class="num" id="len">${dur(e - s)}</b><button data-a="len" data-v="1" aria-label="30 minutes longer">+</button></div></div></div><p class="s" id="clash" aria-live="polite" style="min-height:22px;margin-top:8px"></p>`;
 function editBox(b) {
-  if (!b) return; fire('tapped'); const t = task(b.t); if (!t && b.t !== 'away' && S.tour < 0) return chooseTask(b);
+  if (!b) return; if (b.k === 'pray') return praySheet(b); fire('tapped'); const t = task(b.t); if (!t && b.t !== 'away' && S.tour < 0) return chooseTask(b);
   const turn = (ds, dl) => { const s = r5(b.s + ds), e = r5(b.e + ds + dl); if (!free(s, e, b)) { $('#s').value = hhmm(b.s); $('#clash').textContent = whyNot(s, e); return mv($(dl ? '#len' : '#s'), [{ transform: 'none' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); } b.s = s; b.e = e; $('#clash').textContent = ''; $('#s').value = hhmm(s); $('#len').textContent = dur(e - s); $('.top p', sheet).textContent = span(b); page?.sync(); };
   openSheet(top_(esc(nameOf(b)), span(b), '') + (t && !t.rest ? padHtml(b) : '') + timeRows(b.s, b.e) + `<div class="row" style="margin-top:6px"><button class="btn f" data-a="rm">Remove</button><button class="btn f" data-a="ch">Change task</button></div><button class="btn go wide" style="margin-top:8px" data-a="ok">Done</button>`,
     { d: x => set?.(x), s: x => turn(x.dataset.v / 12, 0), len: x => turn(0, x.dataset.v / 2), rm: () => { removeBox(b); fire('closed'); }, ch: () => chooseTask(b), ok: () => { done(b); fire('closed'); } }, b);
   const set = t && !t.rest ? padOn(b) : null; $('#s').onchange = () => turn(unclock($('#s').value, b.s) - b.s, 0);
 }
 function addByHand() {
-  page?.drop(); let s = 9; while (s < 23.5 && !free(s, s + .5)) s = r5(s + 1 / 12); let n = free(s, s + 1) ? 1 : .5;
-  const set = (a, l) => { s = r5(Math.max(0, Math.min(23.5, a))); n = Math.max(.5, l); $('#s').value = hhmm(s); $('#len').textContent = dur(n); const ok = free(s, s + n); $('#okb').disabled = !ok; $('#clash').textContent = ok ? '' : whyNot(s, s + n); };
+  page?.drop(); const o = dayFrom(); let s = Math.max(9, o); while (s < o + 23.5 && !free(s, s + .5)) s = r5(s + 1 / 12); let n = free(s, s + 1) ? 1 : .5;
+  const set = (a, l) => { s = r5(Math.max(o, Math.min(o + 23.5, a))); n = Math.max(.5, l); $('#s').value = hhmm(s); $('#len').textContent = dur(n); const ok = free(s, s + n); $('#okb').disabled = !ok; $('#clash').textContent = ok ? '' : whyNot(s, s + n); };
   openSheet(top_('Add a box', 'The same as a glide, by hand') + timeRows(s, s + n) + `<button class="btn go wide" id="okb" data-a="ok">Choose the task</button><button class="btn wide" style="margin-top:8px" data-a="fill">Fill my day for me</button>`,
     { s: x => set(s + x.dataset.v / 12, n), len: x => set(s, n + x.dataset.v / 2), ok: () => { const b = box(s, s + n, null, 0); S.boxes.push(b); page?.sync(); chooseTask(b, true); }, fill: () => { const was = S.boxes, d = S.day; S.boxes = was.concat(sample().filter(n => free(n.s, n.e))); closeSheet(); page?.sync(); toast('Deep work first, then the rest.', () => { S.plan[d] = was; page?.sync(); }); } });
   $('#s').onchange = () => set(unclock($('#s').value, s), n);

@@ -19,19 +19,19 @@ const PUSH = 4, BACK = 8, latch = (was, y, lo, hi) => y > hi + PUSH ? 1 : y < lo
 const r5 = h => Math.round(h * 12) / 12, HALF = .5, EPS = 1e-6, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const halves = h => Math.floor(h / HALF + EPS) * HALF; // the most half hours that fit
 
-class Lines { // 25 lines on a page of height P. Hours in [from, to) can be taller
-  constructor({ P, boxes = [], work = [9, 18], tall = 1, low = 1 }) {
-    this.P = P; this.boxes = boxes; const w = Array.from({ length: 24 }, (_, i) => i >= Math.floor(work[0]) && i < Math.ceil(work[1]) ? tall : low), sum = w.reduce((a, x) => a + x, 0);
+class Lines { // 25 lines on a page of height P. Hours in [from, to) can be taller. The page begins at hour o, and times after midnight go on past 24
+  constructor({ P, boxes = [], work = [9, 18], tall = 1, low = 1, o = 0 }) {
+    this.P = P; this.boxes = boxes; this.o = o; const w = Array.from({ length: 24 }, (_, i) => i + o >= Math.floor(work[0]) && i + o < Math.ceil(work[1]) ? tall : low), sum = w.reduce((a, x) => a + x, 0);
     this.b = [0]; w.forEach((x, i) => this.b.push(this.b[i] + x / sum * P)); this.b[24] = P;
   }
-  pos(v) { const i = Math.min(23, Math.max(0, Math.floor(v))); return this.b[i] + (this.b[i + 1] - this.b[i]) * (v - i); }
-  inv(p) { p = clamp(p, 0, this.P); let i = 0; while (i < 23 && this.b[i + 1] <= p) i++; return Math.min(24, i + (p - this.b[i]) / (this.b[i + 1] - this.b[i])); }
+  pos(v) { v -= this.o; const i = Math.min(23, Math.max(0, Math.floor(v))); return this.b[i] + (this.b[i + 1] - this.b[i]) * (v - i); }
+  inv(p) { p = clamp(p, 0, this.P); let i = 0; while (i < 23 && this.b[i + 1] <= p) i++; return this.o + Math.min(24, i + (p - this.b[i]) / (this.b[i + 1] - this.b[i])); }
   gap(t) { // the free stretch around a moment, or null when a box is there
-    let lo = 0, hi = 24; for (const x of this.boxes) { if (t >= x.s - EPS && t < x.e - EPS) return null; if (x.e <= t + EPS) lo = Math.max(lo, x.e); if (x.s > t) hi = Math.min(hi, x.s); } return [lo, hi];
+    let lo = this.o, hi = this.o + 24; for (const x of this.boxes) { if (t >= x.s - EPS && t < x.e - EPS) return null; if (x.e <= t + EPS) lo = Math.max(lo, x.e); if (x.s > t) hi = Math.min(hi, x.s); } return [lo, hi];
   }
   startAt(s) { // may a box begin here? It needs 30 free minutes
     const g = this.gap(s); if (!g) return { s, ok: false, why: 'taken' };
-    return g[1] - s > HALF - EPS ? { s, ok: true, max: halves(g[1] - s) } : { s, ok: false, why: g[1] >= 24 ? 'midnight' : 'tight', left: Math.round((g[1] - s) * 60) };
+    return g[1] - s > HALF - EPS ? { s, ok: true, max: halves(g[1] - s) } : { s, ok: false, why: g[1] >= this.o + 24 ? 'midnight' : 'tight', left: Math.round((g[1] - s) * 60) };
   }
 }
 
@@ -40,14 +40,14 @@ class Glide extends Lines {
     super(o); Object.assign(this, { view: o.view || [0, this.P], W: o.W || 340, left: o.left ?? 56, reach: o.reach ?? 52, head: o.head ?? 74, BW: 64, GAP: 6, HOLD: 450, DEEPER: 600, SLOP: 8, Q: 48, F: 44, STEP: 14, strict: !!o.strict, stage: null, on: false });
   }
   down(x, y, t) {
-    y = clamp(y, 0, this.P); const v = Math.min(23.999, this.inv(y)), g = this.gap(v); if (!g) return false;
+    y = clamp(y, 0, this.P); const v = Math.min(this.o + 23.999, this.inv(y)), g = this.gap(v); if (!g) return false;
     Object.assign(this, { on: true, x, y, v, g, row: Math.floor(v), stage: 'press', x0: x, y0: y, still0: t, xs: x, ys: y, xo: x, yo: y, stop: 0, left_: false });
-    this.lo = Math.min(y, this.pos(this.whole(0).s)); this.hi = Math.max(y, this.pos(this.whole(23).e)); return true;
+    this.lo = Math.min(y, this.pos(this.whole(this.o).s)); this.hi = Math.max(y, this.pos(this.whole(this.o + 23).e)); return true;
   }
   move(x, y, t) {
     if (!this.on) return; const raw = y; y = clamp(y, 0, this.P); this.x = x;
     if (this.stage === 'press') { if (Math.hypot(x - this.x0, y - this.y0) <= this.SLOP) { if (t - this.still0 >= this.HOLD) this.quarters(t); return; } this.stage = 'glide'; this.xs = this.xo = x; this.ys = this.yo = y; this.still0 = t; }
-    if (this.stage === 'glide') { this.stop = latch(this.stop, raw, this.lo, this.hi); this.y = y; this.v = Math.min(23.999, this.inv(y)); if (Math.floor(this.v) !== this.row) this.left_ = true; this.rest(x, y, t); return; }
+    if (this.stage === 'glide') { this.stop = latch(this.stop, raw, this.lo, this.hi); this.y = y; this.v = Math.min(this.o + 23.999, this.inv(y)); if (Math.floor(this.v) !== this.row) this.left_ = true; this.rest(x, y, t); return; }
     this.y = y; this.rest(x, y, t);
     this.pick(t); if (this.stage === 'fives') this.place(); this.tick(t);
   }
@@ -96,7 +96,7 @@ class Glide extends Lines {
   }
   sel() {
     if (this.stage === 'quarters' || this.stage === 'fives') return this.side ? { pick: 5, ...this.startAt(r5(this.R + this.five / 4 + this.k / 12)) } : { pick: 15, ...this.startAt(r5(this.R + this.q / 4)) };
-    return this.whole(Math.min(23, Math.floor(this.v)));
+    return this.whole(Math.min(this.o + 23, Math.floor(this.v)));
   }
   whole(c) { // whole hours up to line c. Next to a box the glide starts at that box's edge, and still counts in hours from there
     const [lo, hi] = this.g, A = this.row; if (hi - lo < HALF - EPS) return { ok: false, why: 'tight', s: lo, e: hi, left: Math.round((hi - lo) * 60) };
@@ -107,7 +107,7 @@ class Glide extends Lines {
   }
   lines() { // the hours above and below make room for the open one
     const { b } = this; if (!this.on || this.stage === 'press' || this.stage === 'glide') return b;
-    const up = this.top - b[this.R], dn = this.top + this.Q * 4 - b[this.R + 1]; return b.map((x, i) => x + (i <= this.R ? up : dn));
+    const r = this.R - this.o, up = this.top - b[r], dn = this.top + this.Q * 4 - b[r + 1]; return b.map((x, i) => x + (i <= r ? up : dn));
   }
   up() { if (!this.on) return null; const s = this.sel(), st = this.stage; this.on = false; this.stage = null; return { kind: !s.ok ? 'none' : st === 'press' || st === 'glide' ? 'box' : 'start', tap: st === 'press', ...s }; }
 }
@@ -118,10 +118,10 @@ class Stretch extends Lines {
   down(x, y, t) { Object.assign(this, { on: true, x, y, y0: y, t0: t, moved: false, stop: 0, off: this.inv(y) - (this.s + this.n * HALF) }); }
   move(x, y) {
     if (!this.on) return; this.x = x; if (!this.moved && Math.abs(y - this.y0) <= this.SLOP) return; this.moved = true;
-    const top = this.s + this.max * HALF + this.off; this.stop = latch(this.stop, y, -Infinity, top >= 24 ? this.P : this.pos(top)); this.y = clamp(y, 0, this.P);
+    const top = this.s + this.max * HALF + this.off; this.stop = latch(this.stop, y, -Infinity, top >= this.o + 24 ? this.P : this.pos(top)); this.y = clamp(y, 0, this.P);
     this.n = clamp(Math.round((this.inv(this.y) - this.off - this.s) / HALF), 1, this.max);
   }
-  get py() { return this.pos(Math.min(24, this.s + clamp(this.inv(this.y) - this.off - this.s, HALF, this.max * HALF))); } // the end of the box, which the finger pulls
+  get py() { return this.pos(Math.min(this.o + 24, this.s + clamp(this.inv(this.y) - this.off - this.s, HALF, this.max * HALF))); } // the end of the box, which the finger pulls
   held(t) { return this.on && !this.moved && t - this.t0 >= this.HOLD; } // kept still: they want another start
   end() { return r5(this.s + this.n * HALF); }
 }
