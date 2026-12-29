@@ -7,7 +7,8 @@ const fs = require('fs'), path = require('path'), http = require('http'), { chro
 const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out'), W = 360, H = 740, SLOW = 5, CPU = 5; fs.mkdirSync(OUT, { recursive: true });
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 /* slow motion: the page's clocks run k times slower, and so do its CSS and scripted animations */
-const slowDown = k => { const p0 = performance.now(), now = performance.now.bind(performance), raf = requestAnimationFrame.bind(window), st = setTimeout.bind(window), d0 = Date.now(), dn = Date.now; performance.now = () => p0 + (now() - p0) / k; window.requestAnimationFrame = f => raf(t => f(p0 + (t - p0) / k)); window.setTimeout = (f, ms = 0, ...a) => st(f, ms * k, ...a); Date.now = () => d0 + (dn() - d0) / k; };
+const slowDown = k => { const p0 = performance.now(), now = performance.now.bind(performance), raf = requestAnimationFrame.bind(window), st = setTimeout.bind(window), d0 = Date.now(), dn = Date.now; performance.now = () => p0 + (now() - p0) / k; window.requestAnimationFrame = f => raf(() => f(performance.now())); // the frame's own time is already slowed by the browser, so it would count twice
+  window.setTimeout = (f, ms = 0, ...a) => st(f, ms * k, ...a); Date.now = () => d0 + (dn() - d0) / k; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 class Phone { // what a scene gets: p

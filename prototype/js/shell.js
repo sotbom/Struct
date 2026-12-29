@@ -25,7 +25,7 @@ function twins() { // where everything that could stand on two screens is now, t
     const r = n.getBoundingClientRect(), x = Math.max(r.left, q.left, F.left), y = Math.max(r.top, q.top, F.top), w = Math.min(r.right, q.right, F.right) - x, h = Math.min(r.bottom, q.bottom, F.bottom) - y; if (w < 3 || h < 2) continue;
     l.set(id, { n, nest, x: x - F.left, y: y - F.top, w, h, X: x, Y: y, sc: n.closest('#page') || pane });
   }
-  if (wholeKey() || scene_.whole) l.F = F; return l;
+  return l;
 }
 function skin(t, host = pane) { // how it looks: its colors, its edge and its words, each with its place
   const c = getComputedStyle(t.n), L = []; let o = 1; for (let p = t.n; p && p !== host && p !== app; p = p.parentElement) o *= +getComputedStyle(p).opacity;
@@ -77,14 +77,14 @@ function arrive(old, how, page_) { // how is a direction, or a point and a scale
   gone({ x: -d * 18, o: 0 }); return slide(pane, {}, { from: { x: d * 26, y: 0, k: 1, o: 0, v: {} }, delay: 40 });
 }
 function go(tab, sub, still, how) {
-  const from = place_(), move = how !== undefined || !still, old = move ? depart() : null, tab0 = S.tab;
+  const from = place_(), move = how !== undefined || !still, tab0 = S.tab;
   S.tab = tab; if (sub) S.sub[tab] = sub; const s = S.sub[tab], [t, subs] = NAV[tab], key = tab + '.' + s; if (key !== 'today.plan') S.day = TODAY; if (key !== 'week.plan') S.week = weekOf(TODAY); if (tab !== 'month') S.mon = dm(TODAY)[1];
   const other_ = S.day !== TODAY; const ev = tab === 'today' ? evNames(S.day) : ''; const way = Array.isArray(how) ? 1 : Math.sign(how ?? (place_() - from)) || 1; for (const [q, w] of [['#h', other_ ? FULL[wd(S.day)] : key === 'month.plan' ? MN[S.mon] : key === 'month.year' ? '2027' : t], ['#hs', (other_ ? dname(S.day) : tab === 'week' ? weekName(S.week) : key === 'month.year' ? 'The whole year' : WHEN[tab]()) + (ev ? ', ' + ev : '')]]) { const n = $(q), put = () => { n.textContent = w; }; if (n.textContent === w) continue; move && n.textContent ? turn(n, put, way) : put(); }
   $$('.head [data-m=prev],.head [data-m=next]').forEach(b => { b.hidden = !['today.plan', 'week.plan', 'month.plan', 'stats.weekly', 'stats.monthly'].includes(key); });
-  const bar = $('#subs'), tabs_ = [...bar.children].filter(n => n.dataset.u); if (tab === tab0 && tabs_.length === Object.keys(subs).length) tabs_.forEach(b => b.setAttribute('aria-selected', b.dataset.u === s)); // the same small tabs stay where they are
+  const old = move ? depart() : null; const bar = $('#subs'), tabs_ = [...bar.children].filter(n => n.dataset.u); if (tab === tab0 && tabs_.length === Object.keys(subs).length) tabs_.forEach(b => b.setAttribute('aria-selected', b.dataset.u === s)); // the same small tabs stay where they are
   else { const go_ = move && !calm() && tabs_.length, was_ = go_ && el('<div class="was" aria-hidden="true"></div>'); if (go_) { $$('.was', bar).forEach(n => n.remove()); was_.append(...tabs_); was_.inert = true; } bar.innerHTML = Object.entries(subs).map(([k, n]) => `<button role="tab" data-u="${k}" aria-selected="${k === s}">${n}</button>`).join(''); if (go_) { $$('button', bar).forEach(n => mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 50)); bar.append(was_); mv(was_, [{ opacity: 1 }, { opacity: 0 }], 90, null).then(() => was_.remove()); } }
   $$('#tabs button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  offPage?.(); offPage = null; pane.className = ''; pane.scrollTop = 0; pane.onclick = null; const M_ = $('#main'); M_.classList.add('fresh'); V[tab + '.' + s](); requestAnimationFrame(() => requestAnimationFrame(() => M_.classList.remove('fresh'))); // a new screen starts in its state, it doesn't slide into it
+  offPage?.(); offPage = null; pane.className = ''; pane.scrollTop = 0; pane.onclick = null; V[tab + '.' + s](); if (move) pane.getAnimations?.({ subtree: true }).forEach(a => { if (a.transitionProperty) a.finish(); }); // a new screen starts in its state, it doesn't slide into it
   for (const [n, i, c] of [[bar, Object.keys(subs).indexOf(s), Object.keys(subs).length], [$('#tabs'), ORDER.indexOf(tab), 5]]) { n.style.setProperty('--i', i); n.style.setProperty('--n', c); }
   if (!move && flock.size) { const to = twins(); for (const [id, f] of flock) { const b = to.get(id); if (b && !b.nest) { f.b = b; f.s0 = b.sc.scrollTop; f.turn++; b.n.style.opacity = 0; } } }
   const same = scene_.key === key; scene_ = { key, whole: wholeKey(), day: S.day }; if (move) arrive(old, how ?? (place_() - from || 1), same && typeof how === 'number');
