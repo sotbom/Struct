@@ -38,4 +38,4 @@ Every version is its own commit. The number opens the files as they were then. D
 | [11](https://github.com/sotbom/struct/tree/e41d465a6d8f68ebd818dcf863dff6f474fb0f26/prototype) | 29 Dec, 13:30 | Fluid motion, and Month in plain blocks | 57 to 65 |
 | [12](https://github.com/sotbom/struct/tree/954721199ecf732727f9c520e57182a69a2cacb3/prototype) | 29 Dec, 13:37 | Analytics | 66 |
 | [13](https://github.com/sotbom/struct/tree/67175a98753a3570105e7a63e2e66e296fb2d2e2/prototype) | 29 Dec, 16:32 | Now, To-dos and Journal | 53, 54 and 67 |
-| 14 | 29 Dec | First questions, six ready routines, Salah times, a shorter guide, and every screen improved by eleven agents, looked at in a real browser | 68 to 83 |
+| [14](https://github.com/sotbom/struct/tree/79de6d1f0ec7c37b9173a61646ab1303d2e73949/prototype) | 29 Dec, 23:56 | First questions, six ready routines, Salah times, a shorter guide, and every screen improved by eleven agents, looked at in a real browser | 68 to 83 |
