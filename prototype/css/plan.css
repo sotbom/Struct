@@ -1,6 +1,6 @@
 /* the notebook page: it scrolls, and a double tap arms it */
-#sum{flex:none;display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 10px 4px 18px}
-#sum .pill{min-height:40px;padding:0 13px}#sums{line-height:1.2;font-size:13px}
+#sum{flex:none;display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 14px 4px 18px}
+#sum .row{gap:6px;flex:none}#sum .pill{min-height:40px;padding:0 11px;font-size:14px;text-align:center}#zoom{min-width:88px}#zoom span{display:block}#sums{line-height:1.2;font-size:13px;white-space:nowrap}
 .touring.tz #sum{display:flex}
 #pagew{position:relative;flex:1;min-height:0;margin:0 0 0 6px;overflow:clip}
 #page{position:absolute;inset:0;overflow-x:clip;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;user-select:none;-webkit-user-select:none;scrollbar-width:none}
@@ -22,6 +22,7 @@
 #day>.bx{position:absolute;left:56px;right:0;top:0;border-radius:10px;overflow:hidden;contain:strict;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;font-size:16px;line-height:1.15;z-index:2;cursor:pointer;touch-action:inherit;transition:background-color .3s,color .3s,box-shadow .2s}
 #day>.bx small{font-size:14px;color:inherit;font-weight:500;flex:none}
 #day>.bx{align-items:flex-start}#day>.bx>span{transform-origin:left top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#day>.bx>small{transform-origin:right top}
+#day>.bx.shallow,#day>.bx.none{transition:background-color .3s,color .3s,box-shadow .3s}.whole #day>.bx.shallow{box-shadow:inset 0 0 0 1.5px var(--cx)}
 #day>.bx.held{z-index:3;box-shadow:0 0 0 3px var(--now),0 10px 22px -8px rgb(0 0 0/.35)}
 #sel{position:absolute;left:0;top:0;contain:strict;transition:background-color .2s,box-shadow .2s;border-radius:10px;background:color-mix(in srgb,var(--now) 20%,transparent);box-shadow:inset 0 0 0 2px var(--now);z-index:3;pointer-events:none;visibility:hidden}
 /* an open hour: each quarter has its own color, and its 5-minute blocks are three shades of it */

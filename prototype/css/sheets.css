@@ -19,3 +19,5 @@
 .pad>button[aria-pressed=false] b{font-weight:500;color:var(--mute)}
 .puck{position:absolute;right:12px;top:13px;width:46%;height:52px;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:15px;line-height:1.15;padding:0 8px;touch-action:none;cursor:grab;transition:transform .5s var(--move),background-color .3s,color .3s}
 .puck.drag{transition:background-color .2s,color .2s}
+.sheet .gone{position:absolute;left:18px;right:18px;top:18px;pointer-events:none}.puck.fly{pointer-events:none;z-index:2}
+.sw.plus{background:none;font-style:normal;font-size:22px;font-weight:500;line-height:12px;text-align:center;color:var(--mute)}

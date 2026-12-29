@@ -4,22 +4,26 @@ const sheet = $('#sheet'), card = $('#card'), scrim = $('#scrim'); let onSheet =
 const hero = { p: new Spring(0, SP.move, .003), b: null, A: null, B: null };
 const rectOf = b => { const n = b && $(`[data-b="${b.id}"]`, pane), q = n?.getBoundingClientRect(), a = app.getBoundingClientRect(); return q?.width > 4 && q.bottom > a.top + 20 && q.top < a.bottom - 20 ? { x: q.left - a.left, y: q.top - a.top, w: q.width, h: q.height } : null; };
 const sheetRect = sh => ({ x: 0, y: app.clientHeight - sh.offsetHeight, w: app.clientWidth, h: sh.offsetHeight + 24 });
+const cut = v => Math.max(0, Math.min(1, v)); // the sheet shows only inside the growing box, so there is one shape and not two
 function sheetFlow(sh) {
   if (sh._run) return; sh._run = true; flow(dt => {
     const y = sh._y.step(dt), h = sh === sheet && hero.b ? hero.p.step(dt) : false, H = $('#hero'), p = hero.p.x; sh.style.transform = sh._y.x ? `translateY(${sh._y.x.toFixed(1)}px)` : '';
-    if (sh === sheet && hero.b) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p; if (h && A && B) { H.style.visibility = 'visible'; H.style.transform = `translate(${m('x').toFixed(1)}px,${m('y').toFixed(1)}px)`; H.style.width = Math.max(4, m('w')).toFixed(1) + 'px'; H.style.height = Math.max(4, m('h')).toFixed(1) + 'px'; H.style.borderRadius = (10 + 14 * Math.max(0, p)).toFixed(0) + 'px'; H.firstChild.style.opacity = Math.max(0, Math.min(1, 1 - p * 1.7)).toFixed(2); sh.style.opacity = Math.max(0, Math.min(1, (p - .5) / .35)).toFixed(2); } else { H.style.visibility = 'hidden'; sh.style.opacity = ''; } }
-    if (y || h) return true; sh._run = false; if (sh.inert) { sh.classList.remove('on'); sh.style.opacity = ''; if (sh === sheet) hero.b = null; } sh._done?.(); return false;
+    if (sh === sheet && hero.b) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p; if (h && A && B) { H.style.visibility = 'visible'; H.style.transform = `translate(${m('x').toFixed(1)}px,${m('y').toFixed(1)}px)`; H.style.width = Math.max(4, m('w')).toFixed(1) + 'px'; H.style.height = Math.max(4, m('h')).toFixed(1) + 'px'; H.style.borderRadius = (10 + 14 * Math.max(0, p)).toFixed(0) + 'px'; H.style.opacity = cut(p / .12).toFixed(2); H.firstChild.style.opacity = cut(1 - p * 1.7).toFixed(2); sh.style.opacity = cut((p - .3) / .35).toFixed(2); const top = B.y + (sh._y.x || 0), near = cut((p - .85) / .15), out = near * 40; sh.style.clipPath = `inset(${(m('y') - top - out).toFixed(1)}px ${(B.w - m('x') - m('w') - out).toFixed(1)}px ${(top + B.h - 24 - m('y') - m('h') - near * 200).toFixed(1)}px ${(m('x') - out).toFixed(1)}px round ${(10 + 14 * cut(p)).toFixed(0)}px)`; } else { H.style.visibility = 'hidden'; sh.style.opacity = sh.style.clipPath = ''; } }
+    if (y || h) return true; sh._run = false; if (sh.inert) { sh.classList.remove('on'); sh.style.opacity = sh.style.clipPath = ''; if (sh === sheet) hero.b = null; } sh._done?.(); return false;
   });
 }
+function fadeOld(sh, body) { // what the sheet said before fades out over the new words
+  const o = body.cloneNode(true); o.className = 'body gone'; o.inert = true; $$('[id]', o).forEach(n => n.removeAttribute('id')); body.after(o); o.scrollTop = body.scrollTop; mv(o, [{ opacity: 1 }, { opacity: 0 }], 130, null).then(() => o.remove());
+}
 function swap(sh, html, box_) {
-  const body = $('.body', sh), was = sh.classList.contains('on') && !(sh.inert && sh === sheet && hero.b) ? Math.max(0, sh.offsetHeight - (sh._y?.x || 0)) : 0; sh.style.setProperty('--vh', app.clientHeight + 'px'); sh._y ??= new Spring(0, SP.move);
+  const body = $('.body', sh), was = sh.classList.contains('on') && !(sh.inert && sh === sheet && hero.b) ? Math.max(0, sh.offsetHeight - (sh._y?.x || 0)) : 0; sh.style.setProperty('--vh', app.clientHeight + 'px'); sh._y ??= new Spring(0, SP.move); if (was && !calm()) fadeOld(sh, body);
   body.innerHTML = html; body.scrollTop = 0; sh.classList.add('on'); sh.inert = false; const H = sh.offsetHeight || 500, A = !was && box_ && !calm() && rectOf(box_);
   if (A) { const back = hero.b === box_ && hero.p.x > 0; hero.b = box_; hero.A = A; hero.B = sheetRect(sh); if (!back) hero.p.set(0); hero.p.go(1); sh._y.set(0); const f = $('#hero').firstChild; f.className = 'bx ' + kind(box_); f.style.setProperty('--c', hueB(box_)); }
   else { if (sh === sheet && hero.b) { hero.B = sheetRect(sh); hero.p.go(1); } sh._y.x = was ? H - was : H * 1.05; sh._y.go(0); if (was) { roll(body, .6); if (sh === sheet && hero.b && box_ === undefined) hero.b = hero.p.x < 1 ? hero.b : null; } }
   sheetFlow(sh);
 }
 function hideSheet(sh) {
-  if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; const A = sh === sheet && hero.b && !calm() && rectOf(hero.b); if (A) { hero.A = A; hero.B = sheetRect(sh); hero.p.go(0); const f = $('#hero').firstChild; f.className = 'bx ' + kind(hero.b); f.style.setProperty('--c', hueB(hero.b)); } else { if (sh === sheet) hero.b = null; sh.style.opacity = ''; $('#hero').style.visibility = 'hidden'; sh._y.go((sh.offsetHeight || 500) * 1.05); }
+  if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; const A = sh === sheet && hero.b && !calm() && rectOf(hero.b); if (A) { hero.A = A; hero.B = sheetRect(sh); hero.p.go(0); const f = $('#hero').firstChild; f.className = 'bx ' + kind(hero.b); f.style.setProperty('--c', hueB(hero.b)); } else { if (sh === sheet) hero.b = null; sh.style.opacity = sh.style.clipPath = ''; $('#hero').style.visibility = 'hidden'; sh._y.go((sh.offsetHeight || 500) * 1.05); }
   sheetFlow(sh); return new Promise(res => { sh._done = res; });
 }
 let opened = 0;
@@ -35,9 +39,9 @@ const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.
 const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
 function chooseTask(b, fresh) {
-  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}</div><div class="row" style="margin-top:8px"><button class="btn f" data-a="rm">Remove this box</button><button class="btn f" data-a="new">New task</button></div>`, {
+  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><button class="btn wide" style="margin-top:8px" data-a="rm">Remove this box</button>`, {
     rm: () => removeBox(b, fresh), x: () => { closeSheet(); if (fresh) toast(`Added ${clock(b.s)} to ${clock(b.e)}.`, () => removeBox(b)); },
-    t: x => { const t = task(x.dataset.id); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh); },
+    t: x => { const from = x.getBoundingClientRect(), t = task(x.dataset.id); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh, from); },
     new: () => newTask(t => { b.t = t.id; page?.sync(); fire('task', t); depth(b, fresh); }, () => chooseTask(b, fresh))
   }, b);
 }
@@ -59,8 +63,13 @@ function padOn(b) {
   p.onpointerup = p.onpointercancel = () => { if (!d) return; d = null; p.classList.remove('drag'); set(b.deep); };
   return x => set(+x.dataset.d);
 }
-function depth(b, fresh) {
-  openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + `<div class="row">${fresh ? '<button class="btn f" data-a="rm">Remove</button>' : ''}<button class="btn go f" data-a="ok">Done</button></div>`, { d: x => set(x), rm: () => removeBox(b, fresh), ok: () => { fire('depth', b); done(b); } }, b); const set = padOn(b);
+function flyIn(p, from, b) { // the task you tapped becomes the box you pull to deep
+  if (calm() || !from?.width) return; const s = sheet.getBoundingClientRect(), a = app.getBoundingClientRect(); p.style.transition = 'none'; const r = p.getBoundingClientRect(); p.style.transition = ''; if (!r.width) return;
+  const n = el(`<div class="puck bx fly ${kind(b)}" aria-hidden="true" style="--c:${hueB(b)};left:${r.left - s.left}px;top:${r.top - s.top}px;right:auto;width:${r.width}px;transition:none">${esc(nameOf(b))}</div>`), dx = from.left - r.left, dy = from.top - (a.top + app.clientHeight - sheet.offsetHeight + sheet._y.x + r.top - s.top); sheet.append(n); p.style.visibility = 'hidden';
+  mv(n, [{ transform: `translate(${dx}px,${dy}px)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'none', opacity: 1 }], 430, '--move').then(() => { p.style.visibility = ''; n.remove(); });
+}
+function depth(b, fresh, from) {
+  openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + `<div class="row">${fresh ? '<button class="btn f" data-a="rm">Remove</button>' : ''}<button class="btn go f" data-a="ok">Done</button></div>`, { d: x => set(x), rm: () => removeBox(b, fresh), ok: () => { fire('depth', b); done(b); } }, b); const set = padOn(b); flyIn($('#puck'), from, b);
 }
 function done(b) { closeSheet(); page?.sync(); if (S.tab !== 'today' && !weekView) again(); fire('saved', b); }
 /* a start on any 5 minutes, a length in 30-minute steps */

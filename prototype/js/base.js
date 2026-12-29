@@ -22,7 +22,7 @@ const roll = (n, dir = 1) => mv(n, [{ opacity: .15, transform: `translateY(${7 *
 function flow(step) { let last = 0; const f = ts => { const dt = Math.min(.034, (ts - (last || ts - 16)) / 1000); last = ts; if (step(dt)) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 class Label { // a floating label that reshapes to fit its words
   constructor(n) { this.n = n; n.innerHTML = '<div></div>'; this.w = new Spring(0, SP.snap); this.h = new Spring(0, SP.snap); this.t = ''; this.on = false; }
-  set(html) { if (html === this.t) return false; const had = this.t && this.on; this.t = html; if (!html) return this.show(false); const d = this.n.firstChild; d.innerHTML = html; const w = (d.offsetWidth || 172) + 28, h = (d.offsetHeight || 34) + 12; if (!had) { this.w.set(w * .8); this.h.set(h * .8); } else roll(d); this.w.go(w); this.h.go(h); this.show(true); return true; }
+  set(html) { if (html === this.t) return false; const had = this.t && this.on; this.t = html; if (!html) return this.show(false); const d = this.n.firstChild; d.innerHTML = html; const w = (d.offsetWidth || 172) + 28, h = (d.offsetHeight || 34) + 12; if (!had) { this.w.set(Math.max(w * .8, w - 26)); this.h.set(h * .8); } else roll(d); this.w.go(w); this.h.go(h); this.show(true); return true; }
   show(v) { this.on = v; this.n.style.visibility = v ? 'visible' : 'hidden'; if (!v) this.t = ''; return true; }
   step(dt) { const m = this.w.step(dt) | this.h.step(dt); if (this.on || m) { this.n.style.width = this.w.x.toFixed(1) + 'px'; this.n.style.height = this.h.x.toFixed(1) + 'px'; } return !!m; }
 }
