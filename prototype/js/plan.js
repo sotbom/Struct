@@ -17,9 +17,9 @@ function pageView(wrap) {
   /* the box being drawn has four edges, each on its own spring. The quarters, the 5-minute blocks and the one outline are shapes that flow */
   const SL = { l: new Spring(0, SP.pop), r: new Spring(0, SP.pop), a: new Spring(0, SP.pop), b: new Spring(0, SP.pop), o: new Spring(0, SP.fade, .01) }, qs = [0, 1, 2, 3].map(() => new Shape()), fs = [0, 1, 2].map(() => new Shape()), ring = new Shape(), WP = [1, 2, 3].map(i => new Spring(i / 4, SP.snap, .0004)), LV = new Float64Array(25), zoomS = new Spring(0, [440, 42], .0006);
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
-    fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, rigid = false, adopt = null, first_ = true, sr = [0, 0, 0, 0], roller = null;
-  const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
-  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
+    fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, rigid = false, adopt = null, first_ = true, sr = [0, 0, 0, 0], roller = null, fake = null, nowOn = null;
+  const nodes = new Map(), now = () => performance.now(), sc = () => fake ?? P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
+  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, busy: S.boxes.flatMap(b => b.e - b.s < 1 ? [Math.floor(b.s), Math.ceil(b.e) - 1] : []), tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
   const settle = () => { idle = new Lines(geo()); };
   const at = v => { // in an open hour the held quarter is taller, so a time sits where its block sits
     const i = Math.min(23, Math.max(0, Math.floor(v + 1e-6))); let t = Math.max(0, v - i); if (open?.R === i) { const q = Math.min(3, Math.floor(t * 4 + 1e-6)), a = q ? WP[q - 1].x : 0, b = q < 3 ? WP[q].x : 1; t = a + (b - a) * (t * 4 - q); } return lines[i] + (lines[i + 1] - lines[i]) * t; };
@@ -28,7 +28,7 @@ function pageView(wrap) {
   const picking = () => g && (g.stage === 'quarters' || g.stage === 'fives');
 
   /* how close you look: one page, any height between the whole day and tall hours */
-  function setT(t, v, cy) { rigid = true; T = t; day.style.height = T + 'px'; settle(); lines = [...idle.b]; P.scrollTop = Math.max(0, idle.pos(v) - cy); wrap.classList.toggle('whole', whole()); const z = $('#zoom')?.firstChild, w = whole() ? 'Hours' : 'Whole day'; if (z && z.textContent !== w) { z.textContent = w; if (zooming || pinch) roll(z, whole() ? 1 : -1); } LV.fill(0); ui(); draw(); rigid = false; }
+  function setT(t, v, cy) { rigid = true; T = t; fake = 0; day.style.height = T + 'px'; settle(); lines = [...idle.b]; fake = Math.max(0, Math.min(T - H, idle.pos(v) - cy)); wrap.classList.toggle('whole', whole()); const z = $('#zoom')?.firstChild, w = whole() ? 'Hours' : 'Whole day'; if (z && z.textContent !== w) { z.textContent = w; if (zooming || pinch) roll(z, whole() ? 1 : -1); } LV.fill(0); ui(); draw(); rigid = false; P.scrollTop = fake; fake = null; } // the scroll comes last, so the page is laid out once a frame
   function zoomTo(t, v, cy) {
     const me = ++zooming; if (calm() || !globalThis.requestAnimationFrame) return setT(t, v, cy); arm(false); roller = null; zoomS.x = Math.log(T); zoomS.go(Math.log(t));
     flow(dt => { if (dead || me !== zooming) return false; const m = zoomS.step(dt); setT(m ? Math.exp(zoomS.x) : t, v, cy); return m; }); // caught half way, it turns round from where it is
@@ -51,7 +51,7 @@ function pageView(wrap) {
   }
   function ui() { // what the page says it is waiting for
     settle(); const m = armed || pend; bar.hidden = !pend; if (!m || pend) note.hidden = true; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
-    if (hold || g || st) return; sel.className = 'num'; if (pend) sel.firstChild.textContent = '30min'; sel.classList.toggle('waits', !!pend); if (!pend) SL.o.go(0);
+    if (hold || g || st) return; if (!/^num( waits)?$/.test(sel.className)) sel.className = 'num'; if (pend) sel.firstChild.textContent = '30min'; sel.classList.toggle('waits', !!pend); if (!pend) SL.o.go(0);
   }
   /* armed, and the finger is gone: say so beside the line that was tapped. It stays until a glide or Back to scrolling, because the page can't scroll until then */
   const AWAKE = '<b>Now glide over the hours to add a time block.</b> Scrolling is paused.', GONE = '<b>Cancelled. Nothing was added.</b> You’re still planning, so you can glide again.';
@@ -76,7 +76,7 @@ function pageView(wrap) {
     for (const b of S.boxes) { // the curve pushes a box right by its own height at the nearest point, so they never touch
       const n = nodes.get(b.id); if (!n) continue; const y = own_(n._a) + 1, z = own_(n._b) - 1, h = Math.max(3, z - y), want = bell(Math.max(y, Math.min(z, fy))); n._x = calm() ? 0 : want >= n._x ? want : n._x + (want - n._x) * (1 - Math.exp(-step_ * 10.5)); if (want < .1 && n._x < .4) { n._x = 0; if (n._sq && moving?.b !== b) { n._sq = false; n.style.width = ''; } } else if (n._x > want + .1) slack = true;
       const l = n._l.x; n.style.transform = `translate(${num(n._x)}px,${num(y)}px)${l ? ` scale(${(1 + .02 * l).toFixed(4)})` : ''}`; n.style.height = num(h) + 'px'; if (n._sq) n.style.width = num(PW() - L - n._x) + 'px'; // the box in hand keeps its right edge on the page
-      const k = Math.max(.76, Math.min(1, h / 24)), ty = Math.min(13, (h - 18.4 * k) / 2 + (1 - k) * 3), o = Math.max(0, Math.min(1, (h - 11) / 4)); if (n._h !== h || n._w !== n._x) { n._h = h; n._w = n._x; n.firstChild.style.cssText = `transform:translateY(${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; n.lastChild.style.cssText = `transform:translate(${num(n._sq ? 0 : -n._x)}px,${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; } n._t = [y, ty, k, o];
+      const k = Math.max(.76, Math.min(1, h / 24)), ty = Math.min(13, (h - 18.4 * k) / 2 + (1 - k) * 3), o = Math.max(0, Math.min(1, (h - 9) / 3)); if (n._h !== h || n._w !== n._x) { n._h = h; n._w = n._x; n.firstChild.style.cssText = `transform:translateY(${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; n.lastChild.style.cssText = `transform:translate(${num(n._sq ? 0 : -n._x)}px,${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; } n._t = [y, ty, k, o];
       const c = n._k + (moving?.b === b ? ' held' : '') + (moving?.b === b && off ? ' off' : ''); if (n._c !== c) n.className = n._c = c;
     }
     nowLine(); empty.style.transform = `translateY(${num(at(9.5))}px)`;
@@ -87,8 +87,9 @@ function pageView(wrap) {
   }
   /* now: a dot on the margin and a line across. The line steps aside for the name of the box it crosses */
   function nowLine() {
-    const y = at(S.now), w = PW() - 50, b = S.boxes.find(q => S.now >= q.s && S.now < q.e), n = b && nodes.get(b.id), t = n?._t; nowl.style.transform = `translateY(${num(y)}px)`; let c = 'none';
-    if (t && t[3] > .4 && y > t[0] + t[1] - 1 && y < t[0] + t[1] + 19 * t[2] + 2) { n._nw ??= n.firstChild.scrollWidth || 0; const e = n.lastChild.textContent ? w - 64 : w, a = Math.min(e, L + n._x + 22 + n._nw * t[2] - 50); c = `translateX(${num(a)}px) scaleX(${((e - a) / w).toFixed(3)})`; }
+    const y = at(S.now), w = PW() - 50, b = S.boxes.find(q => S.now >= q.s && S.now < q.e), n = b && nodes.get(b.id), t = n?._t; nowl.style.transform = `translateY(${num(y)}px)`; let c = 'none', m = null;
+    if (t && t[3] > .4 && y > t[0] + t[1] - 1 && y < t[0] + t[1] + 19 * t[2] + 2) { n._nw ??= n.firstChild.scrollWidth || 0; const e = n.lastChild.textContent ? w - 64 : w, a = Math.min(e, L + n._x + 22 + n._nw * t[2] - 50); m = n; n.style.setProperty('--nw', num((w - 124 - (L + n._x - 36)) / t[2]) + 'px'); c = `translateX(${num(a)}px) scaleX(${((e - a) / w).toFixed(3)})`; }
+    if (nowOn !== m) { nowOn?.style.removeProperty('--nw'); nowOn = m; } // a long name ends before the word Now
     if (nowi._c !== c) nowi.style.transform = nowi._c = c;
   }
   /* the open hour. The hour's own row splits into four, a quarter's three blocks grow out of it, and folding back is the same way home */
