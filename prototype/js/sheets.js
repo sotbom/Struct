@@ -30,7 +30,7 @@ function change(sh, html) {
   for (const n of body.children) { const i = was.findIndex(q => q.h === n.outerHTML), o = i >= 0 && was.splice(i, 1)[0]; if (o) { o.n.style.visibility = 'hidden'; if (Math.abs(o.y - n.offsetTop) > 1) slide(n, {}, { from: { y: o.y - n.offsetTop } }); continue; }
     const j = was.findIndex(q => q.n.tagName === n.tagName && q.n.className === n.className && q.n.textContent === n.textContent && $('[aria-pressed]', q.n)), p = j >= 0 && was.splice(j, 1)[0], a = p && $$('[aria-pressed]', p.n), b = p && $$('[aria-pressed]', n);
     if (p && a.length === b.length) { // the same choices with another one picked: the color moves over, as if the sheet had stayed
-      p.n.style.visibility = 'hidden'; const to = b.map(q => q.getAttribute('aria-pressed')); b.forEach((q, i) => q.setAttribute('aria-pressed', a[i].getAttribute('aria-pressed'))); n.offsetWidth; b.forEach((q, i) => q.setAttribute('aria-pressed', to[i])); if (Math.abs(p.y - n.offsetTop) > 1) slide(n, {}, { from: { y: p.y - n.offsetTop } });
+      p.n.style.visibility = 'hidden'; const to = b.map(q => q.getAttribute('aria-pressed')); b.forEach((q, i) => { q.style.transition = 'none'; q.setAttribute('aria-pressed', a[i].getAttribute('aria-pressed')); }); n.offsetWidth; b.forEach((q, i) => { q.style.transition = ''; q.setAttribute('aria-pressed', to[i]); }); if (Math.abs(p.y - n.offsetTop) > 1) slide(n, {}, { from: { y: p.y - n.offsetTop } });
     } else mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 40); }
   $$('[id],[data-a]', g).forEach(n => { n.removeAttribute('id'); n.removeAttribute('data-a'); }); mv(g, [{ opacity: 1 }, { opacity: 0 }], 110, null).then(() => g.remove());
 }
