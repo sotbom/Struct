@@ -78,23 +78,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: pair, path: pair }
       - name: Start an Android 15 phone
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"; image="system-images;android-35;google_apis;x86_64"
-          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
-          (yes 2>/dev/null || true) | "$sdk/sdkmanager" --install platform-tools emulator "$image" > /dev/null
-          echo no | "$sdk/avdmanager" create avd -n phone -k "$image" -d pixel_5 --force
-          # a budget phone's screen, 720 x 1600, from the start: changing it later leaves Android's own bars half resized
-          ini="$ANDROID_AVD_HOME/phone.avd/config.ini"; sed -i -E '/^(hw.lcd|skin|disk.dataPartition|showDeviceFrame)/d' "$ini"
-          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=320 skin.name=720x1600 skin.path=720x1600 showDeviceFrame=no disk.dataPartition.size=4G >> "$ini"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; adb="$ANDROID_HOME/platform-tools/adb"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
-          for i in $(seq 120); do
-            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0
-            kill -0 $! 2>/dev/null || break; sleep 2
-          done
-          tail -40 emulator.log; df -h .; exit 1
+        run: bash android/check/phone.sh
       - name: Try the app on it
         run: node android/check/phone.mjs out/*.apk
       - name: Try an update on it
@@ -106,15 +90,7 @@ jobs:
       # Small copies, so that the pictures can also be read from this log
       - name: Pictures as text
         if: always()
-        run: |
-          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pillow==11.3.0
-          "$RUNNER_TEMP/v/bin/python" - <<'P'
-          import base64, glob, io
-          from PIL import Image
-          for f in sorted(glob.glob("pictures/*.png")):
-              b = io.BytesIO(); Image.open(f).convert("RGB").resize((360, 800), Image.LANCZOS).save(b, "WEBP", quality=60)
-              print("PICTURE", f.split("/")[-1], base64.b64encode(b.getvalue()).decode())
-          P
+        run: bash android/check/pictures.sh
 
   # Only with the lasting key, because phones refuse an update with another signature
   release:
@@ -123,6 +99,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    outputs:
+      old: ${{ steps.old.outputs.old }}
     env:
       GH_TOKEN: ${{ github.token }}
       NOTES: ${{ inputs.notes }}
@@ -131,8 +109,10 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: app, path: out }
       - name: Describe the version
+        id: old
         run: |
           gh release download updates --pattern latest.json --output old.json || echo "The first version with updates"
+          if [ -s old.json ]; then echo "old=$(python3 -c "import json; print(json.load(open('old.json'))['url'])")" >> "$GITHUB_OUTPUT"; fi
           tag="test-0.1.$BUILD_NUMBER"; file=$(basename out/*.apk)
           python3 android/latest.py "out/$file" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" old.json > latest.json
           { python3 -c "import json; print(json.load(open('latest.json'))['notes'])"; echo; cat android/RELEASE.md; } > notes.md; cat latest.json
@@ -142,3 +122,23 @@ jobs:
         run: |
           gh release view updates > /dev/null 2>&1 || gh release create updates --target "$GITHUB_SHA" --prerelease --title "Update list" --notes "The app reads this to learn about a new version. There is nothing to download here."
           gh release upload updates latest.json --clobber
+
+  # The real thing, end to end: the version before this one, as people have it, finds this one on GitHub and installs it
+  arrives:
+    needs: [build, release]
+    if: needs.release.outputs.old != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the version before
+        env:
+          OLD: ${{ needs.release.outputs.old }}
+        run: curl -fsSL -o old.apk "$OLD"
+      - name: Start an Android 15 phone
+        run: bash android/check/phone.sh
+      - name: Wait for the update to arrive
+        run: node android/check/arrives.mjs old.apk "$BUILD_NUMBER"
+      - name: Pictures as text
+        if: always()
+        run: bash android/check/pictures.sh

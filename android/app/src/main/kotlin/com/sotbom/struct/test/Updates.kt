@@ -24,6 +24,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.util.Log
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -158,6 +159,7 @@ object Updates {
     fun answered(c: Context, i: Intent) {
         val byHand = i.getBooleanExtra("byHand", false) && screens > 0
         val id = i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        Log.i("StructUpdate", "Android answered ${i.getIntExtra(PackageInstaller.EXTRA_STATUS, 99)}: ${i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
         when (i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_SUCCESS -> now(Step.IDLE)
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
