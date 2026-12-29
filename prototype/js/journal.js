@@ -40,7 +40,7 @@ function jNow(A = S.acts) {
   return { say: 'A line about right now', at: S.now - le < 1 / 12 - 1e-6 ? mine(l) : make(r5(S.now - 1 / 12), { n: 'Note' }) };
 }
 V['today.journal'] = () => {
-  const day = S.day, past_ = day < TODAY, { A, L } = jDay(), B = sortB(), to = past_ ? 24 : S.now, planned = total(b => kind(b) === 'deep'), did = past_ ? [] : S.todos.filter(t => t.done != null && t.done < S.now + 1e-6);
+  const day = S.day, past_ = day < TODAY, { A, L } = jDay(), B = sortB().filter(jCounts), to = past_ ? 24 : S.now, planned = total(b => kind(b) === 'deep'), did = past_ ? [] : S.todos.filter(t => t.done != null && t.done < S.now + 1e-6);
   A.sort((a, b) => a.s - b.s); A.forEach(a => { a.id ??= 'a' + ++uid; if (!a.t && a.n && !a.role) { const b = B.find(b => b.n === a.n); a.role = b?.role || 'x'; a.k = b?.k; a.c = b?.c || 'slate'; } }); // something without a task wears its box's color, or slate
   const pl = B.filter(b => b.s < to - 1e-6), some = A.length || pl.some(jCounts), t0 = some ? Math.floor(Math.min(A[0]?.s ?? 24, pl[0]?.s ?? 24) + 1e-6) : 0, t1 = past_ ? Math.max(A.at(-1)?.e ?? 0, pl.at(-1)?.e ?? 0) : Math.max(S.now, t0 + 1 / 12), hrs = some ? Array.from({ length: Math.floor(t1 + 1e-6) - t0 + 1 }, (_, i) => t0 + i) : [];
   const old = jWas && jWas.day === S.day && performance.now() - jWas.t < 80 && !calm() ? jWas : null; jWas = null; pane.className = 'jn';
