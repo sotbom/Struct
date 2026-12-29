@@ -5,7 +5,7 @@ const HELP = {}; // each feature adds its own ? help beside its screen: a title,
 const MOMENTS = []; // and its own entries for the menu's Try a moment: [name, what to do]
 function stepDay(d) { // the arrows: a day earlier or later, or a week
   if (S.tab === 'stats') { if (S.sub.stats === 'weekly') { const w = S.rw + d * 7; if (w < weekOf(S.since) || w > TODAY) return; S.rw = w; } else { const m = S.rm + d; if (m1(m) + mLen(m) <= S.since || m1(m) > TODAY) return; S.rm = m; } return go('stats', S.sub.stats, true, d); }
-  if (S.tab === 'week') { const w = S.week + d * 7; if (w < 4 || w > 354) return; S.week = w; go('week', 'plan', true, d); } else if (S.tab === 'month') { const n = S.mon + d; if (n < 0 || n > 11) return; S.mon = n; go('month', 'plan', true, d); } else { const n = S.day + d; if (n < 1 || n > 365) return; S.day = n; go('today', 'plan', true, d); }
+  if (S.tab === 'week') { const w = S.week + d * 7; if (w < 4 || w > 354) return; if (page?.turn) return page.turn(w); S.week = w; go('week', 'plan', true, d); } else if (S.tab === 'month') { const n = S.mon + d; if (n < 0 || n > 11) return; S.mon = n; go('month', 'plan', true, d); } else { const n = S.day + d; if (n < 1 || n > 365) return; S.day = n; go('today', 'plan', true, d); }
 }
 const pane = $('#pane'), V = {}; let offPage = null;
 const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -36,5 +36,5 @@ function again() {
   for (const o of old.values()) { const n = o.n; Object.assign(n.style, { position: 'absolute', left: pane.offsetLeft + o.x + 'px', top: pane.offsetTop + o.y + 'px', width: o.w + 'px', pointerEvents: 'none' }); if (o.y > -o.h && o.y < pane.offsetHeight) { pane.after(n); mv(n, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], 170, null).then(() => n.remove()); } }
   $$('[data-set]', pane).forEach(n => { if (on.includes(n.dataset.set) !== (n.getAttribute('aria-pressed') === 'true')) mv(n, [{ scale: .88 }, { scale: 1 }], 360, '--pop'); });
 }
-$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { closeSheet(); S.day = TODAY; go(b.dataset.t); } };
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { closeSheet(); if (b.dataset.t === 'week' && page?.turn) return page.turn(weekOf(TODAY)); S.day = TODAY; go(b.dataset.t); } };
 $('#subs').onclick = e => { const b = e.target.closest('button'); if (b) go(S.tab, b.dataset.u); };
