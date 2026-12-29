@@ -1,0 +1,36 @@
+/* the welcome and the first questions. One column: the words, the day, the answers, the button */
+#welcome{z-index:70;transition:background-color .3s}
+#welcome.clear{background-color:transparent}#welcome.clear>:not(.w-boxes){opacity:0;transition:opacity .16s}
+.w-top{flex:none;display:flex;align-items:center;gap:10px;height:54px;padding:4px 20px 0 8px}
+.w-top .meter{flex:1;margin:0;height:5px}.w-top .meter i{transition:transform .47s var(--settle)}.w-top span{min-width:38px;text-align:right;font-weight:500}
+.w-head{flex:none;padding:2px 20px 0;min-height:112px}.w-head h2{font-size:26px;line-height:1.18;text-wrap:balance}.w-head p{font-size:15px;line-height:1.35;color:var(--mute);margin-top:6px}
+.w-day{flex:none;padding:0 18px;display:flex;flex-direction:column}.w-spot{position:static;flex:none;height:30px;border-radius:8px}
+.m-bar .w-spot{background:var(--soft)}
+.w-ticks{position:relative;height:18px;margin-top:3px;font-size:12px;color:var(--mute)}.w-ticks span{position:absolute;top:0;transform:translateX(-50%)}
+.w-cap{display:flex;gap:4px 14px;font-size:14px;min-height:24px;align-items:center;margin-top:4px;color:var(--ink);white-space:nowrap}.w-cap span{display:flex;align-items:center;gap:6px}.w-cap i{flex:none;width:14px;height:14px;border-radius:4px;--c:#1f65a8}.w-cap i.shallow{--c:#8a5a00}.w-cap i.rest{background:var(--line)}
+.w-ans{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 8px}.w-foot{flex:none;padding:8px 18px 18px;min-height:76px}.w-foot .row{margin-top:8px}.w-foot .row .btn{padding:0 8px}
+/* the pieces of the day. In the bar they are only shapes, on a page or in the list they carry their name and time */
+.w-boxes{position:absolute;pointer-events:none;overflow:visible}
+.w-boxes .bx{position:absolute;left:0;top:0;border-radius:5px;contain:layout;transition:background-color .3s,color .3s,box-shadow .3s,border-radius .3s}
+.w-boxes .bx>*{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;opacity:0;transition:opacity .12s}
+.w-boxes .bx>span{left:14px;right:52px;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:20px}.w-boxes .bx>small{right:14px;color:inherit;font-weight:500;font-size:13px}.w-boxes .bx>b{right:calc(100% + 8px);font-size:13px;font-weight:600;color:var(--time)}
+.m-bar .w-boxes .shallow{box-shadow:inset 0 0 0 1.5px var(--cx);background:color-mix(in srgb,var(--cx) 26%,var(--bg))}.m-bar .w-boxes .rest{background:var(--line)}
+.m-bar .w-boxes.ghost .bx{background:var(--line);box-shadow:none}
+.m-list .w-boxes .bx,.m-page .w-boxes .bx{border-radius:9px}.m-list .w-boxes .bx>*{opacity:1;transition:opacity .26s .16s}.m-page .w-boxes .bx>span,.m-page .w-boxes .bx>small{opacity:1;transition:opacity .26s .16s}
+.w-boxes .tiny>span{font-size:13px;line-height:16px}.m-list .w-boxes .tiny,.m-page .w-boxes .tiny{border-radius:6px}
+.w-boxes.land .bx>b{opacity:0;transition-delay:0s}
+:where(#welcome .pray){background:color-mix(in srgb,var(--ink) 58%,var(--bg));color:var(--bg)}:where(.m-list .w-boxes .pray){background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+/* the welcome */
+.m-page .w-day{order:-1;flex:1 1 0;min-height:110px;padding:22px 22px 0}.m-page .w-spot{flex:1 1 0;min-height:0;position:relative}.m-page .w-ticks,.m-page .w-cap,.m-page .w-top{display:none}
+.w-lines{display:none}.m-page .w-lines{display:block}.w-lines i{position:absolute;left:44px;right:-22px;height:1px;background:var(--line);font-style:normal}.w-lines b{position:absolute;right:calc(100% + 6px);top:3px;font-size:13px;font-weight:400;color:var(--mute)}
+.m-page .w-head{min-height:0;padding:16px 22px 0}.m-page h1{font-size:27px;text-wrap:balance}.m-page .w-ans{flex:none;overflow:visible;padding:12px 22px 4px}.m-page .w-ans li{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line);line-height:1.35;font-size:15px}
+.m-page .w-foot{padding:4px 22px 16px}.w-foot>.link{text-align:center;color:var(--ink);margin:2px 0}.w-foot>p{text-align:center}
+/* answers */
+.w-o{display:grid;gap:2px;align-content:center;min-height:72px;margin-bottom:10px}.w-o b{font-weight:600;font-size:18px;line-height:1.2}.w-o small{margin:0;text-align:left;font-size:15px;line-height:1.3}
+.w-ans .opt[aria-pressed=true]{background:var(--ink);color:var(--bg)}.w-ans .opt[aria-pressed=true] small{color:inherit}
+.w-r{min-height:54px}.w-r label{font-weight:500}.w-r .step b{min-width:92px}.w-t{width:124px;height:46px;text-align:center;font-weight:600}
+.w-l{font-weight:500;margin-bottom:8px}.w-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}.w-days .pill{padding:0;text-align:center}
+.w-city{display:grid;grid-template-columns:1fr 1fr;gap:8px}.w-city .opt{min-height:50px;font-size:16px}.w-say{margin-top:8px;min-height:20px}
+.w-s{min-height:52px;margin-bottom:8px;font-size:16px}.w-s small{font-size:15px}
+/* the finished day */
+.m-list .w-head{min-height:0;padding-bottom:12px}.m-list .w-head .row{margin-top:8px}.m-list .w-day{flex:1;min-height:0}.m-list .w-spot{flex:1;min-height:0}.m-list .w-ticks,.m-list .w-cap,.m-list .w-ans{display:none}.m-list .w-boxes:not(.land){pointer-events:auto;overflow:hidden auto;scrollbar-width:none}
