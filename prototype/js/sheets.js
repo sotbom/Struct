@@ -35,7 +35,7 @@ function hideSheet(sh) {
   sheetFlow(sh); return new Promise(res => { sh._done = res; });
 }
 /* pulling the sheet down. It follows the finger, and leaves with the speed of the finger or springs back */
-{ let d = null, dragged = 0; const S0 = performance, begin = (x, y, t) => { d = sheet.inert || !sheet._y || t.closest?.('.puck,input,[data-own]') ? null : { x, y, b: t.closest?.('.body'), l: [] }; };
+{ let d = null, dragged = 0; const S0 = performance, begin = (x, y, t) => { d = sheet.inert || !sheet._y || t.closest?.('.puck,input,textarea,[data-own]') ? null : { x, y, b: t.closest?.('.body'), l: [] }; };
   const go_ = (x, y, e) => {
     if (!d) return; if (!d.on) { const a = x - d.x, b = y - d.y; if (Math.hypot(a, b) < 7) return; if (b < Math.abs(a) || d.b?.scrollTop > 0) { d = null; return; } d.on = true; d.y = y; d.o = sheet._y.x; }
     if (e.cancelable) e.preventDefault(); const v = d.o + y - d.y, u = v < 0 || S.tour >= 0 ? v / 5 : v; sheet._y.set(u); d.l.push([S0.now(), u]); if (d.l.length > 6) d.l.shift(); if (!sheet._run) drawSheet(sheet);
