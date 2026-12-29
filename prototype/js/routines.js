@@ -107,7 +107,7 @@ const lower = s => s[0].toLowerCase() + s.slice(1), rName = role => Routine.buil
 const rMoved = (n, a) => a.off ? `${n} is left out` : [a.d && `${n} starts ${Rl(Math.abs(a.d))} ${a.d > 0 ? 'later' : 'earlier'}`, a.len && `${a.d ? 'it' : n} takes ${Rl(a.len)}`].filter(Boolean).join(', and ');
 const rChanges = () => [...Object.entries(S.who.adj || {}).map(([r, a]) => rMoved(rName(r), a) + '.'), ...(S.mine[TODAY] && S.plan[TODAY].some(b => b.role) ? ['Some boxes are different today only.'] : [])];
 function refill(who) { // every day to come that the person hasn't changed, and a way back
-  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; S.who = who; for (let n = TODAY; n < Math.min(366, TODAY + 28); n++) if (!planned(n) && S.plan[n].some(b => b.role)) dayAnew(n, who); keepWho(); routineSeen(); rShow(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; keepWho(); routineSeen(); rShow(); };
+  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; S.who = who; for (let n = TODAY; n < Math.min(366, TODAY + 28); n++) if (!dayPlanned(n) && S.plan[n].some(b => b.role)) dayAnew(n, who); keepWho(); routineSeen(); rShow(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; keepWho(); routineSeen(); rShow(); };
 }
 const keepWho = () => { if (typeof own === 'boolean' && own && S.who) store('dw-who', JSON.stringify(S.who)); }; // on the person's own days the answers are kept on the phone, never on the sample's
 const rShow = () => { if (S.tab === 'today' && S.sub.today === 'plan') page?.sync(); else go(S.tab, null, true); };
