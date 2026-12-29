@@ -1,0 +1,37 @@
+/* What both checks on the emulator use: adb, pictures, finding words on the screen, and a look into the app's page */
+import { execFileSync } from 'node:child_process'; import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+export const PKG = 'com.sotbom.struct.test', K = 2, out = [], bad = [];
+export const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28 }), sh = c => adb('shell', c).trim();
+export const wait = ms => new Promise(r => setTimeout(r, ms));
+export const check = (what, ok, more = '') => { const l = `${ok ? 'ok  ' : 'FAIL'} ${what} ${more}`; console.log(l); out.push(l); if (!ok) bad.push(what); };
+export const note = t => { console.log('     ' + t); out.push('     ' + t); };
+mkdirSync('pictures', { recursive: true }); let n = Number(process.env.FIRST_PICTURE ?? 0);
+export const shot = name => writeFileSync(`pictures/${String(++n).padStart(2, '0')}-${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }));
+export const until = async (f, ms = 15000) => { const t = Date.now(); let v; while (!(v = await f()) && Date.now() - t < ms) await wait(300); return v; };
+/* native screens and the floating windows, found by their words */
+export const screen = () => { try { sh('uiautomator dump --windows /sdcard/u.xml'); return sh('cat /sdcard/u.xml'); } catch { return ''; } };
+export const find = (t, x = screen()) => { for (const m of x.matchAll(/<node [^>]*>/g)) { const a = k => m[0].match(new RegExp(` ${k}="([^"]*)"`))?.[1] ?? ''; if (a('text') === t || a('content-desc').startsWith(t)) { const b = a('bounds').match(/\d+/g).map(Number); return { x: (b[0] + b[2]) / 2 | 0, y: (b[1] + b[3]) / 2 | 0, b }; } } };
+export const tap = p => sh(`input tap ${p.x} ${p.y}`);
+export const press = async t => { const p = await until(() => find(t)); if (!p) { check(`"${t}" is on the screen`, false); return false; } tap(p); await wait(700); return true; };
+export const front = () => sh('dumpsys activity activities').match(/topResumedActivity=.*? ([\w.]+\/[\w.]+)/)?.[1] ?? '';
+
+/* the page inside the app. Test images of Android let a computer look into it, a normal phone doesn't */
+let ws, id = 0; const waiting = new Map(); export const errors = [];
+export async function attach() {
+  ws?.close(); const pid = await until(() => { try { return sh(`pidof ${PKG}`); } catch { return ''; } });
+  adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
+  const page = await until(async () => { try { return (await (await fetch('http://127.0.0.1:9333/json')).json()).find(p => p.type === 'page'); } catch { return null; } });
+  ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { waiting.get(m.id)?.(m.result); waiting.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
+  await send('Runtime.enable');
+}
+export const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+export const js = async f => { const r = await send('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
+let top = 0; export const setTop = v => { top = v; }; export const at = (x, y) => [Math.round(x * K), Math.round(y * K + top)];
+export const rect = s => js(`() => { const r = document.querySelector(${JSON.stringify(s)})?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height]; }`);
+export const touch = async s => { const r = await until(() => rect(s), 5000); if (!r) throw new Error('nothing at ' + s); sh(`input tap ${at(r[0] + r[2] / 2, r[1] + r[3] / 2).join(' ')}`); await wait(900); };
+export const back = async () => { sh('input keyevent BACK'); await wait(900); };
+
+export const part = async (name, f) => { try { await f(); } catch (e) { check(name + ' ran to the end', false, String(e.stack).split('\n').slice(0, 3).join(' ')); try { shot('stopped-' + name); } catch {} } };
+export const finish = name => { writeFileSync(`pictures/${name}.txt`, out.join('\n')); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '```\n' + out.join('\n') + '\n```\n');
+  console.log(bad.length ? `${bad.length} failed` : 'all passed'); process.exit(bad.length ? 1 : 0); };

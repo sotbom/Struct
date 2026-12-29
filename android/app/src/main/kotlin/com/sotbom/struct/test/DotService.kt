@@ -157,6 +157,7 @@ class DotService : Service() {
 /** After the phone restarts or the app is updated, carry on if the test was running. */
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updates.replaced(c)
         if (!Diary(c).running) return
         when (i.action) {
             Intent.ACTION_BOOT_COMPLETED -> DotService.send(c, DotService.BOOT)

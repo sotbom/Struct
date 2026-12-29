@@ -42,8 +42,11 @@ class TestsActivity : Activity() {
         window.insetsController?.setSystemBarsAppearance(if (look.isDark) 0 else both, both)
     }
 
-    override fun onResume() { super.onResume(); DotService.wake(this); DotService.listener = { runOnUiThread { draw() } }; draw() }
-    override fun onPause() { DotService.listener = null; super.onPause() }
+    override fun onResume() { super.onResume(); DotService.wake(this); Updates.plan(this); Updates.listeners += listen; DotService.listener = { runOnUiThread { draw() } }; draw() }
+    private val listen = { draw() }
+    override fun onStart() { super.onStart(); Updates.screens++ }
+    override fun onStop() { Updates.screens--; super.onStop() }
+    override fun onPause() { DotService.listener = null; Updates.listeners -= listen; super.onPause() }
     override fun onRequestPermissionsResult(code: Int, asked: Array<out String>, got: IntArray) { super.onRequestPermissionsResult(code, asked, got); draw() }
 
     private fun draw() {
@@ -71,7 +74,9 @@ class TestsActivity : Activity() {
                 open(Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))) })
         }
         step("Battery", if (xiaomi) "In App info: Battery saver, No restrictions. Also switch off “Pause app activity if unused”." else "In App info: Battery, Unrestricted.", null, "Open", { info() })
-        if (xiaomi) text("The phone doesn’t tell apps whether the last three are on, so check them by eye. Last, open recent apps, hold Struct and tap the lock.", 14, look.mute)
+        val self = Updates.allowed(this)
+        step("Install its own updates", if (self) "On" else "So that new versions arrive by themselves.", self, "Allow", { allowUpdates() })
+        if (xiaomi) text("The phone doesn’t tell apps whether pop-ups, autostart and battery are set, so check them by eye. Last, open recent apps, hold Struct and tap the lock.", 14, look.mute)
 
         head("2. Try the dot")
         val state = if (!diary.running) "Off" else "${Diary.every(diary.every)}. Next dot at ${Diary.clock(diary.due, diary.every < 5 || diary.due - System.currentTimeMillis() < 60_000)}."
@@ -96,6 +101,21 @@ class TestsActivity : Activity() {
             buzz.addView(button(b.first, look.ink, look.soft) { Buzz.play(this, b.second) }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { if (i < 2) rightMargin = dp(8) })
         page.addView(buzz, box(8, WRAP))
         text("Tick is for each hour you pass while gliding. Stop is for when another box is in the way. Double is for a fixed stop, like an appointment.", 14, look.mute)
+
+        head("4. Updates")
+        val at = Updates.checked(this); val new = Updates.found
+        text(when (Updates.step) {
+            Updates.Step.CHECKING -> "Looking for a new version."
+            Updates.Step.DOWNLOADING -> "Downloading ${new?.name}, ${Updates.percent}%"
+            Updates.Step.INSTALLING -> "Installing ${new?.name}. Struct closes and opens again."
+            else -> Updates.problem ?: if (new != null) "Version ${new.name} is ready." else "This is version ${BuildConfig.VERSION_NAME}." + if (at > 0) " It was the newest at ${Diary.clock(at)}." else ""
+        }, 17, look.ink, 600)
+        if (Updates.step == Updates.Step.IDLE) page.addView(when {
+            new == null -> button("Check now", look.ink, look.soft) { Updates.check(this) }
+            !Updates.allowed(this) -> button("Allow updates", look.bg, look.ink) { allowUpdates() }
+            else -> button("Update now", look.bg, look.ink) { Updates.install(this, true) }
+        }, box(8, 52))
+        text("Struct looks for a new version when you open it, and a few times a day. Then it only reads a public file. It sends nothing about you or your phone.", 14, look.mute)
 
         head("What happened")
         val log = diary.log().asReversed()

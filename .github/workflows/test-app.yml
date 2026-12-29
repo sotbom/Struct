@@ -8,6 +8,10 @@ on:
     branches: [main, "claude/**"]
     paths: ["android/**", "!**/*.md", ".github/workflows/test-app.yml"]
   workflow_dispatch:
+    inputs:
+      notes:
+        description: What's new in this version, in a sentence or two
+        required: false
 
 permissions:
   contents: read
@@ -22,28 +26,46 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      lasting: ${{ steps.key.outputs.lasting }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - name: Make the test key
+        id: key
         env:
           TEST_KEY: ${{ secrets.TEST_KEY }}
         run: |
           python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install cryptography==46.0.3
+          echo "lasting=$([ -n "$TEST_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           password=$(openssl rand -hex 24); echo "::add-mask::$password"
           "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/test.p12" "$password"
+          TEST_KEY= "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/spare.p12" "$password"
+          TEST_KEY= "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/stranger.p12" "$password"
           { echo "KEYSTORE=$RUNNER_TEMP/test.p12"; echo "KEYSTORE_PASSWORD=$password"; echo "JAVA_HOME=$JAVA_HOME_17_X64"; } >> "$GITHUB_ENV"
       - name: Build
         working-directory: android
         run: sh gradlew --no-daemon -q :app:assembleRelease
       - name: Check the finished file
         run: |
-          rm -f "$RUNNER_TEMP/test.p12"
           mkdir out && cp android/app/build/outputs/apk/release/app-release.apk "out/struct-test-0.1.$BUILD_NUMBER.apk"
           python3 android/check/file.py out/*.apk
           sha256sum out/*.apk
+      # Two versions that look for updates on the emulator's own computer, and one signed by someone else.
+      # They never carry the lasting key
+      - name: Build an old and a new version for the update check
+        run: |
+          mkdir pair; tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for v in 90001 90002 90003; do
+            (cd android && KEYSTORE="$RUNNER_TEMP/spare.p12" BUILD_NUMBER=$v UPDATE_ADDRESS=http://127.0.0.1:8099/latest.json sh gradlew --no-daemon -q :app:assembleRelease)
+            cp android/app/build/outputs/apk/release/app-release.apk pair/$v.apk
+          done
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/stranger.p12" --ks-pass env:KEYSTORE_PASSWORD pair/90003.apk
+          rm -f "$RUNNER_TEMP"/*.p12 pair/*.idsig
       - uses: actions/upload-artifact@v5
         with: { name: app, path: out/*.apk, if-no-files-found: error }
+      - uses: actions/upload-artifact@v5
+        with: { name: pair, path: pair/*.apk, if-no-files-found: error }
 
   phone:
     needs: build
@@ -53,6 +75,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with: { name: app, path: out }
+      - uses: actions/download-artifact@v5
+        with: { name: pair, path: pair }
       - name: Start an Android 15 phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -73,6 +97,9 @@ jobs:
           tail -40 emulator.log; df -h .; exit 1
       - name: Try the app on it
         run: node android/check/phone.mjs out/*.apk
+      - name: Try an update on it
+        if: always()
+        run: node android/check/update.mjs pair
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: pictures }
@@ -89,17 +116,29 @@ jobs:
               print("PICTURE", f.split("/")[-1], base64.b64encode(b.getvalue()).decode())
           P
 
+  # Only with the lasting key, because phones refuse an update with another signature
   release:
     needs: [build, phone]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.lasting == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NOTES: ${{ inputs.notes }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with: { name: app, path: out }
+      - name: Describe the version
+        run: |
+          gh release download updates --pattern latest.json --output old.json || echo "The first version with updates"
+          tag="test-0.1.$BUILD_NUMBER"; file=$(basename out/*.apk)
+          python3 android/latest.py "out/$file" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" old.json > latest.json
+          { python3 -c "import json; print(json.load(open('latest.json'))['notes'])"; echo; cat android/RELEASE.md; } > notes.md; cat latest.json
       - name: Publish the pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "test-0.1.$BUILD_NUMBER" out/*.apk --target "$GITHUB_SHA" --prerelease --title "Test app 0.1.$BUILD_NUMBER" --notes-file android/RELEASE.md
+        run: gh release create "test-0.1.$BUILD_NUMBER" out/*.apk --target "$GITHUB_SHA" --prerelease --title "Test app 0.1.$BUILD_NUMBER" --notes-file notes.md
+      - name: Tell the installed apps
+        run: |
+          gh release view updates > /dev/null 2>&1 || gh release create updates --target "$GITHUB_SHA" --prerelease --title "Update list" --notes "The app reads this to learn about a new version. There is nothing to download here."
+          gh release upload updates latest.json --clobber

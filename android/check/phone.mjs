@@ -1,49 +1,17 @@
 /* Tries the finished app on a running emulator: touches it like a finger, takes pictures, and lists what it found.
    Usage: node phone.mjs app.apk */
-import { execFileSync } from 'node:child_process'; import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
-const PKG = 'com.sotbom.struct.test', K = 2, out = [], bad = [];
-const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28 }), sh = c => adb('shell', c).trim();
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const check = (what, ok, more = '') => { const l = `${ok ? 'ok  ' : 'FAIL'} ${what} ${more}`; console.log(l); out.push(l); if (!ok) bad.push(what); };
-const note = t => { console.log('     ' + t); out.push('     ' + t); };
-mkdirSync('pictures', { recursive: true }); let n = 0;
-const shot = name => writeFileSync(`pictures/${String(++n).padStart(2, '0')}-${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }));
-const until = async (f, ms = 15000) => { const t = Date.now(); let v; while (!(v = await f()) && Date.now() - t < ms) await wait(300); return v; };
-/* native screens and the floating windows, found by their words */
-const screen = () => { try { sh('uiautomator dump --windows /sdcard/u.xml'); return sh('cat /sdcard/u.xml'); } catch { return ''; } };
-const find = (t, x = screen()) => { for (const m of x.matchAll(/<node [^>]*>/g)) { const a = k => m[0].match(new RegExp(` ${k}="([^"]*)"`))?.[1] ?? ''; if (a('text') === t || a('content-desc').startsWith(t)) { const b = a('bounds').match(/\d+/g).map(Number); return { x: (b[0] + b[2]) / 2 | 0, y: (b[1] + b[3]) / 2 | 0, b }; } } };
-const tap = p => sh(`input tap ${p.x} ${p.y}`);
-const press = async t => { const p = await until(() => find(t)); if (!p) { check(`"${t}" is on the screen`, false); return false; } tap(p); await wait(700); return true; };
-const front = () => sh('dumpsys activity activities').match(/topResumedActivity=.*? ([\w.]+\/[\w.]+)/)?.[1] ?? '';
-
-/* the page inside the app. Test images of Android let a computer look into it, a normal phone doesn't */
-let ws, id = 0; const waiting = new Map(), errors = [];
-async function attach() {
-  ws?.close(); const pid = await until(() => { try { return sh(`pidof ${PKG}`); } catch { return ''; } });
-  adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
-  const page = await until(async () => { try { return (await (await fetch('http://127.0.0.1:9333/json')).json()).find(p => p.type === 'page'); } catch { return null; } });
-  ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { waiting.get(m.id)?.(m.result); waiting.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
-  await send('Runtime.enable');
-}
-const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
-const js = async f => { const r = await send('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
-let top = 0; const at = (x, y) => [Math.round(x * K), Math.round(y * K + top)];
-const rect = s => js(`() => { const r = document.querySelector(${JSON.stringify(s)})?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height]; }`);
-const touch = async s => { const r = await until(() => rect(s), 5000); if (!r) throw new Error('nothing at ' + s); sh(`input tap ${at(r[0] + r[2] / 2, r[1] + r[3] / 2).join(' ')}`); await wait(900); };
-const back = async () => { sh('input keyevent BACK'); await wait(900); };
+import { PKG, K, adb, sh, wait, check, note, shot, until, find, tap, press, front, attach, js, rect, touch, back, at, errors, setTop, part, finish } from './lib.mjs';
 
 sh('settings put system screen_off_timeout 600000'); sh('cmd overlay enable com.android.internal.systemui.navbar.threebutton || true'); await wait(3000);
 note(`${sh('wm size')}, ${sh('wm density')}`); note(`Android ${sh('getprop ro.build.version.release')}, WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1]}`);
 check('installs', /Success/.test(adb('install', process.argv[2])));
 sh('logcat -c');
 
-const part = async (name, f) => { try { await f(); } catch (e) { check(name + ' ran to the end', false, String(e.stack).split('\n').slice(0, 3).join(' ')); try { shot('stopped-' + name); } catch {} } };
 
 await part('design', async () => {
 /* ---------- the design ---------- */
 sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500);
-top = await js('() => 0') + Number(sh('dumpsys window').match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] ?? 48); note(`status bar ${top}px`);
+const top = Number(sh('dumpsys window').match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] ?? 48); setTop(top); note(`status bar ${top}px`);
 shot('welcome');
 check('its own font is there', await js(`() => document.fonts.check('16px Figtree') && [...document.fonts].some(f => f.status === 'loaded')`));
 check('the page is 360 wide', await js('() => innerWidth') === 360, await js('() => innerWidth + " x " + innerHeight'));
@@ -67,6 +35,10 @@ const box = await rect('#pane input'), high = await js('() => innerHeight'); che
 sh('cmd uimode night yes'); await wait(1500); await touch('[data-t=today]'); shot('dark'); check('follows dark mode', await js(`() => getComputedStyle(document.querySelector('#app')).backgroundColor`) === 'rgb(16, 22, 23)'); sh('cmd uimode night no'); await wait(800);
 sh('cmd overlay disable com.android.internal.systemui.navbar.threebutton; cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural'); await wait(3500); sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(800);
 await attach(); await until(async () => await js('() => innerHeight') > tall, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > tall);
+check('the page itself has no way out to the internet', await js(`async () => { const no = p => Promise.race([p.then(() => false, () => true), new Promise(r => setTimeout(() => r(true), 4000))]);
+  const socket = new Promise((r, j) => { try { const w = new WebSocket('wss://echo.websocket.org'); w.onopen = r; w.onerror = j; } catch (e) { j(e); } }), img = new Promise((r, j) => { const i = new Image(); i.onload = r; i.onerror = j; i.src = 'https://github.com/favicon.ico'; });
+  return (await Promise.all([no(fetch('https://github.com/', { mode: 'no-cors' })), no(socket), no(img)])).every(Boolean); }`));
+errors.splice(0, errors.length, ...errors.filter(e => !/Content Security|websocket/i.test(e)));
 check('no errors in the page', !errors.length, errors.join(' | '));
 });
 
@@ -98,5 +70,4 @@ note('log: ' + (sh(`cat /data/data/${PKG}/shared_prefs/dot.xml`).match(/name="lo
 const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG) || l.includes('FATAL')); check('no crash', !crash.length, crash.slice(0, 3).join(' | '));
 });
 
-writeFileSync('pictures/found.txt', out.join('\n')); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '```\n' + out.join('\n') + '\n```\n');
-console.log(bad.length ? `${bad.length} failed` : 'all passed'); process.exit(bad.length ? 1 : 0);
+finish('found');

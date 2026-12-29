@@ -5,6 +5,7 @@ import android.app.Activity
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
@@ -23,6 +24,8 @@ class DesignActivity : Activity() {
     private lateinit var frame: FrameLayout
     private var web: WebView? = null
     private var planning = false
+    private var active = false
+    private var card: UpdateCard? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -44,7 +47,19 @@ class DesignActivity : Activity() {
         open()
     }
 
-    override fun onResume() { super.onResume(); DotService.wake(this) }
+    override fun onResume() {
+        super.onResume(); DotService.wake(this); Updates.plan(this); Updates.hush(this)
+        card?.let { return it.resumed() }
+        Updates.news(this)?.let { return show(UpdateCard(this, it, ::hide)) }
+        val since = SystemClock.elapsedRealtime()
+        // only as you open the app. Later it would land under your finger, so then it waits for the next time
+        Updates.check(this) { if (it != null && active && card == null && SystemClock.elapsedRealtime() - since < 5_000) show(UpdateCard(this, null, ::hide)) }
+    }
+    override fun onStart() { super.onStart(); Updates.screens++; active = true }
+    override fun onStop() { Updates.screens--; active = false; super.onStop() }
+    private fun show(c: UpdateCard) { card = c; frame.addView(c, FrameLayout.LayoutParams(MATCH, MATCH)) }
+    private fun hide() { card?.let { frame.removeView(it) }; card = null }
+
     override fun onDestroy() { web?.let { frame.removeView(it); it.destroy() }; web = null; super.onDestroy() }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -118,7 +133,7 @@ class DesignActivity : Activity() {
                 html.replaceFirst("<head>", "<head><script src=\"/shell/shell.js\"></script>").byteInputStream()
             } else assets.open(path)
             return WebResourceResponse(type, if (type.startsWith("text")) "utf-8" else null, 200, "OK",
-                mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store"), data)
+                mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store", "Content-Security-Policy" to WALL), data)
         }
 
         /** Android may stop the page's own process when memory is short. Start it again instead of crashing. */
@@ -129,6 +144,7 @@ class DesignActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        card?.let { return it.close() }
         val w = web ?: return super.onBackPressed()
         // stepping aside, not closing, keeps the boxes you made
         w.evaluateJavascript("window.shellBack ? shellBack() : false") { if (it != "true") moveTaskToBack(true) }
@@ -142,6 +158,8 @@ class DesignActivity : Activity() {
     }
 
     private companion object {
+        /** The updater needs the internet, this page doesn't. Together with the answers above, nothing on the page can reach it */
+        const val WALL = "default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com; connect-src 'self'; form-action 'none'; base-uri 'none'; webrtc 'block'"
         const val HOME = "https://struct.test"
         const val OLDEST_WEBVIEW = 123 // the first with light-dark() colors
     }

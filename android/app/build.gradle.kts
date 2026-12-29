@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// The one place that says where updates come from. Only the emulator check sets another address
+val updates = providers.environmentVariable("UPDATE_ADDRESS").orNull ?: "https://github.com/sotbom/struct/releases/download/updates/latest.json"
 val build = providers.environmentVariable("BUILD_NUMBER").orNull?.toInt() ?: 1
 
 android {
@@ -14,7 +16,10 @@ android {
         targetSdk = 35
         versionCode = build
         versionName = "0.1.$build"
+        buildConfigField("String", "UPDATE_ADDRESS", "\"$updates\"")
+        manifestPlaceholders["cleartext"] = updates.startsWith("http://")
     }
+    buildFeatures { buildConfig = true }
     // Test builds only. The key is made during the build and is never in this public repo. See ../key.py
     signingConfigs {
         create("test") {
