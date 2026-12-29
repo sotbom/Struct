@@ -18,11 +18,11 @@
 .rl{margin-top:16px}.rcard .rl{margin-top:14px}
 .rr{display:grid;grid-template-columns:40px 1fr;gap:12px;margin-bottom:4px}.rr time{font-size:13px;line-height:20px;text-align:right;color:var(--mute);align-self:center}
 .rr>div{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-radius:10px;transform-origin:0 0;line-height:1.2}.rr>div>i{display:none}
-.rr>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rr small{flex:none;font-size:13px;color:inherit;font-weight:500}
+.rr>div>span{padding:6px 0}.rr small{flex:none;font-size:13px;color:inherit;font-weight:500}
 .rq{color:var(--mute);font-size:15px}.rr .rq>i{display:block;position:absolute;inset:0;border-radius:inherit;background:light-dark(#c9d3d5,#39494c);opacity:0}
 .rr.pr .rq{color:var(--ink)}.rr.pr .rq::after{content:"";order:1;flex:1;height:1px;background:var(--line)}.rr.pr small{order:2;color:var(--mute)}
 .rr.gp .rq{font-size:14px}.rv{margin-top:16px}.rn{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px}
-.rd .chg{margin:16px 0 0}
+.rd .chg{margin:16px 0 0}.rd .chg .btn{background:var(--bg)}
 /* the question after a change */
 .rask{position:absolute;left:12px;right:12px;bottom:68px;z-index:79;overflow:hidden;border-radius:20px;background:var(--ink);color:var(--bg)}.rask>div{padding:10px 14px 14px 18px}
 .rask p{font-weight:600;line-height:1.3;padding:6px 0}.rask .link{color:inherit;text-decoration:underline;text-underline-offset:3px;flex:none}.rask .btn{min-height:46px;padding:0 8px;font-size:15px;background:color-mix(in srgb,var(--bg) 16%,transparent)}.rask .btn.go{background:var(--bg);color:var(--ink)}.rask .row+.row{margin-top:4px}

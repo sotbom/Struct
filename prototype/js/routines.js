@@ -13,7 +13,7 @@ function rDays(who) {
   const next = f => { for (let n = Math.max(1, TODAY); n < 366; n++) if (Routine.wday(n) < 5 && f(n)) return n; return 4; }, fri = n => Routine.wday(n) === 4, plain = n => !who.salah || !fri(n), l = who.p === 'both' ? [['On site', next(n => plain(n) && Routine.siteOn(who, n))], ['At home', next(n => plain(n) && !Routine.siteOn(who, n))]] : [['Most days', next(plain)]];
   if (who.salah && who.jum !== false) l.push(['Friday', next(fri)]); return l;
 }
-const rFacts = (q, who) => { const d = q.o.find(x => x.k === 'deep'), z = q.r === 5 && who.p === 'home' ? q.o.filter(isWork).at(-1) : q.o.find(x => x.role === 'close') || q.o.filter(isWork).at(-1), s = q.sleep; return [['First deep', d ? Rm(d.a) : 'None'], ['Work ends', z ? Rm(z.b) : 'None'], ['Sleep', s ? `${Rm(s[0])} to ${Rm(s[1])}` : '']]; };
+const rFacts = (q, who) => { const d = q.o.find(x => x.k === 'deep'), z = q.r === 5 && who.p === 'home' ? q.o.filter(isWork).at(-1) : q.o.find(x => x.role === 'close') || q.o.filter(isWork).at(-1), s = q.sleep; return [['First deep work', d ? Rm(d.a) : 'None'], ['Work ends', z ? Rm(z.b) : 'None'], ['Sleep', s ? `${Rm(s[0])} to ${Rm(s[1])}` : '']]; };
 const factsHtml = (q, who) => rFacts(q, who).map(([l, v]) => `<span><small>${l}</small><b>${v}</b></span>`).join('');
 /* why this day, in plain words */
 function routineWhy(who, n = rDays(who)[0][1]) {
@@ -37,7 +37,7 @@ function rRows(q) {
   const l = q.o.map(x => ({ ...x })); q.parts.forEach(([a, b], i) => l.push({ a, b, n: i ? 'Sleep again' : 'Sleep', k: 'zz', role: 'zz' + i })); l.sort((x, y) => x.a - y.a);
   return l.flatMap((x, i) => { const y = l[i + 1], g = y ? y.a - x.b : 0; return g >= 30 && x.k !== 'zz' ? [x, { a: x.b, b: y.a, n: `${Rl(g)} free`, k: 'gap', role: 'gap' + i }] : [x]; });
 }
-const rowHtml = x => { const w = isWork(x), k = x.k === 'deep' ? 'deep' : x.k === 'work' ? 'shallow' : x.k === 'pray' ? 'pr' : x.k === 'gap' ? 'gp' : 'qt'; return `<li class="rr ${k}" data-r="${x.role}" style="height:${Math.round(rTall(x))}px${w ? `;--c:${HUES[colorOf(x)]}` : ''}"><time>${x.k === 'gap' ? '' : Rm(x.a)}</time><div class="${w ? 'bx ' + k : 'rq'}"><i></i><span>${esc(x.n)}</span><small>${x.k === 'gap' ? '' : x.k === 'zz' ? 'until ' + Rm(x.b) : Rl(x.b - x.a)}</small></div></li>`; };
+const rowHtml = x => { const w = isWork(x), k = w ? 'wk' : x.k === 'pray' ? 'pr' : x.k === 'gap' ? 'gp' : 'qt'; return `<li class="rr ${k}" data-r="${x.role}" style="min-height:${Math.round(rTall(x))}px${w ? `;--c:${HUES[colorOf(x)]}` : ''}"><time>${x.k === 'gap' ? '' : Rm(x.a)}</time><div class="${w ? 'bx ' + (x.k === 'deep' ? 'deep' : 'shallow') : 'rq'}"><i></i><span>${esc(x.n)}</span><small>${x.k === 'gap' ? '' : x.k === 'zz' ? 'until ' + Rm(x.b) : Rl(x.b - x.a)}</small></div></li>`; };
 const rList = q => `<ul class="rl num">${rRows(q).map(rowHtml).join('')}</ul>`;
 const dayCard = (n, who) => { const q = Routine.build(n, who); return `<div class="rcard"><div class="rf num">${factsHtml(q, who)}</div>${rList(q)}</div>`; };
 /* a day as a strip of 24 hours, from midnight to midnight. What crosses midnight shows at both ends */
@@ -51,11 +51,11 @@ const rout = el('<section class="full" id="rout" aria-label="Your routine"><i id
 const RT = { y: new Spring(1, SP.move, .002), p: new Spring(0, SP.move, .002), run: false, who: null, base: null, r: 0, day: 0, all: false, map: null };
 const rPick = $('.rp', rout), rDay = $('.rd', rout), rFoot = $('#rfoot');
 function rFlow() { if (RT.run) return; RT.run = true; flow(dt => { const a = RT.y.step(dt), b = RT.p.step(dt); rDraw(); if (a || b) return true; RT.run = false; rRest(); return false; }); }
-function rRest() { if (rout.inert) { rout.classList.remove('on'); return; } const day = RT.p.to === 1; rPick.style.visibility = day ? 'hidden' : ''; rDay.style.visibility = day ? '' : 'hidden'; RT.map?.forEach(m => { m.n.style.transform = m.n.style.opacity = ''; m.src && (m.src.style.visibility = ''); }); $$('time,.rr span,.rr small,.fade', rDay).forEach(n => { n.style.opacity = ''; }); $('#rcover').style.visibility = 'hidden'; rFoot.style.opacity = rFoot.style.transform = ''; RT.map = null; }
+function rRest() { if (rout.inert) { rout.classList.remove('on'); return; } const day = RT.p.to === 1; rPick.style.visibility = day ? 'hidden' : ''; rDay.style.visibility = day ? '' : 'hidden'; RT.map?.forEach(m => { m.n.style.transform = m.n.style.opacity = ''; m.src && (m.src.style.visibility = ''); }); $$('time,.rr span,.rr small,.fade', rDay).forEach(n => { n.style.opacity = ''; }); $('#rcover').style.visibility = 'hidden'; rFoot.style.transform = day ? '' : 'translateY(110px)'; rFoot.inert = !day; RT.map = null; }
 function rDraw() {
   rout.style.transform = RT.y.x ? `translateY(${(RT.y.x * 100).toFixed(2)}%)` : ''; const M_ = RT.map; if (!M_) return; const p = RT.p.x, q = 1 - p, late = Math.max(0, Math.min(1, (p - .55) / .4)).toFixed(2);
   for (const m of M_) { m.n.style.transform = `translate(${(m.x * q).toFixed(1)}px,${(m.y * q).toFixed(1)}px) scale(${(1 + (m.sx - 1) * q).toFixed(4)},${(1 + (m.sy - 1) * q).toFixed(4)})`; if (m.lone) m.n.style.opacity = late; if (m.fill) m.fill.style.opacity = Math.max(0, Math.min(1, q * 1.4)).toFixed(2); }
-  for (const n of RT.soft) n.style.opacity = late; const c = $('#rcover').style, A = RT.A, B = RT.B, z = k => (A[k] + (B[k] - A[k]) * p).toFixed(1); c.transform = `translate(${z('x')}px,${z('y')}px)`; c.width = z('w') + 'px'; c.height = z('h') + 'px'; c.opacity = Math.max(0, Math.min(1, p * 5)).toFixed(2); c.borderRadius = (18 * Math.max(0, q)).toFixed(1) + 'px'; rFoot.style.transform = `translateY(${((1 - Math.min(1, p)) * 90).toFixed(1)}px)`;
+  for (const n of RT.soft) n.style.opacity = late; const c = $('#rcover').style, A = RT.A, B = RT.B, z = k => (A[k] + (B[k] - A[k]) * p).toFixed(1); c.transform = `translate(${z('x')}px,${z('y')}px)`; c.width = z('w') + 'px'; c.height = z('h') + 'px'; c.opacity = Math.max(0, Math.min(1, p * 5)).toFixed(2); c.borderRadius = (18 * Math.max(0, q)).toFixed(1) + 'px'; rFoot.style.transform = `translateY(${((1 - Math.min(1, p)) * 110).toFixed(1)}px)`;
 }
 /* the places are read once, before anything moves */
 function rMorph(to) {
@@ -68,8 +68,8 @@ function rMorph(to) {
   map.forEach(m => { if (m.src) m.src.style.visibility = 'hidden'; }); RT.soft = $$('time,.rr span,.rr small,.fade', rDay); RT.A = at(card); RT.B = { x: 0, y: 0, w: o.width, h: o.height }; RT.map = map; $('#rcover').style.visibility = 'visible'; RT.p.set(to ? 0 : 1); RT.p.go(to); rDraw(); rFlow();
 }
 function rDrawPick() {
-  const base = RT.base, sug = S.who || RT.asked ? rAsked(base) : 0, mine = S.who ? Routine.kindOf(S.who) : 0, fit = [...new Set([sug, mine, ...rGroup({ ...base, ...base.ask })])].filter(Boolean), l = RT.all || !sug ? [1, 2, 3, 4, 5, 6].sort((a, b) => (b === sug) - (a === sug)) : fit;
-  rPick.innerHTML = `<div class="rtop"><h2>${sug ? 'Pick a day to live by' : 'Which day is closest to yours?'}</h2><button class="link" data-a="x">Close</button></div><p class="s">Each strip is a whole day, midnight to midnight. Solid is deep work, an outline is shallow.</p><div class="rax num" aria-hidden="true"><span>6:00</span><span>12:00</span><span>18:00</span></div>`
+  const base = RT.base, sug = S.who || RT.asked ? rAsked(base) : 0, mine = S.who ? Routine.kindOf(S.who) : 0, fit = [...new Set([sug, mine, ...rGroup({ ...base, ...base.ask })])].filter(Boolean), l = RT.all || !sug ? [...new Set([...(sug ? fit : []), 1, 2, 3, 4, 5, 6])] : fit;
+  rPick.innerHTML = `<div class="rtop"><h2>${sug ? 'Pick a day to live by' : 'Which day is closest to yours?'}</h2><button class="link" data-a="x">Close</button></div><p class="s">Each strip runs from midnight to midnight. Gray is sleep, solid is deep work, an outline is shallow.</p><div class="rax num" aria-hidden="true"><span>6:00</span><span>12:00</span><span>18:00</span></div>`
     + l.map(r => { const w = whoFor(r, base), n = rDays(w)[0][1], q = Routine.build(n, w); return `<button class="rc" data-a="r" data-r="${r}"><span class="row sp"><b class="rt">${Routine.TITLE[r]}</b>${r === mine ? '<em>In use</em>' : r === sug ? '<em>Suggested</em>' : ''}</span>${rStrip(q)}<span class="rf num">${factsHtml(q, w)}</span></button>`; }).join('') + (l.length < 6 ? '<button class="btn wide" data-a="all">Show all six</button>' : '');
 }
 /* the finished day: why, the day itself, and what was changed in it */
@@ -87,7 +87,7 @@ function rDaySwap(i) { // another day of the same routine: each row glides to wh
 /* opens on the day in use, or on the list when there's none yet */
 function routineSheet(who = S.who) {
   RT.asked = !!who; RT.base = who || { ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: false }; RT.who = RT.base; RT.r = Routine.kindOf(RT.base); RT.day = 0; RT.all = false; RT.from = false; RT.map = null; rDrawPick(); if (who) rDrawDay(); else rDay.innerHTML = rFoot.innerHTML = '';
-  RT.p.set(who ? 1 : 0); rPick.scrollTop = rDay.scrollTop = 0; const on = rout.classList.contains('on'); rout.classList.add('on'); rout.inert = false; rRest(); rFoot.style.transform = who ? '' : 'translateY(90px)'; if (!on) RT.y.set(1); if (calm()) mv(rout, [{ opacity: 0 }, { opacity: 1 }], 160, null); RT.y.go(0); rFlow();
+  RT.p.set(who ? 1 : 0); rPick.scrollTop = rDay.scrollTop = 0; const on = rout.classList.contains('on'); rout.classList.add('on'); rout.inert = false; rRest(); if (!on) RT.y.set(1); if (calm()) mv(rout, [{ opacity: 0 }, { opacity: 1 }], 160, null); RT.y.go(0); rFlow();
 }
 const closeRoutine = () => { rout.inert = true; RT.y.go(1); rFlow(); };
 rout.onclick = e => {
