@@ -45,6 +45,7 @@ class DesignActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); DotService.wake(this) }
+    override fun onDestroy() { web?.let { frame.removeView(it); it.destroy() }; web = null; super.onDestroy() }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun open() {
