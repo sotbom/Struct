@@ -10,7 +10,7 @@ const offer = (where, mins, not) => where === 'deep' ? [] : byQ(openT().filter(t
 const whereTxt = q => S.show[q] ? 'Shows in breaks and shallow work' : 'Shows in breaks and free time';
 const hum = ms => { try { navigator.vibrate?.(ms); } catch {} };
 /* a row: the circle has the color of the task it belongs to, and the words may take three lines */
-const trow = (t, sub) => { const k = task(t.t), on = t.done != null, s = sub ?? (k ? esc(k.n) : ''); return `<div class="td${on ? ' did' : ''}${k ? ' has' : ''}" data-e="${t.id}" data-td="${t.id}"${k ? ` style="--c:${hue(k)}"` : ''}><button class="tk" data-k="${t.id}" aria-pressed="${on}" aria-label="Done: ${esc(t.n)}"><span class="tick">${TICK}</span></button><button class="tn${s ? ' two' : ''}" data-ed="${t.id}"><span><b class="tx" data-mo="${t.id}">${esc(t.n)}</b></span>${s ? `<small>${s}</small>` : ''}<small class="num">${on ? clock(t.done) : t.m + ' min'}</small></button></div>`; };
+const trow = (t, sub) => { const k = task(t.t), on = t.done != null, s = sub ?? (k ? esc(k.n) : ''); return `<div class="td${on ? ' did' : ''}${k ? ' has' : ''}" data-e="${t.id}" data-td="${t.id}"${k ? ` style="--c:${hue(k)}"` : ''}><button class="tk" data-k="${t.id}" aria-pressed="${on}" aria-label="Done: ${esc(t.n)}"><span class="tick">${TICK}</span></button><button class="tn${s ? ' two' : ''}" data-ed="${t.id}"><span data-mo="${t.id}"><b class="tx">${esc(t.n)}</b></span>${s ? `<small>${s}</small>` : ''}<small class="num">${on ? clock(t.done) : t.m + ' min'}</small></button></div>`; };
 let lift = null, tickT = 0; const ticked = new Set(); // ticked just now, and still in its old place
 function tick(id) { // the circle fills and a line runs through the words. The rows stay where they are until you pause, so nothing slides under your finger
   const t = todo(id); if (!t) return; const on = t.done == null; t.done = on ? S.now : null; hum(on ? 14 : 6); on ? ticked.add(id) : ticked.delete(id);
@@ -25,14 +25,14 @@ const rowClick = e => { const k = e.target.closest('[data-k]'), o = e.target.clo
 const pillOn = (a, v, l, on) => `<button class="pill" type="button" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
 function editTodo(t, fresh) {
   const d = { ...t }, say = () => { const q = qOf(d), n = $('#tq'); if (n.firstChild.textContent !== QD[q][0]) { n.innerHTML = `<b>${QD[q][0]}</b><br>${whereTxt(q)}`; roll(n); } };
-  openSheet(top_(fresh ? 'New to-do' : 'To-do', '', 'Cancel') + `<input class="in" id="tn" value="${esc(d.n)}" placeholder="What needs doing?" aria-label="To-do" autocomplete="off"><div class="row" style="margin-top:12px">${['urg', 'imp'].map(k => `<button class="pill f" style="text-align:center" data-a="flag" data-v="${k}" aria-pressed="${!!d[k]}">${k === 'urg' ? 'Urgent' : 'Important'}</button>`).join('')}</div><p class="s" id="tq" style="margin:10px 2px 0"><b>${QD[qOf(d)][0]}</b><br>${whereTxt(qOf(d))}</p>
+  openSheet(top_(fresh ? 'New to-do' : 'To-do', '', 'Cancel') + `<input class="in" id="tn" value="${esc(d.n)}" placeholder="What needs doing?" aria-label="To-do" autocomplete="off" enterkeyhint="done"><div class="row" style="margin-top:12px">${['urg', 'imp'].map(k => `<button class="pill f" style="text-align:center" data-a="flag" data-v="${k}" aria-pressed="${!!d[k]}">${k === 'urg' ? 'Urgent' : 'Important'}</button>`).join('')}</div><p class="s" id="tq" style="margin:10px 2px 0"><b>${QD[qOf(d)][0]}</b><br>${whereTxt(qOf(d))}</p>
     <p class="s" style="margin:14px 2px 8px">About how long?</p><div class="row">${[5, 10, 15, 30].map(m => `<button class="pill f" style="text-align:center;padding:0" data-a="m" data-v="${m}" aria-pressed="${m === d.m}">${m} min</button>`).join('')}</div>
     <p class="s" style="margin:14px 2px 8px">Part of a task?</p><div class="row rowx">${pillOn('t', '', 'No, general', !d.t)}${TASKS.filter(k => !k.rest).map(k => pillOn('t', k.id, `<i class="sw3" style="--c:${hue(k)}"></i>${esc(k.n)}`, d.t === k.id)).join('')}</div>
-    <div class="row" style="margin-top:18px">${fresh ? '' : '<button class="btn f" data-a="rm">Remove</button>'}<button class="btn go f" data-a="ok">${fresh ? 'Add' : 'Save'}</button></div>`, {
+    <div class="row foot">${fresh ? '' : '<button class="btn f" data-a="rm">Remove</button>'}<button class="btn go f" data-a="ok">${fresh ? 'Add' : 'Save'}</button></div>`, {
     flag: x => { d[x.dataset.v] = d[x.dataset.v] ? 0 : 1; x.setAttribute('aria-pressed', !!d[x.dataset.v]); say(); },
     m: x => { d.m = +x.dataset.v; $$('[data-a=m]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); }, t: x => { d.t = x.dataset.v || null; $$('[data-a=t]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); },
     rm: () => { closeSheet(); dropTodo(t); }, ok: () => { d.n = $('#tn').value.trim(); if (!d.n) return $('#tn').focus(); fresh ? S.todos.push(d) : Object.assign(t, d); closeSheet(); again(); }
-  }); if (fresh) $('#tn').focus(); { const r = $('.rowx', sheet), o = $('[aria-pressed=true]', r); if (r && o) r.scrollLeft = o.offsetLeft - r.offsetLeft - 60; }
+  }); $('#tn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); onSheet.ok(); } }; if (fresh) $('#tn').focus(); { const r = $('.rowx', sheet), o = $('[aria-pressed=true]', r); if (r && o) r.scrollLeft = o.offsetLeft - r.offsetLeft - 60; }
 }
 function dropTodo(t) { const i = S.todos.indexOf(t); S.todos.splice(i, 1); again(); toast('To-do removed.', () => { S.todos.splice(i, 0, t); again(); }); }
 function whenSheet() {
@@ -111,7 +111,7 @@ function liftUp(t, n, X, Y) {
   const end = () => { over_ = true; Z.remove(); fly.remove(); if (home) home.style.visibility = ''; };
   const paint = dt => {
     if (over_) return false; let m = open.step(dt); const p = open.x, w = (P.w - 24) / 2, h = (P.h - 24) / 2; for (const k in f) m = f[k].step(dt) || m;
-    back.style.opacity = Math.max(0, Math.min(1, p * 4)).toFixed(3); zs.forEach((z, i) => { z.style.opacity = Math.max(0, Math.min(1, p * 1.7 - .5)).toFixed(3); const dx = fx - (8 + w / 2 + (i % 2) * (w + 8)), dy = fy - (8 + h / 2 + (i > 1 ? h + 8 : 0)); z.style.transform = `translate(${(dx * .14 * (1 - p)).toFixed(1)}px,${(dy * .14 * (1 - p)).toFixed(1)}px) scale(${(.88 + .12 * p).toFixed(3)})`; });
+    back.style.opacity = Math.max(0, Math.min(1, p * 3)).toFixed(3); zs.forEach((z, i) => { z.style.opacity = Math.max(0, Math.min(1, p * 1.5 - .4)).toFixed(3); const dx = fx - (8 + w / 2 + (i % 2) * (w + 8)), dy = fy - (8 + h / 2 + (i > 1 ? h + 8 : 0)); z.style.transform = `translate(${(dx * .14 * (1 - p)).toFixed(1)}px,${(dy * .14 * (1 - p)).toFixed(1)}px) scale(${(.88 + .12 * p).toFixed(3)})`; });
     fly.style.transform = `translate(${f.x.x.toFixed(1)}px,${f.y.x.toFixed(1)}px) scale(${f.k.x.toFixed(3)})`; fly.style.width = f.w.x.toFixed(1) + 'px'; fly.style.opacity = f.o.x.toFixed(2);
     if (gone && open.x < .02 && (f.o.x < .03 || Math.abs(f.x.x - f.x.to) + Math.abs(f.y.x - f.y.to) + Math.abs(f.w.x - f.w.to) < .8)) { end(); return false; } return true;
   };
