@@ -4,7 +4,8 @@
    The page only listens after a double tap. Then the first moment of the touch decides:
    - GLIDE. Move within HOLD ms: whole hours, always. Slowing down or stopping later changes nothing.
    - HOLD. Keep still for HOLD ms: the hour opens into four quarters. Keep still on one for DEEPER ms: it grows, and three
-     5-minute blocks open to its right. Glide right into one, or left again for another quarter. Letting go sets the start.
+     5-minute blocks open beside it. Glide right to use them, or left again for another quarter. Letting go sets the start.
+     The blocks stay next to the curve and the finger goes past them, so a thumb never covers the one it picks.
      Then Stretch, a second glide, sets the length.
 
    A start can be on any 5 minutes. A length is always a multiple of 30 minutes. Boxes never overlap or pass midnight.
@@ -32,8 +33,8 @@ class Lines { // 25 lines on a page of height P. Hours in [from, to) can be tall
 }
 
 class Glide extends Lines {
-  constructor(o) { // view is the part of the page on screen, W its width, left where boxes begin
-    super(o); Object.assign(this, { view: o.view || [0, this.P], W: o.W || 340, left: o.left ?? 56, HOLD: 450, DEEPER: 600, SLOP: 8, Q: 48, F: 44, IN: 18, stage: null, on: false });
+  constructor(o) { // view is the part of the page on screen, W its width, left where boxes begin, reach how far the curve pushes them, head the room kept for the label
+    super(o); Object.assign(this, { view: o.view || [0, this.P], W: o.W || 340, left: o.left ?? 56, reach: o.reach ?? 52, head: o.head ?? 74, BW: 64, GAP: 6, HOLD: 450, DEEPER: 600, SLOP: 8, Q: 48, F: 44, IN: 18, stage: null, on: false });
   }
   down(x, y, t) {
     y = clamp(y, 0, this.P); const v = Math.min(23.999, this.inv(y)), g = this.gap(v); if (!g) return false;
@@ -56,11 +57,13 @@ class Glide extends Lines {
   /* the open hour: four quarters under each other, always 4Q tall */
   quarters(t) {
     const f = this.v - this.row, h = this.Q * 4; this.R = this.row; this.stage = 'quarters'; this.side = 0; this.k = 0; this.still0 = t; this.xs = this.x; this.ys = this.y;
-    this.top = Math.max(this.view[0], Math.min(this.view[1] - h, this.y - f * h)); this.pick(t);
+    this.top = Math.max(this.view[0] + this.head, Math.min(this.view[1] - h, this.y - f * h)); this.pick(t);
   }
-  fives(t) { // the quarter grows, its neighbours give way, and three blocks open to the right of the finger
-    this.stage = 'fives'; this.five = this.q; this.side = 0; this.k = 0; this.still0 = t; this.bx = Math.max(this.x + this.IN, this.left + 136);
-    const r = this.rows()[this.q], h = this.F * 3; this.ftop = Math.max(this.view[0], Math.min(this.view[1] - h, this.top + r.y + r.h / 2 - h / 2));
+  fives(t) { // the quarter grows, its neighbours give way, and three blocks open beside it
+    this.stage = 'fives'; this.five = this.q; this.side = 0; this.k = 0; this.still0 = t; this.off = 0;
+    const r = this.rows()[this.q], h = this.F * 3, lo = this.view[0] + this.head, step = clamp(this.W + 10 - this.x, 4, this.IN), past = this.left + this.reach + this.BW * 2 + this.GAP + 22;
+    if (this.x < this.W / 2 && this.y - 30 - h >= lo) { this.ftop = this.y - 30 - h; this.off = this.y - this.ftop - h / 2; this.bx = this.x + 30; } // held on the left half: they open above the thumb
+    else { this.ftop = Math.max(lo, Math.min(this.view[1] - h, this.top + r.y + r.h / 2 - h / 2)); this.bx = Math.max(past, this.x + step); } // otherwise the thumb glides past them, to their right
   }
   rows() { // where the four quarters sit inside the open hour
     const { Q } = this; if (this.stage !== 'fives') return [0, 1, 2, 3].map(i => ({ y: i * Q, h: Q }));
@@ -69,7 +72,7 @@ class Glide extends Lines {
   pick(t) {
     const p = this.y - this.top;
     if (this.stage === 'fives') {
-      if (this.side ? this.x > this.bx - 10 : this.x >= this.bx) { this.side = 1; this.k = clamp(Math.floor((this.y - this.ftop) / this.F), 0, 2); return; }
+      if (this.side ? this.x > this.bx - 10 : this.x >= this.bx) { this.side = 1; this.k = clamp(Math.floor((this.y - this.off - this.ftop) / this.F), 0, 2); return; }
       this.side = 0;
     }
     const r = this.rows(); let q = 0; while (q < 3 && p >= r[q].y + r[q].h) q++; this.q = q;

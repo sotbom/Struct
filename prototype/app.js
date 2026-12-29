@@ -56,7 +56,7 @@ const nameOf = b => task(b.t)?.n || 'No job yet';
 const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', goals: 'Goals', ahead: 'Four weeks' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
 const WHEN = { today: 'Thursday 7 January', week: '4 to 10 January', month: 'January', goals: 'January to March' };
 const HELP = {
-  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, then glide right to a 5-minute block and lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
+  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
   'week.plan': ['Your week on one sheet', ['Glide across the days. The one under your finger opens up and tells you what’s there.', 'Tap a day to open it at that hour, and plan it there.', 'The arrows at the top go to other weeks.']],
   'month.plan': ['Your month on one sheet', ['Each square is a day, with its boxes from morning to evening.', 'Glide over the days to look. Tap one to open it.']],
   'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
@@ -107,7 +107,7 @@ function pageView(wrap) {
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
     armed = false, arming = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0;
   const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
-  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L }; };
+  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
   const settle = () => { idle = new Lines(geo()); };
   const at = v => { const i = Math.min(23, Math.max(0, Math.floor(v + 1e-6))); return lines[i] + (lines[i + 1] - lines[i]) * Math.max(0, v - i); };
   const bell = y => amp < .004 ? 0 : amp * reach * Math.exp(-(((y - fy) / 52) ** 2));
@@ -158,16 +158,16 @@ function pageView(wrap) {
     nowl.style.transform = `translateY(${at(S.now).toFixed(1)}px)`; empty.style.transform = `translateY(${at(9.5).toFixed(1)}px)`;
     if (g || st || pend) { sel.style.transform = `translate(${bell(Math.max(se[0], Math.min(se[1], fy))).toFixed(1)}px,${se[0].toFixed(1)}px)`; sel.style.height = Math.max(4, se[1] - se[0]).toFixed(1) + 'px'; }
     if (open) { // the colored quarters, and the 5-minute blocks to their right
-      const x0 = L + bell(fy), five = g?.stage === 'fives', bx = Math.min(g?.bx ?? W, W - 74); open.w += ((five ? bx - 6 - x0 : W - x0) - open.w) * (calm() ? 1 : .3); if (Math.abs((five ? bx - 6 - x0 : W - x0) - open.w) > .3) slack = true;
-      open.r.forEach((r, i) => { const n = qb[i]; n.style.transform = `translate(${x0.toFixed(1)}px,${(lines[open.R] + r.y).toFixed(1)}px)`; n.style.width = Math.max(40, open.w).toFixed(1) + 'px'; n.style.height = (r.h - 4).toFixed(1) + 'px'; });
-      if (five) fb.forEach((n, k) => { n.style.transform = `translate(${bx}px,${(g.ftop + k * g.F).toFixed(1)}px)`; n.style.width = W - bx + 'px'; n.style.height = g.F - 4 + 'px'; });
+      const five = g?.stage === 'fives', near = (y, h) => L + bell(Math.max(y, Math.min(y + h, fy))), B = 64, ends = []; open.f += ((five ? 1 : 0) - open.f) * (calm() ? 1 : .28); if (Math.abs((five ? 1 : 0) - open.f) > .01) slack = true;
+      open.r.forEach((r, i) => { const n = qb[i], y = lines[open.R] + r.y, x = near(y, r.h - 4); ends.push([y, y + r.h, x + B]); n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; n.style.height = (r.h - 4).toFixed(1) + 'px'; });
+      if (five) fb.forEach((n, k) => { const y = g.ftop + k * g.F, h = g.F - 4, x = Math.max(near(y, h) + B, ...ends.filter(q => q[0] < y + h && q[1] > y).map(q => q[2])) + 6 - (1 - open.f) * 30; n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; n.style.height = h + 'px'; });
     }
-    if (say.style.visibility === 'visible') { // above the finger, or clear of the open hour, and always on screen
-      const o = open && picking(), hi = o ? Math.min(g.top, g.stage === 'fives' ? g.ftop : 1e9) - 74 : fy - 96, lo = o ? Math.max(g.top + g.Q * 4, g.stage === 'fives' ? g.ftop + g.F * 3 : 0) + 10 : fy + 60; say.style.transform = `translate(-50%,${Math.max(top + 4, Math.min(end - 64, hi < top + 2 ? lo : hi)).toFixed(1)}px)`;
+    if (say.style.visibility === 'visible') { // always above the thumb. With no room above it, it moves to the other side
+      const o = open && picking(), hi = o ? Math.min(g.top, g.stage === 'fives' ? g.ftop : 1e9) - 74 : fy - 96, w = say.offsetWidth || 200, tight = hi < top + 4, x = tight && !o ? (fin.x > W / 2 ? 4 + w / 2 : W - w / 2) : W / 2; say.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${Math.max(top + 4, Math.min(end - 64, hi)).toFixed(1)}px)`;
     }
   }
   function blocks() { // colors, names and which one is picked
-    const on = picking(), five = on && g.stage === 'fives'; if (on && !open) open = { R: g.R, r: g.rows(), w: W - L - bell(fy) }; if (on) open.R = g.R;
+    const on = picking(), five = on && g.stage === 'fives'; if (on && !open) open = { R: g.R, r: g.rows(), f: 0 }; if (on) open.R = g.R;
     qb.forEach((n, i) => { const c = 'qb num' + (on ? ' on' : '') + (on && i === (five ? g.five : g.q) ? five && g.side ? ' from' : ' me' : '') + (on && !g.startAt(r5(g.R + i / 4)).ok ? ' no' : ''); if (n._c !== c) n.className = n._c = c; if (on) { const t = clock(g.R + i / 4); if (n.textContent !== t) n.textContent = t; } });
     fb.forEach((n, k) => { const c = 'qb fb num' + (five ? ' on' : '') + (five && g.side && k === g.k ? ' me' : '') + (five && !g.startAt(r5(g.R + g.five / 4 + k / 12)).ok ? ' no' : ''); if (n._c !== c) n.className = n._c = c; if (five) { n.style.setProperty('--h', 35 + g.five * 25); const t = clock(g.R + g.five / 4 + k / 12); if (n.textContent !== t) n.textContent = t; } });
   }
@@ -198,7 +198,7 @@ function pageView(wrap) {
   const reason = q => q.why === 'taken' ? ['A box is already there', ''] : q.why === 'midnight' ? ['Too close to midnight', 'A box needs 30 minutes'] : [`Only ${q.left} min free here`, 'A box needs 30 minutes'];
   function read() {
     let t, n = '', no = false; const d = (g || st).stop, e = d && (g ? g.sel() : { s: st.s, e: st.end() }), w = d && inWay(d > 0 ? e.e : e.s, d < 0);
-    if (g) { const q = g.sel(); if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) { t = 'Starts at ' + clock(q.s); n = q.pick === 5 ? 'Lift to set it' : g.stage === 'fives' ? 'Glide right for 5-minute steps' : 'Keep still for 5-minute steps'; } else t = `${clock(q.s)} to ${clock(q.e)}, ${dur(q.e - q.s)}`; }
+    if (g) { const q = g.sel(); if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) { t = 'Starts at ' + clock(q.s); n = q.pick === 5 ? 'Lift to set it' : g.stage === 'fives' ? 'Glide right for 5-minute blocks' : 'Keep still for 5-minute blocks'; } else t = `${clock(q.s)} to ${clock(q.e)}, ${dur(q.e - q.s)}`; }
     else t = `${clock(st.s)} to ${clock(st.end())}, ${dur(st.n / 2)}`;
     if (d) n = !w ? 'The day ends here' : d > 0 ? `${nameOf(w)} starts at ${clock(w.s)}` : `${nameOf(w)} ends at ${clock(w.e)}`; bump(d, w);
     sel.classList.toggle('no', no); sel.style.visibility = picking() ? 'hidden' : 'visible'; if (t + n !== said) { said = t + n; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); buzz(4); }
@@ -207,8 +207,8 @@ function pageView(wrap) {
 
   /* drawing, once the page is armed */
   const press = (x, cy) => {
-    const t = now(), y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); if (pend) { st = new Stretch({ ...geo(), s: pend.s }); st.down(x, y, t); } else { const n = new Glide(geo()); if (!n.down(x, y, t)) return false; g = n; }
-    fy = y; reach = Math.max(18, Math.min(52, x - M - 30)); if (g) { const q = range(g.sel()); se = [at(q[0]) + 1, at(q[1]) - 1]; } sel.innerHTML = ''; said = ''; stage = null; bump(0); say.style.visibility = 'visible'; wrap.classList.add('touch'); read(); run_(); return true;
+    const t = now(), y = cy + sc(); fin = { x, cy, cy0: cy }; reach = Math.max(18, Math.min(52, x - M - 30)); settle(); if (pend) { st = new Stretch({ ...geo(), s: pend.s }); st.down(x, y, t); } else { const n = new Glide(geo()); if (!n.down(x, y, t)) return false; g = n; }
+    fy = y; if (g) { const q = range(g.sel()); se = [at(q[0]) + 1, at(q[1]) - 1]; } sel.innerHTML = ''; said = ''; stage = null; bump(0); say.style.visibility = 'visible'; wrap.classList.add('touch'); read(); run_(); return true;
   };
   function again_() { // held still while a start waits: pick another one
     const n = new Glide(geo()), t = now(); if (!n.down(st.x, st.y, t - n.HOLD)) { st.t0 = Infinity; return; } g = n; g.tick(t); was = pend; pend = null; st = null;
@@ -285,7 +285,7 @@ function pageView(wrap) {
   page = {
     sync, look, drop: () => arm(false), pending: () => !!pend, armed: () => armed, busy: () => !!(g || st), geometry: () => ({ H, T, W, lines, amp, fy, pend, se, g, sc: sc(), whole: whole(), shifts: [...nodes].map(([id, n]) => [id, n._x]) }),
     show: (a, b) => finger(a, [[null, 80], [(x, cy) => [x, cy + idle.pos(b) - idle.pos(a)], 850], [null, 200]]),
-    showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [() => [g.bx + 34, g.ftop + g.F * 1.5 - sc()], 500], [null, 450]]),
+    showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [() => [g.bx + 12, g.ftop + g.off + g.F * 1.5 - sc()], 500], [null, 450]]),
     showLonger: () => pend && finger(pend.s + .5, [[null, 80], [(x, cy) => [x, cy + idle.pos(pend.s + 1) - idle.pos(pend.s)], 900], [null, 250]])
   };
   offPage = () => { dead = true; S.whole = whole(); clearTimeout(hintT); forget(); ro?.disconnect(); page = null; };
@@ -568,7 +568,7 @@ const STEPS = [
   { on: 'made', t: 'Make a box', p: () => '<b>Double tap</b> the 9:00 line, then glide down over 10:00 and lift. That’s two hours. Until you double tap, the page just scrolls.', show: () => page?.show(9.5, 10.5) },
   { on: 'task', skip: () => !(sheetOpen() && $('#sheet .tasks')), t: 'Give it a job', p: () => 'Pick what this time is for. A task keeps its color everywhere in the app.', show: click('#sheet [data-id=prop]') },
   { on: 'saved', skip: () => !(sheetOpen() && $('#pad')), t: 'Deep or shallow?', p: () => 'Pull the task <b>down for deep</b>: hard work that needs all of you. Leave it <b>up for shallow</b>: work you can pause. Deep is solid, shallow is an outline.', show: () => { $('#pad [data-d="1"]')?.click(); setTimeout(() => $('#sheet [data-a=ok]')?.click(), calm() ? 0 : 900); } },
-  { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `<b>Double tap</b> ${clock(startAt)} and <b>keep still</b>. The hour opens into four quarters. Keep still on one, and 5-minute blocks open to its right. Glide into one, then lift.`, show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showStart(startAt) },
+  { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `<b>Double tap</b> ${clock(startAt)} and <b>keep still</b>. The hour opens into four quarters. Keep still on one, and 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift.`, show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showStart(startAt) },
   { on: 'saved', skip: () => !page?.pending() && !sheetOpen(), t: 'Then set how long', p: () => 'It’s 30 minutes so far. Press on it and <b>glide down</b>. Each step adds 30 minutes. Lift, then give it a job.', show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showLonger() },
   { on: 'changed', t: 'Change your mind', p: () => 'Tap a box to change it. To move it, keep still on it until it lifts, then drag. Plans break, and fixing one is part of the method.', show: () => { const b = S.boxes[0]; if (b) editBox(b); }, next: 1 },
   { on: 'closer', enter: () => { closeSheet(); app.classList.add('tz'); }, t: 'Near and far', p: () => 'Scroll through your hours as usual. Tap <b>Whole day</b>, or pinch, to see them on one sheet.', show: () => page?.look(), next: 1 },
