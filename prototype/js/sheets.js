@@ -15,19 +15,23 @@ function drawSheet(sh) {
   const y = sh._y.x, on = sh === sheet && hero.b && hero.A && hero.B, p = on ? hero.p.x : 1, moving = on && p !== 1;
   if (moving) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p, w = Math.max(4, m('w')), h = Math.max(4, m('h')), r = hero.r + (24 - hero.r) * Math.max(0, p), i = veil.firstChild.style, body = $('.body', sh).style, q = v => v.toFixed(1) + 'px'; sh.style.transform = `translateY(${q(m('y') - B.y + y)})`; sh.style.clipPath = `inset(0 ${q(B.w - m('x') - w)} ${q(B.h - h)} ${q(m('x'))} round ${q(r)} ${q(r)} ${q(hero.r * Math.max(0, 1 - p))} ${q(hero.r * Math.max(0, 1 - p))})`; veil.style.visibility = 'visible'; i.transform = `translateX(${q(m('x'))})`; i.width = q(w); i.height = q(h); i.borderRadius = q(r); i.opacity = unit(1 - (p - .06) / .4).toFixed(3); body.transform = `translateX(${q(Math.max(0, m('x')))})`; body.opacity = unit((p - .14) / .38).toFixed(3); sh.style.opacity = sh.inert && !hero.n ? unit(p * 2).toFixed(3) : ''; } // a removed box has nowhere to go, so it fades
   else { sh.style.transform = y ? `translateY(${y.toFixed(1)}px)` : ''; if (sh === sheet) { const body = $('.body', sh).style; body.transform = body.opacity = sh.style.clipPath = sh.style.opacity = ''; veil.style.visibility = 'hidden'; } }
-  if (sh === sheet) scrim.style.opacity = unit(Math.min(p, 1 - Math.max(0, y) / (sh._h || 500))).toFixed(3);
+  if (sh === sheet) scrim.style.opacity = unit(Math.min(p, 1 - Math.max(0, y - (sh._g || 0)) / (sh._h || 500))).toFixed(3);
 }
 function sheetFlow(sh) {
   if (sh._run) return; sh._run = true; flow(dt => {
     const y = sh._y.step(dt), on = sh === sheet && hero.b, h = on ? hero.p.step(dt) : false; if (on && (h || sh.inert) && nodeOf(hero.b) !== hero.n) hide_(hero.b); drawSheet(sh);
-    if (y || h) return true; sh._run = false; if (sh.inert) { sh.classList.remove('on'); if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } } else if (on && hero.n?.style.opacity === '0') bare_(hero.n, 1); sh._done?.(); return false;
+    if (y || h) return true; sh._run = false; sh._g = 0; if (sh.inert) { sh.classList.remove('on'); if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } } else if (on && hero.n?.style.opacity === '0') bare_(hero.n, 1); sh._done?.(); return false;
   });
 }
 /* a sheet that is up already says something else. What is the same stays where it is or moves there, the rest changes over */
 function change(sh, html) {
-  const body = $('.body', sh), g = el('<div class="body was" aria-hidden="true"></div>'), y = body.scrollTop, y0 = body.offsetTop, was = [...body.children].map(n => ({ n, h: n.outerHTML, y: n.offsetTop - y })); Object.assign(g.style, { position: 'absolute', left: body.offsetLeft + 'px', top: y0 + 'px', width: body.offsetWidth + 'px', maxHeight: body.offsetHeight + 'px', overflow: 'hidden', pointerEvents: 'none' });
+  const body = $('.body', sh), g = el('<div class="body was" aria-hidden="true"></div>'), y = body.scrollTop, y0 = body.offsetTop, was = [...body.children].map(n => ({ n, h: n.outerHTML, y: n.offsetTop - y })); Object.assign(g.style, { position: 'absolute', left: body.offsetLeft + 'px', top: y0 + 'px', width: body.offsetWidth + 'px', maxHeight: body.offsetHeight + 'px', overflow: 'hidden', zIndex: 1, pointerEvents: 'none' });
   g.inert = true; g.append(...body.childNodes); $$('.body.was', sh).forEach(n => n.remove()); body.after(g); g.scrollTop = y; body.innerHTML = html; body.scrollTop = 0;
-  for (const n of body.children) { const i = was.findIndex(q => q.h === n.outerHTML), o = i >= 0 && was.splice(i, 1)[0]; if (o) { o.n.style.visibility = 'hidden'; if (Math.abs(o.y - n.offsetTop) > 1) slide(n, {}, { from: { y: o.y - n.offsetTop } }); } else mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 40); }
+  for (const n of body.children) { const i = was.findIndex(q => q.h === n.outerHTML), o = i >= 0 && was.splice(i, 1)[0]; if (o) { o.n.style.visibility = 'hidden'; if (Math.abs(o.y - n.offsetTop) > 1) slide(n, {}, { from: { y: o.y - n.offsetTop } }); continue; }
+    const j = was.findIndex(q => q.n.tagName === n.tagName && q.n.className === n.className && q.n.textContent === n.textContent && $('[aria-pressed]', q.n)), p = j >= 0 && was.splice(j, 1)[0], a = p && $$('[aria-pressed]', p.n), b = p && $$('[aria-pressed]', n);
+    if (p && a.length === b.length) { // the same choices with another one picked: the color moves over, as if the sheet had stayed
+      p.n.style.visibility = 'hidden'; const to = b.map(q => q.getAttribute('aria-pressed')); b.forEach((q, i) => q.setAttribute('aria-pressed', a[i].getAttribute('aria-pressed'))); n.offsetWidth; b.forEach((q, i) => q.setAttribute('aria-pressed', to[i])); if (Math.abs(p.y - n.offsetTop) > 1) slide(n, {}, { from: { y: p.y - n.offsetTop } });
+    } else mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 40); }
   $$('[id],[data-a]', g).forEach(n => { n.removeAttribute('id'); n.removeAttribute('data-a'); }); mv(g, [{ opacity: 1 }, { opacity: 0 }], 110, null).then(() => g.remove());
 }
 function swap(sh, html, box_) {
@@ -35,11 +39,11 @@ function swap(sh, html, box_) {
   const A = !was && box_ && !calm() && rectOf(box_), back = A && hero.b === box_ && hero.p.x > 0; if (A) { hero.A = A; if (!back) dressAs(box_); }
   const melts = was && !calm() && body.offsetWidth && body.childElementCount && !(sh === sheet && hero.b && hero.p.x < 1); if (melts) change(sh, html); else { $$('.body.was', sh).forEach(n => n.remove()); body.innerHTML = html; body.scrollTop = 0; } sh.classList.add('on'); sh.inert = false; const H = sh._h = sh.offsetHeight || 500;
   if (A) { hero.b = box_; hero.B = sheetRect(sh); if (!back) { hero.p.set(0); sh._y.set(0); } hero.p.go(1); sh._y.go(0); hide_(box_); }
-  else { if (sh === sheet && hero.b) { hero.B = sheetRect(sh); hero.p.go(1); } sh._y.x = was ? H - was : H * 1.05; sh._y.go(0); if (was) { if (!melts) roll(body, .6); if (sh === sheet && hero.b && box_ === undefined) hero.b = hero.p.x < 1 ? hero.b : null; } }
+  else { if (sh === sheet && hero.b) { hero.B = sheetRect(sh); hero.p.go(1); } sh._g = was && Math.abs(sh._y.x) < 1 ? Math.max(0, H - was) : 0; sh._y.x = was ? H - was : H * 1.05; sh._y.go(0); /* _g: a sheet that only grows keeps the page behind it dark */ if (was) { if (!melts) roll(body, .6); if (sh === sheet && hero.b && box_ === undefined) hero.b = hero.p.x < 1 ? hero.b : null; } }
   drawSheet(sh); sheetFlow(sh);
 }
 function hideSheet(sh) {
-  if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; const A = sh === sheet && hero.b && !calm() && rectOf(hero.b); if (A) { const n = A.n; if (hero.p.x === 1) n.style.opacity = ''; hero.A = A; if (hero.p.x === 1) dressAs(hero.b); hero.B = sheetRect(sh); hero.p.go(0); sh._y.go(0); hide_(hero.b); } else { if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } sh._y.go((sh.offsetHeight || 500) * 1.05); }
+  if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; sh._g = 0; const A = sh === sheet && hero.b && !calm() && rectOf(hero.b); if (A) { const n = A.n; if (hero.p.x === 1) n.style.opacity = ''; hero.A = A; if (hero.p.x === 1) dressAs(hero.b); hero.B = sheetRect(sh); hero.p.go(0); sh._y.go(0); hide_(hero.b); } else { if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } sh._y.go((sh.offsetHeight || 500) * 1.05); }
   sheetFlow(sh); return new Promise(res => { sh._done = res; });
 }
 /* pulling the sheet down. It follows the finger, and leaves with the speed of the finger or springs back */
@@ -54,7 +58,8 @@ function hideSheet(sh) {
 let opened = 0;
 addEventListener('resize', () => [sheet, card].forEach(sh => sh.style.setProperty('--vh', app.clientHeight + 'px'))); // the keyboard takes half of the screen, and the sheet stays whole
 const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
-function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
+function openSheet(html, acts, box_) { opened = performance.now(); if (!sheetOpen()) toast.bye?.(); // a note never lies over the answers of a sheet that comes up
+ onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
 function closeSheet() { const bye = onSheet.bye; onSheet.bye = null; bye?.(); scrim.classList.remove('on'); return hideSheet(sheet); }
 scrim.onclick = () => { if (S.tour < 0 && performance.now() - opened > 350) closeSheet(); };
 /* a tap that opens a sheet ends on whatever the sheet has under the finger. Only a press that began in a sheet counts there */

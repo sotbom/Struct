@@ -9,7 +9,7 @@ function log(t, n, hrs, deep) {
   if (from > s + 1e-6 && b) S.acts.push({ s, e: from, t: b.t, n: b.n || null, deep: b.deep }); if (S.now > from + 1e-6) S.acts.push({ s: from, e: S.now, t, n, deep });
 }
 const onIt = () => { const b = cur(); if (b) log(b.t, b.n || null, 9, b.deep); }, onBreak = () => log('break', null, .5, 0);
-async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); fanTo(false); await Promise.all([hideSheet(card), dotOut()]); if (S.tour < 0) go('today', to, true); const ok = await sink(other); fire('answered'); if (ok && S.tour < 0) toast(msg || 'Noted in your journal.'); }
+async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); fanTo(false); await Promise.race([Promise.all([hideSheet(card), dotOut()]), wait(260)]); if (S.tour < 0) go('today', to, true); const ok = await sink(other); fire('answered'); if (ok && S.tour < 0) toast(msg || 'Noted in your journal.'); }
 const hit = (x, then) => { $$('.opt', card).forEach(n => n.classList.toggle('hit', n === x)); hum(12); mv(x, [{ transform: 'scale(.97)' }, { transform: 'none' }], 300, '--pop'); card.inert = true; setTimeout(then, 240); }; // the answer you pressed lights up, then the card goes
 function askCard() {
   const b = cur(), k = b && kind(b), w = S.tour < 0 ? offer(!b || k === 'rest' ? 'rest' : k, 15, b?.t)[0] : null; other.classList.add('ask');
@@ -47,7 +47,7 @@ dot.onpointerdown = e => { dd = { x: e.clientX, y: e.clientY, ox: D.x.x, oy: D.y
 dot.onpointermove = e => { if (!dd) return; const x = e.clientX - dd.x, y = e.clientY - dd.y, t = performance.now(), dt = Math.max(4, t - dd.t) / 1000; if (!dd.go && Math.hypot(x, y) < 8) return; dd.go = true; fanTo(false); dd.vx += ((e.clientX - dd.px) / dt - dd.vx) * .5; dd.vy += ((e.clientY - dd.py) / dt - dd.vy) * .5; Object.assign(dd, { t, px: e.clientX, py: e.clientY }); D.x.set(Math.max(-dotW(), Math.min(0, dd.ox + x))); D.y.set(dotY(dd.oy + y)); dotRun(); };
 dot.onpointerup = dot.onpointercancel = () => { const q = dd; dd = null; if (!q?.go) return; const still = performance.now() - q.t > 90, vx = still ? 0 : q.vx, vy = still ? 0 : q.vy, l = D.x.x + vx * .12 < -dotW() / 2, y = dotY(D.y.x + vy * .12); D.home = { l, y }; D.x.go(l ? -dotW() : 0).v = vx; D.y.go(y).v = vy; dotRun(); dot._d = true; setTimeout(() => dot._d = false, 60); };
 dot.onclick = () => { if (!dot._d) fanTo(!fanOn); };
-fan.onclick = async e => { const f = e.target.closest('[data-f]')?.dataset.f; if (!f) return; hum(12); fanTo(false); if (f === 'else') { await dotOut(); return pick(dotBack); } if (f === 'on') { onIt(); leave(); } else { onBreak(); leave('Break noted.'); } };
+fan.onclick = e => { const f = e.target.closest('[data-f]')?.dataset.f; if (!f) return; hum(12); fanTo(false); if (f === 'else') { dotOut(); return pick(dotBack); } if (f === 'on') { onIt(); leave(); } else { onBreak(); leave('Break noted.'); } };
 other.addEventListener('pointerdown', e => { if (fanOn && !e.target.closest('#dot,#fan')) fanTo(false); });
 function freeCard() { // once, when a break begins
   const b = cur(); if (!b) return leave('Nothing is planned right now.', 'now'); const l = offer('rest', (b.e - S.now) * 60).slice(0, 3); other.classList.add('ask'); onCard = { k: x => { tick(x.dataset.k); const n = $('#fc').firstChild; if (n.textContent !== 'Done') { n.textContent = 'Done'; roll(n); } }, no: () => leave(l.some(t => t.done != null) ? 'Ticked off. Enjoy the rest of your break.' : 'Enjoy your break.', 'now') };

@@ -13,7 +13,7 @@
 #jr .ja{left:calc(46px + (100% - 46px)*.3 + 6px);right:0;display:block;padding:0}.ja span,.ja small{position:absolute;left:11px;right:11px}
 .ja span{top:7px;font-size:15px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .2s var(--move)}.ja.slim span{transform:translateY(-1px)}
 .ja small{top:27px;font-size:14px;line-height:18px;font-weight:400;color:inherit;white-space:pre-line;overflow-wrap:break-word;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--l,4)}
-#jr .ja.gap{background:var(--bg);color:var(--mute);font-weight:500;box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--mute) 60%,var(--bg))}.ja.gap span,.ja.gap small{margin:-1.5px}.ja small{transition:opacity .15s}.ja:not(.tall) small{opacity:0}
+#jr .ja.gap{background:var(--bg);color:var(--mute);font-weight:500;box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--mute) 60%,var(--bg))}.ja.gap span,.ja.gap small{margin:-1.5px}.dr .ja small{transition:opacity .15s}.ja:not(.tall) small{opacity:0}
 .ja.late.tall span{top:auto;bottom:27px}.ja.late.tall small{top:auto;bottom:8px}
 .je{position:absolute;right:2px;top:0;width:52px;height:44px;display:grid;place-items:center;touch-action:none;cursor:ns-resize;z-index:2}.je i{width:26px;height:9px;border-radius:5px;background:var(--bg);box-shadow:0 0 0 1.5px var(--mute);transition:transform .3s var(--pop),background-color .2s,box-shadow .2s}.je.on{z-index:4}.je.on i{transform:scale(1.5);background:var(--now);box-shadow:0 0 0 1.5px var(--time)}
 .jhint{margin:2px 2px 6px 46px}
