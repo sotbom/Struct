@@ -52,7 +52,7 @@ small,.s{font-size:14px;color:var(--mute)}
 #tabs button{display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--mute);position:relative}
 #tabs button[aria-current=page]{color:var(--ink)}
 #tabs::after{content:"";position:absolute;left:0;bottom:8px;width:20%;height:3px;background:linear-gradient(var(--ink),var(--ink)) center/20px 3px no-repeat;transform:translateX(calc(var(--i)*100%));transition:transform .42s var(--move)}#tabs button{transition:color .2s}
-.touring #tabs{visibility:hidden}.touring .head,.touring #subs,.touring #sum{display:none}
+#tabs{transition:opacity .2s,visibility 0s}.touring #tabs{opacity:0;visibility:hidden;transition-delay:0s,.2s}.touring .head,.touring #subs,.touring #sum{display:none}
 
 /* controls */
 .btn{min-height:50px;padding:0 20px;border-radius:16px;background:var(--soft);font-weight:600;text-align:center;transition:opacity .16s}

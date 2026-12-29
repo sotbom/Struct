@@ -2,7 +2,7 @@
 #toast div{background:var(--ink);color:var(--bg);padding:6px 8px 6px 18px;border-radius:16px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;min-height:52px;padding-right:18px;overflow:clip}
 #toast .grow>*{flex:none}
 #toast button{pointer-events:auto;min-height:40px;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
-.calm *,.calm *::before,.calm *::after{transition-duration:.01ms!important}
+.calm *,.calm *::before,.calm *::after{transition:none!important}
 
 @media(min-width:680px){
   body{place-items:center;padding:20px}

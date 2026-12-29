@@ -19,12 +19,14 @@ function bake(from, to, v = 0, s = SP.move, eps = .1) { const q = new Spring(fro
 /* A shape that belongs somewhere. While its key stays the same it follows its place exactly. When the key changes, it flows there from where it is */
 class Shape {
   constructor(s = SP.snap) { this.d = [0, 1, 2, 3].map(() => new Spring(0, s)); this.o = new Spring(0, SP.fade, .01); this.key = null; this.x = this.y = this.w = this.h = 0; }
-  put(x, y, w, h, key = null) { Object.assign(this, { x, y, w, h, key }); this.d.forEach(q => q.set(0)); return this; }
+  put(x, y, w, h, key = null) { Object.assign(this, { x, y, w, h, key, t: null }); this.d.forEach(q => q.set(0)); return this; }
   at(key, x, y, w, h, s) { // x may be a function of the shape's own top and height
     const t = [0, y, w, h], c = [this.x, this.y, this.w, this.h], [dx, dy, dw, dh] = this.d, turn = key !== this.key; this.key = key;
     if (turn) { [dy, dw, dh].forEach((q, i) => { q.x = c[i + 1] - t[i + 1]; q.to = 0; if (s) q.s = s; }); } this.y = y + dy.x; this.w = Math.max(1, w + dw.x); this.h = Math.max(1, h + dh.x);
-    const X = typeof x === 'function' ? x(this.y, this.h) : x; if (turn) { dx.x = c[0] - X; dx.to = 0; if (s) dx.s = s; } this.x = X + dx.x; return this;
+    const X = typeof x === 'function' ? x(this.y, this.h) : x; if (turn) { dx.x = c[0] - X; dx.to = 0; if (s) dx.s = s; } this.x = X + dx.x; this.t = [X, y, w, h]; return this;
   }
-  step(dt) { let m = this.o.step(dt); for (const q of this.d) m = q.step(dt) || m; return m; }
+  step(dt) { // it is in its new place at once, also when the last step ends the movement and nobody asks for its place again
+    let m = this.o.step(dt); for (const q of this.d) m = q.step(dt) || m; const t = this.t, d = this.d; if (t) { this.x = t[0] + d[0].x; this.y = t[1] + d[1].x; this.w = Math.max(1, t[2] + d[2].x); this.h = Math.max(1, t[3] + d[3].x); } return m;
+  }
 }
 Object.assign(globalThis, { SP, Spring, Shape, bake });
