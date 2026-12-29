@@ -22,6 +22,7 @@ function hideSheet(sh) {
   if (!sh.classList.contains('on')) return Promise.resolve(); sh.inert = true; const A = sh === sheet && hero.b && !calm() && rectOf(hero.b); if (A) { hero.A = A; hero.B = sheetRect(sh); hero.p.go(0); const f = $('#hero').firstChild; f.className = 'bx ' + kind(hero.b); f.style.setProperty('--c', hueB(hero.b)); } else { if (sh === sheet) hero.b = null; sh.style.opacity = ''; $('#hero').style.visibility = 'hidden'; sh._y.go((sh.offsetHeight || 500) * 1.05); }
   sheetFlow(sh); return new Promise(res => { sh._done = res; });
 }
+addEventListener('resize', () => [sheet, card].forEach(s => s.style.setProperty('--vh', app.clientHeight + 'px'))); // a keyboard makes the app shorter
 let opened = 0;
 const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
 function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
