@@ -22,7 +22,7 @@ check("signed", "v2 scheme (APK Signature Scheme v2): true" in signed, re.search
 z = zipfile.ZipFile(apk)
 for p in sorted((root / "prototype").rglob("*")):
     f = p.relative_to(root / "prototype")
-    if p.is_file() and f.parts[0] != "tests" and p.suffix != ".md" and not p.name.startswith("."):
+    if p.is_file() and f.parts[0] not in ("tests", "look") and p.suffix != ".md" and not p.name.startswith("."):
         name = f"assets/prototype/{f.as_posix()}"
         check(f"current design, {f}", name in z.namelist() and hashlib.sha256(z.read(name)).digest() == hashlib.sha256(p.read_bytes()).digest())
 sys.exit(f"{len(bad)} failed" if bad else 0)

@@ -4,25 +4,33 @@
   const $ = (s, r = document) => r.querySelector(s);
   Object.defineProperty(navigator, 'vibrate', { configurable: true, value: p => { Shell.buzz([].concat(p).join()); return true; } });
 
+  // the only way to the internet that the page's own rules can't close
+  for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection']) delete window[k];
+
   const shown = n => !!n && n.classList.contains('on') && !n.inert;
   const visible = n => !!n && getComputedStyle(n).visibility === 'visible';
   const backToScrolling = () => [...document.querySelectorAll('#pane button')].find(b => /Back to scrolling/.test(b.textContent) && b.getClientRects().length && visible(b));
 
-  /* true: something closed. false: nothing left to close, so the app steps aside and keeps its state */
+  const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+  /* Back goes one step back in whatever is on top. true: something closed. false: nothing left to close, so the
+     app steps aside and keeps its state */
   window.shellBack = () => {
-    const other = $('#other'), card = $('#card'), ask = $('#ask');
-    if (shown($('#welcome'))) return false;
-    if (shown(ask)) { $('[data-q=x]', ask)?.click(); return true; }
-    if (shown(other)) { const no = $('[data-a=no]', card); if (shown(card)) { no?.click(); return !!no; } if (visible($('#fan'))) { $('#dot').click(); return true; } return false; }
-    if (shown($('#sheet'))) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true; }
+    const other = $('#other'), card = $('#card'), ask = $('#ask'), sheet = $('#sheet');
+    if (shown($('#rout'))) { escape(); return true; }
+    if (shown($('#welcome'))) { if (!visible($('.w-top', $('#welcome')))) return false; escape(); return true; }
+    if (shown(ask)) { ($('[data-q=back]:not([disabled])', ask) ?? $('[data-q=x]', ask))?.click(); return true; }
+    if (shown($('#fold'))) { $('#fold').click(); return true; }
+    if (shown(other)) {
+      if (shown(card)) { const x = $('[data-a=x],[data-a=no]', card); x?.click(); return !!x; }
+      if (other.classList.contains('fanned')) { $('#dot').click(); return true; } return false;
+    }
+    if (shown(sheet)) { const x = $('[data-a=x]', sheet); x ? x.click() : escape(); return true; }
     const b = backToScrolling(); if (b) { b.click(); return true; }
-    const tab = $('#tabs [aria-current=page]'); if (tab && tab.dataset.t !== 'today' && !$('#app').classList.contains('touring')) { $('#tabs [data-t=today]').click(); return true; }
+    if ($('#app').classList.contains('touring')) return false;
+    const tab = $('#tabs [aria-current=page]'); if (tab && tab.dataset.t !== 'today') { $('#tabs [data-t=today]').click(); return true; }
     return false;
   };
-
-  /* On a page longer than the phone, like Analytics, #app grew past the screen and took the tabs with it.
-     This keeps it at the screen's height until the prototype does so itself */
-  const fix = document.createElement('style'); fix.textContent = 'body{grid-template-rows:minmax(0,1fr)}'; document.head.append(fix);
 
   addEventListener('DOMContentLoaded', () => {
     const app = $('#app'), look = () => Shell.look(getComputedStyle(app).backgroundColor), plan = () => Shell.planning(!!$('#pane .armed'));

@@ -1,1 +1,1 @@
-Struct now updates itself. When a new version is out, it offers it as you open the app, or installs it while you're not using it.
+Every screen has a new look, and it all moves more smoothly. Answer four short questions and get a ready day, with Salah times if you want them. You can also pick from six ready routines. A shorter guide shows you around.

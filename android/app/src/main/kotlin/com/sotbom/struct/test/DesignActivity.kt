@@ -159,7 +159,7 @@ class DesignActivity : Activity() {
 
     private companion object {
         /** The updater needs the internet, this page doesn't. Together with the answers above, nothing on the page can reach it */
-        const val WALL = "default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com; connect-src 'self'; form-action 'none'; base-uri 'none'; webrtc 'block'"
+        const val WALL = "default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com; connect-src 'self'; form-action 'none'; base-uri 'none'"
         const val HOME = "https://struct.test"
         const val OLDEST_WEBVIEW = 123 // the first with light-dark() colors
     }

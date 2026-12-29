@@ -16,13 +16,27 @@ shot('welcome');
 check('its own font is there', await js(`() => document.fonts.check('16px Figtree') && [...document.fonts].some(f => f.status === 'loaded')`));
 check('the page is 360 wide', await js('() => innerWidth') === 360, await js('() => innerWidth + " x " + innerHeight'));
 const tall = await js('() => innerHeight'); // with the three buttons. Swipe gestures leave more room
-await touch('[data-w=skip]'); await wait(4500); shot('today');
-for (const t of ['week', 'month', 'stats', 'goals', 'today']) { await touch(`[data-t=${t}]`); await wait(700); if (t !== 'today') shot(t); const r = await rect('#tabs'), h = await js('() => innerHeight'); check(`${t} opens and keeps its tabs`, await js(`() => document.querySelector('#tabs [aria-current=page]')?.dataset.t`) === t && r[1] + r[3] <= h + 1); }
+/* the first day: every question, then the day it makes */
+const head = () => js(`() => document.querySelector('.w-head h1,.w-head h2')?.textContent ?? ''`), pick = v => touch(`#welcome .w-ans [data-v="${v}"]`), asked = [];
+const answer = async v => { await pick(v); await wait(700); asked.push(await head()); };
+const tabsStay = async name => { for (const t of ['week', 'month', 'stats', 'goals', 'today']) { await touch(`[data-t=${t}]`); await wait(900); shot(`${name}-${t}`); const r = await rect('#tabs'), h = await js('() => innerHeight'); check(`${name}: ${t} opens and keeps its tabs`, await js(`() => document.querySelector('#tabs [aria-current=page]')?.dataset.t`) === t && r[1] + r[3] <= h + 1); } };
+const unhint = async () => { await js(`() => document.querySelector('#hint:not([hidden]) [data-n=no]')?.click()`); await wait(600); };
+await touch('[data-w=setup]'); await wait(700); asked.push(await head()); shot('question-1'); await answer('free');
+await back(); check('Back goes to the question before', await head() === asked[0] && front().includes('DesignActivity'), await head()); await wait(300); await pick('free'); await wait(700);
+await answer('home'); await answer(0); await answer(1); shot('question-city'); await answer('Lahore'); await answer('h'); shot('question-times');
+check('every question comes', new Set(asked).size === 7, asked.join(' > '));
+await touch('#welcome input[type=time]'); await wait(1200); shot('phone-clock'); check('a time opens the phone\'s own clock', !!find('Cancel') || !!find('CANCEL')); await back();
+await touch('[data-w=next]'); await wait(900); shot('day-ready'); await touch('[data-w=use]'); await wait(2500); shot('my-day');
+const mine = await js('() => __dw.S.boxes.length'); check('the ready day lands on the page', mine > 8, `${mine} boxes`); await unhint(); await tabsStay('my day'); await wait(3000);
+sh(`am force-stop ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); check('the answers and the day are still there after closing', await js(`() => !document.querySelector('#welcome').classList.contains('on') && __dw.S.boxes.length`) === mine);
+
+/* the sample day, for the gestures */
+sh(`pm clear ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(4500); shot('today'); await tabsStay('sample'); await unhint();
 sh('cmd vibrator_manager cancel || true');
 const count = () => js('() => __dw.S.boxes.length'), before = await count(), pg = await until(() => rect('#page'), 5000), [X, Y] = at(230, pg[1] + pg[3] * .8);
 sh(`input tap ${X} ${Y}; input tap ${X} ${Y}`); await wait(700);
 check('a double tap starts planning', await js(`() => !!document.querySelector('#pane .armed')`)); shot('planning');
-sh(`input swipe ${X} ${Y} ${X} ${Y + 60 * K} 900`); await wait(1200); shot('box-made');
+sh(`input swipe ${X} ${Y} ${X} ${Y + 60 * K} 1500`); await wait(1200); shot('box-made');
 check('a glide makes a box', await count() === before + 1, `${before} then ${await count()}`);
 const v = sh('dumpsys vibrator_manager').split('\n').filter(l => l.includes(PKG)); check('real vibration', v.length > 0, `${v.length} buzzes`); v.slice(-3).forEach(l => note(l.trim().slice(0, 260)));
 await back(); check('Back closes the sheet', !await js(`() => { const s = document.querySelector('#sheet'); return s.classList.contains('on') && !s.inert; }`) && front().includes('DesignActivity'));
@@ -32,7 +46,7 @@ sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(900); check('the box is 
 check('the page is not zoomed', await js('() => visualViewport.scale') === 1);
 await js(`() => document.querySelector('#subs').children[2].click()`); await wait(900); await touch('#pane input'); await wait(1500);
 const box = await rect('#pane input'), high = await js('() => innerHeight'); check('the keyboard leaves the field in view', box[1] + box[3] <= high && high < 700, `page ${high} high, field ends at ${Math.round(box[1] + box[3])}`); shot('keyboard'); await back();
-sh('cmd uimode night yes'); await wait(1500); await touch('[data-t=today]'); shot('dark'); check('follows dark mode', await js(`() => getComputedStyle(document.querySelector('#app')).backgroundColor`) === 'rgb(16, 22, 23)'); sh('cmd uimode night no'); await wait(800);
+sh('cmd uimode night yes'); await wait(1500); await touch('[data-t=today]'); await unhint(); shot('dark'); check('follows dark mode', await js(`() => getComputedStyle(document.querySelector('#app')).backgroundColor`) === 'rgb(16, 22, 23)'); sh('cmd uimode night no'); await wait(800);
 sh('cmd overlay disable com.android.internal.systemui.navbar.threebutton; cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural'); await wait(3500); sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(800);
 await attach(); await until(async () => await js('() => innerHeight') > tall, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > tall);
 check('the page itself has no way out to the internet', await js(`async () => { const no = p => Promise.race([p.then(() => false, () => true), new Promise(r => setTimeout(() => r(true), 4000))]);
