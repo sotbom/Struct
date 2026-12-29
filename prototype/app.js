@@ -41,7 +41,7 @@ const TASKS = [
   { id: 'calls', n: 'Client calls', c: 'ochre', deep: 0 }, { id: 'small', n: 'Small tasks', c: 'green', deep: 0 }, { id: 'inv', n: 'Invoices', c: 'pink', deep: 0 }, { id: 'read', n: 'Read a hard book', c: 'indigo', deep: 1 },
   { id: 'lunch', n: 'Lunch', rest: 1 }, { id: 'break', n: 'Break', rest: 1 }];
 const task = id => TASKS.find(t => t.id === id), hue = t => t?.c ? HUES[t.c] : 'transparent';
-const kind = b => { const t = task(b.t); return !t ? 'none' : t.rest ? 'rest' : b.deep ? 'deep' : 'shallow'; };
+const kind = b => { if (b.t === 'away') return 'rest'; const t = task(b.t); return !t ? 'none' : t.rest ? 'rest' : b.deep ? 'deep' : 'shallow'; };
 let uid = 0;
 const box = (s, e, t, deep) => ({ id: 'b' + ++uid, s: r5(s), e: r5(e), t, deep: deep ?? task(t)?.deep ?? 0 });
 const sample = () => [box(9, 11, 'prop'), box(11, 11.5, 'break'), box(11.5, 12, 'small'), box(12, 13, 'web'), box(13, 14, 'lunch'), box(14, 15, 'calls'), box(15, 16.5, 'form'), box(16.5, 17, 'inv')];
@@ -64,15 +64,15 @@ function past() { // sample deep hours. The three days before today match the Ho
   for (let n = -60; n < 1; n++) { const q = (-n * 29 + (-n) % 6 * 5) % 11; if (n === -6 || n > -3 || wd(n) > 4) { if (wd(n) === 5 && -n % 3 === 0) o[n] = { indigo: 1 }; continue; } if (q > 2) o[n] = { blue: q > 6 ? 1.5 : 1, plum: q > 8 ? 1 : q > 4 ? .5 : 0, indigo: n % 7 === 0 ? .5 : 0 }; } // November and December before it, for the comparisons
   Object.assign(o, { [-3]: { blue: 1.5 }, [-2]: { blue: 1.5, plum: .5 }, [-1]: { blue: 1.5, plum: 1 }, 0: { blue: 1, indigo: .5 } }); o[w0] = { blue: 1.5, plum: 1 }; o[w0 + 1] = { blue: 1.5 }; o[w0 + 2] = { blue: 2, plum: 1 }; return o;
 }
-const S = { day: TODAY, week: 4, mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: [], done: {}, at: null, arm: false, whole: false, plan: {}, threads: false, get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', stats: 'compare', goals: 'season' }, cmp: 'week', rw: 4, rm: 0, since: -60, now: 14.5, acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1] };
+const S = { day: TODAY, week: 4, mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: [], done: {}, at: null, arm: false, whole: false, plan: {}, threads: false, get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', stats: 'compare', goals: 'season' }, cmp: 'week', rw: 4, rm: 0, since: -60, now: 14.5, acts: [], lines: { ...LINES }, notes: [], todos: [], show: [1, 0, 0, 0], draft: { n: '', imp: 0, urg: 0 }, tby: 'q', tdone: false, hold: null, nk: null, tour: -1, share: [3, 2, 1] };
 const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
 const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
 const free = (s, e, not) => s >= 0 && e <= 24 && e - s > .5 - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
 const total = f => S.boxes.filter(f).reduce((a, b) => a + b.e - b.s, 0);
-const nameOf = b => task(b.t)?.n || 'No job yet';
+const nameOf = b => b.n || (task(b.t) ? task(b.t).n + (b.part ? ', the rest' : '') : 'No job yet');
 
 /* ---------- screens: four tabs, with small tabs inside each ---------- */
-const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', year: 'Year', events: 'Events' }], stats: ['Analytics', { compare: 'Compare', weekly: 'Weekly', monthly: 'Monthly' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
+const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', todo: 'To-dos', journal: 'Journal' }], week: ['Week', { plan: 'Plan', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', year: 'Year', events: 'Events' }], stats: ['Analytics', { compare: 'Compare', weekly: 'Weekly', monthly: 'Monthly' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
 const WHEN = { today: () => `${FULL[wd(TODAY)]} ${dname(TODAY)}`, month: () => '2027', stats: () => S.sub.stats === 'weekly' ? weekName(S.rw) : S.sub.stats === 'monthly' ? `${mName(S.rm)} ${S.rm < 0 ? 2026 : 2027}` : `${FULL[wd(TODAY)]} ${dname(TODAY)}`, goals: () => 'This season' };
 const HELP = {
   'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> anywhere to switch to planning. Then <b>glide</b> down for whole hours. The page scrolls again once the box is made, or when you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> where you begin. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open. Move right a little to use them, up or down to pick, and left a little to go back.', '<b>Changed your mind?</b> Slide down to <b>Let go here to cancel</b> before you lift. After that, tap the box and choose <b>Remove</b>.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up, then move it, or drop it on <b>Let go here to remove</b>. Solid is deep, an outline is shallow.']],
@@ -81,8 +81,9 @@ const HELP = {
   'month.plan.threads': ['Goal threads', ['Each goal has a colored <b>thread</b>. A knot is a day with deep work booked.', '<b>Tap a goal</b> to pick up its thread, then draw from one day to another. Each workday between them gets the first free 90 minutes. Slide back to take days off again. Rest days and days off are skipped, but you can tap one to add it.', 'Your days and their boxes stay behind the threads. Switch the threads off in the menu.'], 1],
   'month.year': ['The year at a glance', ['Days that have passed are moons, by deep work alone. A <b>full moon</b> met the day’s goal, a partly filled one met part of it, and a pale one had no deep work.', 'Days ahead are dots: <b>orange-red</b> when something is planned, small and grey when the day is free.', 'Today has a ring, a yellow square is a day off, and a line under a day is your own event.', 'Glide to read any day. Tap a month, or spread two fingers on it, to go in.']],
   'month.events': ['Your days and holidays', ['Add your own events, for one day or several.', 'Switch a set on or off. Everything is built into the app, so nothing goes online.', 'Dates that depend on the moon say <b>expected</b>. Tap one to move it by a day once the moon is sighted.']],
-  'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
-  'today.journal': ['What really happened', ['Each line is what you did, with the note you wrote when you switched.', 'Where it differs from the plan, the line says what was planned.', 'Plan match is the share of planned time that went as planned.']],
+  'today.now': ['One thing at a time', ['The box you’re in is on top, enlarged. The faded part has passed.', '<b>Drag the handle</b> on its lower edge if it takes longer, or ends sooner. The boxes after it move, and nothing counts against you.', '<b>Stop here</b> keeps what you did and saves the rest for later today, tomorrow, or whenever you pick it up.', 'If something fixed comes in the middle, the box pauses and the rest starts again after it.', 'Steps for this task are your to-dos that belong to it. In breaks, small to-dos that fit show here too. In deep work, none do.']],
+  'today.todo': ['Small things, out of your head', ['Type a to-do and tap <b>Add</b>. Mark it urgent, important, both or neither.', '<b>Keep still</b> on a to-do, then carry it to one of the four groups. Drop it at the bottom to remove it.', 'The group decides when it may show up. All of them show in breaks and free time. <b>Do first</b> may also show during shallow work, and <b>Change</b> lets you choose. Deep work is never interrupted.', 'Tap a to-do to make it part of a task. It then shows as a step when you work on that task.', '<b>Four groups</b> shows them on one sheet, and <b>By task</b> sorts them by what they belong to.']],
+  'today.journal': ['What really happened', ['Your plan is on the left, and what you did is on the right.', '<b>Drag a small handle</b> to when you really stopped.', '<b>Tap a box</b> to write a line, or to change what it was.', 'The percent on top is the share of planned time that went as planned.']],
   'week.review': ['Ten quiet minutes a week', ['Look at the numbers, then write what helped and what got in the way.']],
   'week.next': ['Goals get time first', ['Share out next week’s deep hours between your goals. The app books them before anything else.']],
   'stats.compare': ['Fair comparisons', ['The number on top is your deep work so far. Tap <b>Today</b>, <b>This week</b> or <b>This month</b> to change it.', 'A period that is still running is compared with the same part of the one before. On a Tuesday, that is last week up to Tuesday, at the same time of day.', 'Glide across the columns to read them. Dark is now, grey is before, and the outline is what still came after this point.']],
@@ -461,7 +462,7 @@ const hhmm = h => clock(h).padStart(5, '0'), unclock = (v, was) => { const [a, b
 const whyNot = (s, e) => s < 0 || e > 24 ? 'That runs past midnight.' : e - s < .5 - 1e-6 ? 'A box is at least 30 minutes.' : 'Another box is already there.';
 const timeRows = (s, e) => `<div class="stack"><div class="row sp"><label for="s">Starts</label><div class="step"><button data-a="s" data-v="-1" aria-label="5 minutes earlier">−</button><input type="time" step="300" class="num" id="s" value="${hhmm(s)}"><button data-a="s" data-v="1" aria-label="5 minutes later">+</button></div></div><div class="row sp"><span>Length</span><div class="step"><button data-a="len" data-v="-1" aria-label="30 minutes shorter">−</button><b class="num" id="len">${dur(e - s)}</b><button data-a="len" data-v="1" aria-label="30 minutes longer">+</button></div></div></div><p class="s" id="clash" aria-live="polite" style="min-height:22px;margin-top:8px"></p>`;
 function editBox(b) {
-  if (!b) return; fire('tapped'); const t = task(b.t); if (!t && S.tour < 0) return chooseTask(b);
+  if (!b) return; fire('tapped'); const t = task(b.t); if (!t && b.t !== 'away' && S.tour < 0) return chooseTask(b);
   const turn = (ds, dl) => { const s = r5(b.s + ds), e = r5(b.e + ds + dl); if (!free(s, e, b)) { $('#s').value = hhmm(b.s); $('#clash').textContent = whyNot(s, e); return mv($(dl ? '#len' : '#s'), [{ transform: 'none' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); } b.s = s; b.e = e; $('#clash').textContent = ''; $('#s').value = hhmm(s); $('#len').textContent = dur(e - s); $('.top p', sheet).textContent = span(b); page?.sync(); };
   openSheet(top_(esc(nameOf(b)), span(b), '') + (t && !t.rest ? padHtml(b) : '') + timeRows(b.s, b.e) + `<div class="row" style="margin-top:6px"><button class="btn f" data-a="rm">Remove</button><button class="btn f" data-a="ch">Change task</button></div><button class="btn go wide" style="margin-top:8px" data-a="ok">Done</button>`,
     { d: x => set?.(x), s: x => turn(x.dataset.v / 12, 0), len: x => turn(0, x.dataset.v / 2), rm: () => { removeBox(b); fire('closed'); }, ch: () => chooseTask(b), ok: () => { done(b); fire('closed'); } }, b);
@@ -475,45 +476,211 @@ function addByHand() {
   $('#s').onchange = () => set(unclock($('#s').value, s), n);
 }
 
-/* ---------- Now ---------- */
-V['today.now'] = () => {
-  const b = cur(), nx = sortB().find(x => x.s >= (b ? b.e : S.now)), k = b && kind(b);
-  pane.innerHTML = (b ? `<div class="bx ${k}" style="--c:${hue(task(b.t))};border-radius:22px;padding:22px 20px"><p style="font-size:15px">${k === 'deep' ? 'Deep work' : k === 'shallow' ? 'Shallow work' : 'Rest'}</p><h2 style="font-size:28px">${esc(nameOf(b))}</h2><p class="big num" style="margin-top:20px">${Math.round((b.e - S.now) * 60)}</p><p style="font-size:15px">minutes left, until ${clock(b.e)}</p></div>
-    <p class="s" style="margin:14px 2px">${k === 'deep' ? 'The phone stays quiet until then. Only a small dot appears.' : 'The next check-in comes at ' + clock(S.now + .5) + '.'}</p><div class="row"><button class="btn f" data-o="over">Running over</button><button class="btn f" data-o="end">Finished</button></div>`
-    : '<h2>Nothing planned right now</h2><p class="s" style="margin:6px 0 16px">Make a box on the Plan page when you’re ready.</p>')
-    + (nx ? `<div class="item row sp" style="margin-top:20px"><span><small>Next, at ${clock(nx.s)}</small><h3>${esc(nameOf(nx))}</h3></span><i class="sw" style="--c:${hue(task(nx.t))};width:22px;height:22px;border-radius:7px"></i></div>` : '')
-    + '<div class="item"><button class="btn wide" data-o="shut">Close the day</button></div>';
-  pane.onclick = e => { const o = e.target.closest('[data-o]')?.dataset.o; if (o === 'over') over(b); if (o === 'end') boxEnd(b); if (o === 'shut') shutdown(); };
+/* ---------- to-dos: urgent against important decides where one may show up ---------- */
+const QD = [['Do first', 'Urgent and important'], ['Do next', 'Important, not urgent'], ['Fit in', 'Urgent, less important'], ['If there’s time', 'Neither']];
+const qOf = t => (t.imp ? 0 : 2) + (t.urg ? 0 : 1), setQ = (t, q) => { t.imp = q < 2 ? 1 : 0; t.urg = q % 2 ? 0 : 1; return t; };
+const td = (n, q, m, t = null, done = null) => setQ({ id: 'd' + ++uid, n, m, t, done }, q);
+const someTodos = () => [td('Reply about the delivery date', 0, 5), td('Send the signed quote', 0, 10, 'prop'), td('Check the shipping cost', 1, 15, 'prop'), td('Book the dentist', 1, 10), td('Test the form on the PC', 1, 10, 'form'), td('Ask for the new price list', 2, 5, 'calls'), td('Order printer paper', 2, 5), td('Tidy the downloads folder', 3, 15), td('Renew the library card', 1, 5, null, 11.25)];
+const todo = id => S.todos.find(t => t.id === id), openT = () => S.todos.filter(t => t.done == null), byQ = l => l.sort((a, b) => qOf(a) - qOf(b));
+/* what may show now: all of them in breaks and free time, only the allowed groups in shallow work, none in deep work */
+const offer = (where, mins, not) => where === 'deep' ? [] : byQ(openT().filter(t => t.m <= mins + .01 && (where !== 'shallow' || S.show[qOf(t)]) && (!not || t.t !== not)));
+const whereTxt = q => S.show[q] ? 'Shows in breaks and shallow work' : 'Shows in breaks and free time';
+const hum = ms => { try { navigator.vibrate?.(ms); } catch {} };
+const trow = (t, sub) => { const k = task(t.t); return `<div class="td${t.done != null ? ' did' : ''}" data-e="${t.id}" data-td="${t.id}"><button class="tk" data-k="${t.id}" aria-pressed="${t.done != null}" aria-label="Done: ${esc(t.n)}"><span class="tick">${TICK}</span></button><button class="tn" data-ed="${t.id}"><span><b class="tx">${esc(t.n)}</b></span><small class="num">${sub ?? (k ? `<i class="sw3" style="--c:${hue(k)}"></i>${esc(k.n)}, ` : '')}${t.m} min</small></button></div>`; };
+let lift = null; const tickT = {};
+function tick(id) { // the circle fills, a line runs through the words, and a moment later the row slides to its new place
+  const t = todo(id); if (!t) return; const on = t.done == null; t.done = on ? S.now : null; hum(on ? 14 : 6);
+  $$(`[data-td="${id}"]`).forEach(n => { n.classList.toggle('did', on); const b = $('.tk', n); b.setAttribute('aria-pressed', on); mv($('.tick', b), [{ transform: 'scale(.7)' }, { transform: 'none' }], 420, '--pop'); });
+  clearTimeout(tickT[id]); tickT[id] = setTimeout(() => { delete tickT[id]; if (S.tab === 'today' && ['now', 'todo'].includes(S.sub.today) && !lift && !drag_) again(); }, on ? 900 : 350);
+}
+const rowClick = e => { const k = e.target.closest('[data-k]'), o = e.target.closest('[data-ed]'); if (k) tick(k.dataset.k); else if (o) editTodo(todo(o.dataset.ed)); return k || o; };
+const pillOn = (a, v, l, on) => `<button class="pill" type="button" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
+function editTodo(t, fresh) {
+  const d = { ...t }, say = () => { const q = qOf(d), n = $('#tq'); if (n.firstChild.textContent !== QD[q][0]) { n.innerHTML = `<b>${QD[q][0]}</b><br>${whereTxt(q)}`; roll(n); } };
+  openSheet(top_(fresh ? 'New to-do' : 'To-do', '', 'Close') + `<input class="in" id="tn" value="${esc(d.n)}" placeholder="What needs doing?" aria-label="To-do" autocomplete="off"><div class="row" style="margin-top:12px">${['urg', 'imp'].map(k => `<button class="pill f" style="text-align:center" data-a="flag" data-v="${k}" aria-pressed="${!!d[k]}">${k === 'urg' ? 'Urgent' : 'Important'}</button>`).join('')}</div><p class="s" id="tq" style="margin:10px 2px 0"><b>${QD[qOf(d)][0]}</b><br>${whereTxt(qOf(d))}</p>
+    <p class="s" style="margin:14px 2px 8px">About how long?</p><div class="row">${[5, 10, 15, 30].map(m => `<button class="pill f" style="text-align:center;padding:0" data-a="m" data-v="${m}" aria-pressed="${m === d.m}">${m} min</button>`).join('')}</div>
+    <p class="s" style="margin:14px 2px 8px">Part of a task?</p><div class="row rowx">${pillOn('t', '', 'No, general', !d.t)}${TASKS.filter(k => !k.rest).map(k => pillOn('t', k.id, `<i class="sw3" style="--c:${hue(k)}"></i>${esc(k.n)}`, d.t === k.id)).join('')}</div>
+    <div class="row" style="margin-top:18px">${fresh ? '' : '<button class="btn f" data-a="rm">Remove</button>'}<button class="btn go f" data-a="ok">${fresh ? 'Add' : 'Save'}</button></div>`, {
+    flag: x => { d[x.dataset.v] = d[x.dataset.v] ? 0 : 1; x.setAttribute('aria-pressed', !!d[x.dataset.v]); say(); },
+    m: x => { d.m = +x.dataset.v; $$('[data-a=m]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); }, t: x => { d.t = x.dataset.v || null; $$('[data-a=t]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); },
+    rm: () => { closeSheet(); dropTodo(t); }, ok: () => { d.n = $('#tn').value.trim(); if (!d.n) return $('#tn').focus(); fresh ? S.todos.push(d) : Object.assign(t, d); closeSheet(); again(); }
+  }); if (fresh) $('#tn').focus();
+}
+function dropTodo(t) { const i = S.todos.indexOf(t); S.todos.splice(i, 1); again(); toast('To-do removed.', () => { S.todos.splice(i, 0, t); again(); }); }
+function whenSheet() {
+  openSheet(top_('When may they show up?') + `<p style="margin-bottom:6px">All of them show in breaks and free time. Choose which may also show during shallow work.</p>${QD.map((q, i) => `<div class="row sp item" style="padding:10px 0"><span><b>${q[0]}</b><br><small>${q[1]}</small></span><button class="pill" role="switch" data-a="sw" data-v="${i}" aria-checked="${!!S.show[i]}" aria-pressed="${!!S.show[i]}" aria-label="${q[0]} during shallow work">${S.show[i] ? 'Shallow too' : 'Breaks only'}</button></div>`).join('')}<p class="s" style="padding:14px 0;border-top:1px solid var(--line)">Deep work is never interrupted.</p>`, {
+    sw: x => { const i = +x.dataset.v; S.show[i] = S.show[i] ? 0 : 1; x.setAttribute('aria-pressed', !!S.show[i]); x.setAttribute('aria-checked', !!S.show[i]); x.textContent = S.show[i] ? 'Shallow too' : 'Breaks only'; roll(x); }, x: () => { closeSheet(); again(); }
+  });
+}
+const showsTxt = () => { const y = QD.filter((_, i) => S.show[i]).map(q => `<b>${q[0]}</b>`); return (y.length === 4 ? 'All of them may show during shallow work.' : y.length ? `${y.length > 1 ? y.slice(0, -1).join(', ') + ' and ' + y.at(-1) : y[0]} may show during shallow work. The rest wait for breaks.` : 'All of them wait for breaks.'); };
+V['today.todo'] = () => {
+  const d = S.draft, o = openT(), v = S.tby, done = S.todos.filter(t => t.done != null), focus = document.activeElement?.id === 'tnew';
+  const groups = v === 'task' ? [[null, 'General'], ...TASKS.filter(t => !t.rest).map(t => [t.id, t.n])].map(([id, n]) => [n, o.filter(t => (t.t || null) === id), id ? `<i class="sw3" style="--c:${hue(task(id))}"></i>` : '', '']) : v === 'q' ? QD.map((x, i) => [x[0], o.filter(t => qOf(t) === i), '', x[1], i]) : [];
+  pane.innerHTML = `<form data-e="add" id="tadd"><div class="row"><input class="in f" id="tnew" value="${esc(d.n)}" placeholder="Add a to-do" aria-label="Add a to-do" autocomplete="off" enterkeyhint="done"><button class="btn go">Add</button></div><div class="tmore${d.n ? ' on' : ''}"><div><div class="row">${['urg', 'imp'].map(k => `<button type="button" class="pill f" style="text-align:center;padding:0" data-dr="${k}" aria-pressed="${!!d[k]}">${k === 'urg' ? 'Urgent' : 'Important'}</button>`).join('')}<button type="button" class="pill f" style="text-align:center;padding:0" data-dr="more">More</button></div></div></div></form>
+    <div class="row" data-e="by" style="margin-top:12px">${[['q', 'List'], ['grid', 'Four groups'], ['task', 'By task']].map(([k, l]) => `<button class="pill f" style="text-align:center;padding:0" data-by="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`
+    + (v === 'grid' ? `<div class="q4" data-e="q4">${QD.map((x, i) => { const l = o.filter(t => qOf(t) === i); return `<button data-q="${i}" aria-label="${x[0]}, ${x[1]}, ${l.length} to-dos"><b>${x[0]}</b><small>${x[1]}</small>${l.slice(0, 4).map(t => `<span>${esc(t.n)}</span>`).join('')}${l.length > 4 ? `<small>${l.length - 4} more</small>` : l.length ? '' : '<small>Empty</small>'}</button>`; }).join('')}</div>` : '')
+    + groups.filter(g => g[1].length).map(g => `<h3 class="gh" data-e="g${esc(g[0])}"${g[4] != null ? ` id="g${g[4]}"` : ''}>${g[2]}${esc(g[0])}${g[3] ? `<small>${g[3]}</small>` : ''}</h3>` + byQ(g[1]).map(t => trow(t, v === 'task' ? QD[qOf(t)][0] + ', ' : undefined)).join('')).join('')
+    + (!o.length ? '<p class="s" data-e="none" style="padding:22px 2px">Nothing left to do. Add something when it comes to mind.</p>' : '')
+    + `<p class="s" data-e="where" style="margin:14px 2px 0">${v === 'grid' ? 'Tap a group to open it. ' : 'Keep still on a to-do to move it to another group. '}${showsTxt()} <button class="link" data-when style="min-height:44px;padding:0 2px;color:var(--ink);text-decoration:underline;text-underline-offset:3px">Change</button></p>`
+    + (done.length ? `<button class="link gh" data-e="dn" data-dn aria-expanded="${!!S.tdone}" style="padding:0;margin-top:4px">${S.tdone ? 'Hide' : 'Show'} ${done.length} done today</button>${S.tdone ? done.map(t => trow(t)).join('') : ''}` : '');
+  const inp = $('#tnew', pane); if (focus) { inp.focus(); inp.setSelectionRange?.(99, 99); } inp.oninput = () => { d.n = inp.value; $('.tmore', pane).classList.toggle('on', !!d.n.trim()); };
+  $('#tadd', pane).onsubmit = e => { e.preventDefault(); const n = d.n.trim(); if (!n) return inp.focus(); const t = td(n, qOf(d), 10); S.todos.push(t); S.draft = { n: '', imp: 0, urg: 0 }; again(); toast(`Added to ${QD[qOf(t)][0]}.`); };
+  pane.onclick = e => {
+    if (lift || skipClick || rowClick(e)) return; const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
+    if (s.dr === 'more') { const n = d.n.trim(); const f = td(n, qOf(d), 10); S.draft = { n: '', imp: 0, urg: 0 }; again(); return editTodo(f, true); } if (s.dr) { d[s.dr] = d[s.dr] ? 0 : 1; b.setAttribute('aria-pressed', !!d[s.dr]); return; }
+    if (s.q) { S.tby = 'q'; again(); const g = $('#g' + s.q, pane); if (g) pane.scrollTo?.({ top: Math.max(0, g.offsetTop - pane.offsetTop - 70), behavior: calm() ? 'auto' : 'smooth' }); } if (s.by) { S.tby = s.by; again(); } if ('when' in s) whenSheet(); if ('dn' in s) { S.tdone = !S.tdone; again(); }
+  };
+  carryTodos();
 };
+/* keep still on a to-do: it lifts, and the four groups open up over the screen to catch it */
+let skipClick = false, drag_ = false;
+pane.addEventListener('touchmove', e => { if (lift && e.cancelable) e.preventDefault(); }, { passive: false });
+function carryTodos() {
+  let p = null, T; const stop_ = () => { clearTimeout(T); p = null; };
+  pane.onpointerdown = e => { const n = e.target.closest('.td'); if (!n || lift || (e.button ?? 0) > 0 || todo(n.dataset.td)?.done != null) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY, n }; skipClick = false; clearTimeout(T); T = setTimeout(() => { if (p) { lift = liftUp(todo(p.n.dataset.td), p.n, p.x, p.y); try { pane.setPointerCapture(p.id); } catch {} } }, 330); };
+  pane.onpointermove = e => { if (lift) return lift.move(e.clientX, e.clientY); if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 9) stop_(); else if (p) { p.x = e.clientX; p.y = e.clientY; } };
+  pane.onpointerup = e => { stop_(); if (!lift) return; const l = lift; skipClick = true; setTimeout(() => { skipClick = false; }, 60); l.drop(e.clientX, e.clientY); lift = null; };
+  pane.onpointercancel = () => { stop_(); if (lift) { lift.drop(); lift = null; } }; pane.oncontextmenu = e => { if (lift || p) e.preventDefault(); };
+  offPage = () => { stop_(); if (lift) { lift.drop(); lift = null; } pane.onpointerdown = pane.onpointermove = pane.onpointerup = pane.onpointercancel = pane.oncontextmenu = null; };
+}
+function liftUp(t, n, X, Y) {
+  const a = app.getBoundingClientRect(), rel = q => ({ x: q.left - a.left, y: q.top - a.top, w: q.width, h: q.height }), P = { x: pane.offsetLeft, y: pane.offsetTop, w: pane.offsetWidth || 340, h: pane.offsetHeight || 560 }, c = QD.map((_, i) => { const b = $('#g' + i, pane); return b ? rel(b.getBoundingClientRect()) : null; }), from = rel(n.getBoundingClientRect());
+  const Z = el(`<div id="zones">${QD.map((q, i) => `<div data-z="${i}" class="${qOf(t) === i ? 'own' : ''}"><b>${q[0]}</b><small>${q[1]}</small><small>${S.show[i] ? 'Breaks and shallow work' : 'Breaks only'}</small></div>`).join('')}</div>`), fly = el(`<div class="td fly"><span class="tick"></span><b class="tx">${esc(t.n)}</b></div>`); app.append(Z, fly); n.classList.add('up');
+  const g = 8, w = (P.w - g * 3) / 2, h = (P.h - g * 3) / 2, full = i => [P.x + g + (i % 2) * (w + g), P.y + g + (i > 1 ? h + g : 0), w, h], zs = [...Z.children].map((z, i) => { const s = new Shape(SP.move), q = c[i]?.w > 4 ? c[i] : { x: P.x + g + (i % 2) * (w + g), y: P.y, w, h: 60 }; s.put(q.x, q.y, q.w, q.h, 'cell'); s.o.set(0).go(1); return { z, s, i, q }; });
+  const W = Math.min(270, P.w * .78), f = { x: new Spring(from.x, SP.snap), y: new Spring(from.y, SP.snap), w: new Spring(from.w || W, SP.snap), o: new Spring(1, SP.fade, .01) }; let hot = -1, off = false, over_ = false, gone = false;
+  const aim_ = (x, y) => { f.x.go(Math.max(6, Math.min((app.clientWidth || 360) - W - 6, x - a.left - W / 2))); f.y.go(y - a.top - 74); f.w.go(W); };
+  const at = (x, y) => { x -= a.left; y -= a.top; return y < P.y - 30 ? -1 : (y > P.y + P.h / 2 ? 2 : 0) + (x > P.x + P.w / 2 ? 1 : 0); };
+  const paint = dt => { let m = false; for (const { z, s, i, q } of zs) { gone ? s.at('cell', q.x, q.y, q.w, q.h) : s.at('full', ...full(i)); m = s.step(dt) || m; z.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; z.style.width = s.w.toFixed(1) + 'px'; z.style.height = s.h.toFixed(1) + 'px'; z.style.opacity = s.o.x.toFixed(2); }
+    for (const k of ['x', 'y', 'w', 'o']) m = f[k].step(dt) || m; fly.style.transform = `translate(${f.x.x.toFixed(1)}px,${f.y.x.toFixed(1)}px)`; fly.style.width = f.w.x.toFixed(0) + 'px'; fly.style.opacity = f.o.x.toFixed(2); if (gone && !m) { over_ = true; Z.remove(); fly.remove(); return false; } return !over_; };
+  const mark = i => { if (i === hot) return; hot = i; zs.forEach(q => q.z.classList.toggle('hot', q.i === i)); if (i >= 0) hum(8); }; hum(18); aim_(X, Y); mark(at(X, Y)); bin.on('Let go here to remove'); flow(paint);
+  return { move(x, y) { aim_(x, y); const o = bin.over(y); if (o !== off) { off = o; bin.set(o); hum(14); } mark(o ? -1 : at(x, y)); },
+    drop(x, y) { const i = x === undefined ? -1 : off ? -2 : at(x, y), was = qOf(t); gone = true; bin.off(); zs.forEach(q => q.s.o.go(0)); const q = i >= 0 ? full(i) : null; if (q) { f.x.go(q[0] + 8); f.y.go(q[1] + q[3] / 2 - 26); f.w.go(q[2] - 16); } f.o.go(0); n.classList.remove('up'); lift = null;
+      if (i === -2) return dropTodo(t); if (i >= 0 && i !== was) { setQ(t, i); again(); fire('sorted', t); toast(`Moved to ${QD[i][0]}.`, () => { setQ(t, was); again(); }); } } };
+}
+
+/* ---------- Now ---------- */
+class Strip { // boxes on a column of time that slide and stretch, never jump
+  constructor() { this.m = new Map(); }
+  to(n, y, h) { let q = this.m.get(n); if (!q) { this.m.set(n, q = { y: new Spring(y, SP.snap), h: h == null ? null : new Spring(h, SP.snap) }); this.put(n, q); } else { q.y.go(y); if (h != null) q.h.go(h); this.run(); } }
+  put(n, q) { n.style.transform = `translateY(${q.y.x.toFixed(1)}px)`; if (q.h) n.style.height = Math.max(3, q.h.x).toFixed(1) + 'px'; }
+  run() { if (this.on) return; this.on = true; flow(dt => { let m = false; for (const [n, q] of this.m) { const a = q.y.step(dt), b = q.h?.step(dt); this.put(n, q); m = m || a || b; } this.on = !!m; return this.on; }); }
+}
+let ngWas = null; // where the boxes stood a moment ago, so a new plan flows on from there
+const fixed_ = b => b.t === 'lunch' || b.fix, same_ = l => l.map(b => ({ ...b }));
+V['today.now'] = () => {
+  const b = cur(), h = S.hold, k = b && kind(b), nx = sortB().find(x => x.s >= (b ? b.e : S.now) - 1e-6), end = b ? b.e : nx?.s, mins = end ? Math.round((end - S.now) * 60) : 0, away = b?.t === 'away', rest = !b || k === 'rest', sw = b && !rest, back = away && nx?.part ? nx : null;
+  const steps = sw ? S.todos.filter(t => t.t === b.t) : [], list = away ? [] : offer(rest ? 'rest' : k, end ? mins : 60, sw ? b.t : null).slice(0, rest ? 3 : 1), old = sw && [...S.acts].reverse().find(a => a.t === b.t && a.s < b.s && S.lines[a.s]);
+  pane.innerHTML = `<div data-e="top"><p class="nk">${sw ? `<i class="bx ${k}" style="--c:${hue(task(b.t))}"></i>` : ''}${away ? 'Paused' : k === 'deep' ? 'Deep work' : k === 'shallow' ? 'Shallow work' : b ? 'Rest' : 'Free time'}</p><h2 style="font-size:28px">${b ? esc(nameOf(b)) : end ? `Free until ${clock(end)}` : 'Nothing more planned'}</h2>${end ? `<p style="margin-top:6px"><span class="big num" id="nm">${mins}</span> <span class="s" style="font-size:16px">minutes left</span></p>` : ''}</div>`
+    + (h ? `<div class="chg" data-e="hold" style="margin:14px 0 0"><h3>${dur(h.left)} of ${esc(task(h.t)?.n || 'your box')} is waiting</h3>${h.line ? `<p class="s" style="margin:4px 0 0">${esc(h.line)}</p>` : ''}<button class="btn go wide" style="margin-top:12px" data-o="pick">${b ? `Pick it up at ${clock(b.e)}` : 'Pick it up now'}</button></div>` : '')
+    + (back ? `<p data-e="back" style="margin-top:8px">The rest of ${esc(task(back.t)?.n)}, ${dur(back.e - back.s)}, starts again at ${clock(back.s)}.</p>` : old ? `<p class="s" data-e="old" style="margin-top:8px">Last time: ${esc(S.lines[old.s])}</p>` : '')
+    + (b || nx ? '<div id="ng" data-e="ng"></div>' : '')
+    + (b ? `<div class="row" data-e="acts" style="margin-top:14px"><button class="btn f" style="padding:0" data-o="over">More time</button>${sw ? '<button class="btn f" style="padding:0" data-o="stop">Stop here</button><button class="btn go f" style="padding:0" data-o="end">Finished</button>' : `<button class="btn go f" style="padding:0" data-o="back">${away ? 'I’m back' : 'End it now'}</button>`}</div>` : '<button class="btn wide" data-e="plan" style="margin-top:14px" data-o="plan">Plan this time</button>')
+    + (sw ? `<h3 class="gh" data-e="gs">Steps for ${esc(task(b.t).n)}</h3>${steps.filter(t => t.done == null).concat(steps.filter(t => t.done != null)).map(t => trow(t, '')).join('')}<button class="link" data-e="ns" data-o="step" style="padding:0">Add a step</button>` : '')
+    + (list.length ? `<h3 class="gh" data-e="gl">${rest ? 'Small things that fit' : 'Also waiting'}</h3>${list.map(t => trow(t)).join('')}` : '')
+    + (rest && !away ? `<p class="s" data-e="or" style="margin:8px 2px 0">${list.length ? 'Or just rest. They’ll wait.' : 'Nothing small fits here. Just rest.'}</p>` : k === 'deep' ? '<p class="s" data-e="or" style="margin:12px 2px 0">The phone stays quiet. Only a small dot appears, and no to-dos.</p>' : '')
+    + '<div class="item" data-e="shut" style="margin-top:18px"><button class="btn wide" data-o="shut">Close the day</button></div>';
+  { const n = $('#ng', pane); if (n) nowStrip(n, b, nx); }
+  pane.onclick = e => {
+    if (skipClick || rowClick(e)) return; const o = e.target.closest('[data-o]')?.dataset.o; if (o === 'over') over(b); if (o === 'end') boxEnd(b); if (o === 'shut') shutdown(); if (o === 'stop') stopHere(b); if (o === 'plan') go('today', 'plan'); if (o === 'pick') pickUp_();
+    if (o === 'step') editTodo({ ...td('', 1, 10, b.t) }, true); if (o === 'back') endRest(b);
+  };
+};
+/* the piece of the day you are in, enlarged. What has passed is faded, and the lower edge can be dragged */
+function nowStrip(ng, b, nx) {
+  const t0 = b ? b.s : S.now, len = (b ? b.e : nx.s) - t0, id = b?.id || 'free', k = S.nk?.id === id ? S.nk.k : Math.max(56, Math.min(124, 128 / Math.max(.25, len))), y = h => (h - t0) * k + 10, st = new Strip(); S.nk = { id, k };
+  const base = S.boxes.filter(q => q.e > t0 + 1e-6 && q.s < t0 + len + 2.2).sort((p, q) => p.s - q.s).slice(0, 4), H = Math.min(236, Math.max(y(b ? b.e : nx.s) + 62, y(base.at(-1).e) + 14)); ng.style.height = H + 'px';
+  ng.innerHTML = base.map(q => `<div class="bx ${kind(q)}${q === b ? ' cur' : ''}" data-b="${q.id}" style="--c:${hue(task(q.t))}">${q === b ? '<u></u>' : `<span>${esc(nameOf(q))}</span><small>${dur(q.e - q.s)}</small>`}</div>`).join('') + base.map(q => `<b class="nt${q === b ? ' me' : ''}" data-s="${q.id}"></b>`).join('') + '<b class="nt me" data-end></b>' + (b ? '<div class="nln"><b>Now</b></div>' + '<button id="grip" aria-label="Move the end. Use the up and down arrows"><i></i></button>' : '');
+  const N = q => $(`[data-b="${q.id}"]`, ng), TL = q => $(`[data-s="${q.id}"]`, ng), endL = $('[data-end]', ng), grip = $('#grip', ng), num = $('#nm', pane);
+  const lay = (l, lean = 0) => { // every box and time to its place for this plan
+    const L_ = base.map(q => l.find(x => x.id === q.id) || q); let last = -99; const me = b && L_.find(q => q.id === b.id), e = me ? me.e : null;
+    L_.forEach((q, i) => { const n = N(q), h = (q.e - q.s) * k - 3 + (q === me ? lean : 0); st.to(n, y(q.s), h); n.classList.toggle('tiny', h < 36); const tl = TL(q), yy = y(q.s) - 9; tl.textContent = clock(q.s); st.to(tl, yy); const hide = yy - last < 16 || (e != null && q !== me && Math.abs(q.s - e) < 16 / k); tl.hidden = hide; if (!hide) last = yy; });
+    if (me) { endL.textContent = clock(e); st.to(endL, y(e) - 9 + lean); st.to(grip, y(e) - 37 + lean); const hh = Math.max(H, y(e) + 62) + 'px'; if (ng.style.height !== hh) ng.style.height = hh; const t = String(Math.max(0, Math.round((e - S.now) * 60))); if (num && num.textContent !== t) { const up = +t > +num.textContent; num.textContent = t; roll(num, up ? 1 : -1); } } else endL.hidden = true;
+  };
+  const old = ngWas && performance.now() - ngWas.t < 80 && !calm() ? ngWas : null; ngWas = null;
+  if (old) { for (const q of base) { const w = old.m[q.id] || old.m[q.from], n = N(q); if (w) st.to(n, w[0], w[1]); else mv(n, [{ opacity: 0 }, { opacity: 1 }], 260, null, 80); } if (old.title !== $('h2', pane).textContent) roll($('[data-e=top]', pane)); }
+  offPage = () => { ngWas = { t: performance.now(), title: $('h2', pane)?.textContent, m: Object.fromEntries(base.map(q => { const c = st.m.get(N(q)); return [q.id, [c.y.x, c.h.x]]; })) }; };
+  lay(S.boxes); if (!b) return; $('u', N(b)).style.height = Math.max(0, (S.now - b.s) * k) + 'px'; $('.nln', ng).style.transform = `translateY(${y(S.now)}px)`;
+  let g = null; const ok = a => { const e = r5(b.e + a); if (e <= S.now + 1e-6 || e - b.s < .5 - 1e-6 && a < 0) return null; const r = pushed(S.boxes, b.id, a); return r.wall || r.p.at(-1).e > 24 + 1e-6 ? null : r; };
+  const set = (a, lean) => { let n = 0, r = ok(0), s = Math.sign(a), stop = false; for (let i = 1; i <= Math.round(Math.abs(a) / .5); i++) { const q = ok(i * .5 * s); if (!q) { stop = true; break; } n = i * .5 * s; r = q; } if (g && n !== g.a) { hum(8); g.bump = false; } if (g && stop && !g.bump) { g.bump = true; hum(24); } if (g) { g.a = n; g.r = r; g.stop = stop; } lay(r.p, stop ? 0 : lean); return [n, r]; };
+  const save = (a, r) => { drag_ = false; if (!a) return lay(S.boxes); const last = r.p.at(-1), sheet_ = r.late > 1e-6 && last.id !== b.id && last.e > S.boxes.reduce((m, x) => Math.max(m, x.e), 0) + 1e-6; if (sheet_) { over(b, 'That moves your finish', a); lay(S.boxes); return; } const was = same_(S.boxes); S.boxes = r.p; again(); toast(`Now until ${clock(r.p.find(x => x.id === b.id).e)}.${r.moved ? ` ${r.moved === 1 ? 'One box' : r.moved + ' boxes'} moved.` : ''}`, () => { S.boxes = was; again(); }); };
+  grip.onpointerdown = e => { g = { y: e.clientY, a: 0, r: null }; drag_ = true; ng.classList.add('drag'); hum(12); try { grip.setPointerCapture(e.pointerId); } catch {} };
+  grip.onpointermove = e => { if (!g) return; const d = (e.clientY - g.y) / k, a = Math.round(d / .5) * .5; set(a, Math.max(-7, Math.min(7, (d - a) * k * .22))); };
+  grip.onpointerup = grip.onpointercancel = e => { if (!g) return; const q = g; g = null; ng.classList.remove('drag'); skipClick = true; setTimeout(() => { skipClick = false; }, 60); save(e.type === 'pointerup' ? q.a : 0, q.r); };
+  grip.onkeydown = e => { const s = e.key === 'ArrowDown' ? .5 : e.key === 'ArrowUp' ? -.5 : 0; if (!s) return; e.preventDefault(); const r = ok(s); if (r) { save(s, r); $('#grip', pane)?.focus(); } };
+}
+/* stopping in the middle of a box. The part you did stays, and the rest is a box of its own that can start again later */
+const record = b => { const s = Math.max(lastEnd() > S.now ? b.s : lastEnd(), b.s); if (S.now - s > 1e-6) S.acts.push({ s, e: S.now, t: b.t === 'away' ? null : b.t, n: b.n || null, deep: b.deep }); };
+function cutHere(b) { const left = r5(b.e - S.now); record(b); if (S.now - b.s < 1 / 24) S.boxes = S.boxes.filter(x => x.id !== b.id); else b.e = r5(S.now); return left; }
+const restOf = (b, s, left) => ({ id: 'b' + ++uid, from: b.id, s: r5(s), e: r5(s + left), t: b.t, deep: b.deep, part: 1 });
+function pack(first, from) { // the rest goes in first, and the boxes after it make room around whatever is fixed
+  const l = S.boxes.filter(b => b.s < from - 1e-6 && (b.e <= from + 1e-6 || fixed_(b))), F = S.boxes.filter(b => fixed_(b)).sort((a, b) => a.s - b.s), q = [...(first ? [first] : []), ...S.boxes.filter(b => !l.includes(b) && !fixed_(b)).sort((a, b) => a.s - b.s)]; let t = from;
+  for (const b of q) { const n = b.e - b.s; let x = Math.max(b.s, t); for (const f of F) if (x < f.e - 1e-6 && x + n > f.s + 1e-6) x = f.e; b.s = r5(x); b.e = r5(x + n); t = b.e; } if (first) S.boxes.push(first); sortB(); return S.boxes.at(-1).e;
+}
+const gapFor = (n, from, day = TODAY, to = 22) => { for (let s = r5(from); s + n <= to + 1e-6; s = r5(s + 1 / 12)) if (!S.plan[day].some(b => s < b.e - 1e-6 && s + n > b.s + 1e-6)) return s; return null; };
+const keep_ = () => { const p = same_(S.boxes), q = same_(S.plan[TODAY + 1] || []), a = same_(S.acts), h = S.hold, l = { ...S.lines }; return () => { S.boxes = p; if (S.plan[TODAY + 1]) S.plan[TODAY + 1] = q; S.acts = a; S.hold = h; S.lines = l; again(); }; };
+function stopHere(b) {
+  const left = r5(b.e - S.now), undo = keep_(), later_ = (() => { const w = b.e, was = b.e; b.e = r5(S.now); const g = gapFor(left, S.now + .5); b.e = was; return g; })(), tom = TODAY < 365 ? gapFor(left, 9, TODAY + 1) : null;
+  const fin = (msg, put) => { const line = $('#sl').value.trim(); cutHere(b); const a = S.acts.at(-1); if (line && a) S.lines[a.s] = line; put(line); closeSheet(); again(); toast(msg, undo); };
+  openSheet(top_('Stop here?', `${dur(left)} of ${esc(nameOf(b))} is left`) + `<input class="in" id="sl" placeholder="Where did you stop?" aria-label="Where did you stop?" autocomplete="off"><p class="s" style="margin:16px 2px 8px">When will you do the rest?</p><div class="stack">${later_ != null ? `<button class="opt" data-a="later">Later today<small class="num">${clock(later_)}</small></button>` : ''}${tom != null ? `<button class="opt" data-a="tom">Tomorrow<small class="num">${clock(tom)}</small></button>` : ''}<button class="opt" data-a="mine">I’ll pick it up myself<small>it waits here</small></button></div>`, {
+    later: () => fin(`The rest starts at ${clock(later_)}.`, () => { S.boxes.push(restOf(b, later_, left)); sortB(); }), tom: () => fin(`The rest is planned for tomorrow at ${clock(tom)}.`, () => S.plan[TODAY + 1].push(restOf(b, tom, left))), mine: () => fin('The rest waits here.', line => { S.hold = { t: b.t, deep: b.deep, left, line }; })
+  }, b);
+}
+function pickUp_() { const h = S.hold, undo = keep_(), c = cur(), s = c ? c.e : r5(S.now); S.hold = null; const e = pack(restOf(h, s, h.left), s); again(); toast(`Planned from ${clock(s)}.${e > FIN + 1e-6 ? ` Your day now ends at ${clock(e)}.` : ''}`, undo); }
+function stopOutside(n, until) { // something fixed begins in the middle of a box: it takes its time, and the rest of the box follows it
+  const b = cur(), undo = keep_(); let first = null; if (b) { const left = r5(b.e - S.now), work = kind(b) !== 'rest'; cutHere(b); if (work && left > 1e-6) first = restOf(b, until, left); } S.boxes.push({ id: 'b' + ++uid, s: r5(S.now), e: r5(until), t: 'away', n, deep: 0, fix: 1 }); const e = pack(first, until); return { undo, first, e };
+}
+function endRest(b) { const undo = keep_(), was = b.e, nx = b.t === 'away' && S.boxes.find(x => x.part && Math.abs(x.s - was) < 1e-6); record(b); if (S.now - b.s < 1 / 24) S.boxes = S.boxes.filter(x => x !== b); else b.e = r5(S.now); if (nx) { const n = nx.e - nx.s; nx.s = r5(S.now); nx.e = r5(S.now + n); } again(); toast(nx ? `${task(nx.t)?.n} goes on.` : 'Done resting.', undo); }
 /* running over: later boxes slide just far enough, and free time soaks it up */
 function pushed(list, id, add) {
-  const p = list.map(b => ({ ...b })).sort((a, b) => a.s - b.s), i = p.findIndex(b => b.id === id), fixed = p.filter((b, j) => j > i && b.t === 'lunch'); p[i].e = r5(p[i].e + add); let moved = 0, t = p[i].e;
+  const p = list.map(b => ({ ...b })).sort((a, b) => a.s - b.s), i = p.findIndex(b => b.id === id), fixed = p.filter((b, j) => j > i && fixed_(b)); p[i].e = r5(p[i].e + add); let moved = 0, t = p[i].e;
   const wall = fixed.find(f => p[i].s < f.e && t > f.s);
   for (const b of p.slice(i + 1)) { if (fixed.includes(b)) continue; const n = b.e - b.s; let x = Math.max(b.s, t); for (const f of fixed) if (x < f.e && r5(x + n) > f.s) x = f.e; if (x !== b.s) { b.s = x; b.e = r5(x + n); moved++; } t = b.e; }
   p.sort((a, b) => a.s - b.s); return { p, moved, wall, late: Math.max(0, p.at(-1).e - FIN) };
 }
-function over(b, title = 'How much longer?') {
+function over(b, title = 'How much longer?', first = .5) {
   const show = add => {
     const r = pushed(S.boxes, b.id, add), last = r.p.at(-1);
-    const no = r.wall || last.e > 24, txt = r.wall ? `Lunch is fixed at ${clock(r.wall.s)}, so this doesn’t fit.` : last.e > 24 ? 'That runs past midnight.' : r.late ? `${nameOf(last)} would end at ${clock(last.e)}, after your finish time of ${clock(FIN)}.` : r.moved ? `${r.moved === 1 ? 'One box moves' : r.moved + ' boxes move'} later. You still finish by ${clock(FIN)}.` : 'Nothing else has to move.';
+    const no = r.wall || last.e > 24, txt = r.wall ? `${nameOf(r.wall)} is fixed at ${clock(r.wall.s)}, so this doesn’t fit.` : last.e > 24 ? 'That runs past midnight.' : r.late ? `${nameOf(last)} would end at ${clock(last.e)}, after your finish time of ${clock(FIN)}.` : r.moved ? `${r.moved === 1 ? 'One box moves' : r.moved + ' boxes move'} later. You still finish by ${clock(FIN)}.` : 'Nothing else has to move.';
     const use = drop => { S.boxes = drop ? pushed(S.boxes.filter(x => x.id !== last.id), b.id, add).p : r.p; closeSheet(); if (S.tour < 0) go('today', 'plan'); toast('Plan updated. Changing it never lowers your score.'); };
     openSheet(top_(title, esc(nameOf(b))) + `<div class="row">${[.5, 1, 1.5].map(v => `<button class="pill f" style="text-align:center" data-a="m" data-v="${v}" aria-pressed="${v === add}">+${dur(v)}</button>`).join('')}</div><p style="margin:16px 0">${txt}</p>`
       + (r.late && !no && last.id !== b.id ? `<div class="stack"><button class="btn go" data-a="tom">Move ${esc(nameOf(last))} to tomorrow</button><button class="btn" data-a="use">Work later today</button></div>` : `<button class="btn go wide" data-a="use" ${no ? 'disabled' : ''}>Use this plan</button>`), { m: x => show(+x.dataset.v), use: () => use(false), tom: () => use(true) });
-  }; show(.5);
+  }; show(first);
 }
 
-/* ---------- Journal ---------- */
-function match() { let p = 0, h = 0; const last = S.acts.at(-1)?.e ?? 0; for (const b of S.boxes) for (let m = b.s; m < Math.min(b.e, last) - 1e-6; m += .5) { p++; if (S.acts.some(a => a.t === b.t && a.s <= m + 1e-6 && a.e > m + 1e-6)) h++; } return p ? Math.round(h / p * 100) : 0; }
-const deepDone = () => S.acts.reduce((t, a) => t + (a.deep ? a.e - a.s : 0), 0);
+/* ---------- Journal: the plan, and next to it what happened ---------- */
+function match() { let p = 0, h = 0; const last = S.acts.at(-1)?.e ?? 0; for (const b of S.boxes) for (let m = b.s; m < Math.min(b.e, last) - 1e-6; m = r5(m + 1 / 12)) { p++; if (S.acts.some(a => (a.t ? a.t === b.t : a.n && a.n === b.n) && a.s <= m + 1e-6 && a.e > m + 1e-6)) h++; } return p ? Math.round(h / p * 100) : 0; }
+const deepDone = () => S.acts.reduce((t, a) => t + (a.deep ? a.e - a.s : 0), 0), planAt = a => S.boxes.find(b => b.s <= a.s + 1e-6 && b.e > a.s + 1e-6), actName = a => task(a.t)?.n || a.n || 'No record';
+const JK = 96;
 V['today.journal'] = () => {
-  pane.innerHTML = `<div class="row" style="gap:28px;margin-bottom:16px"><div><p class="big num" style="font-size:40px">${dur(deepDone())}</p><small>deep, of ${dur(total(b => kind(b) === 'deep'))} planned</small></div><div><p class="big num" style="font-size:40px">${match()}%</p><small>plan match</small></div></div>`
-    + S.acts.map((a, i) => { const t = task(a.t), pl = S.boxes.find(b => b.s <= a.s && b.e > a.s), n = t?.n || a.n || 'No record', off = pl && pl.t !== a.t; return `<div class="item row" style="align-items:flex-start;gap:12px"><span class="s num" style="width:42px;flex:none;padding-top:1px">${clock(a.s)}</span><i class="bx ${t ? t.rest ? 'rest' : a.deep ? 'deep' : 'shallow' : 'none'}" style="--c:${hue(t)};width:12px;align-self:stretch;border-radius:4px;flex:none;min-height:24px"></i><div class="f"><h3>${esc(n)}</h3>${S.lines[a.s] ? `<p>${esc(S.lines[a.s])}</p>` : ''}${off ? `<p class="s">Planned: ${esc(nameOf(pl))}</p>` : ''}${!t && !a.n ? `<button class="link" style="padding:0" data-g="${i}">Same as the plan</button>` : ''}</div></div>`; }).join('')
-    + '<button class="btn wide" style="margin-top:8px" data-w>Write a line</button>';
-  pane.onclick = e => {
-    const g = e.target.closest('[data-g]'); if (g) { const a = S.acts[g.dataset.g], pl = S.boxes.find(b => b.s <= a.s && b.e > a.s); if (pl) { a.t = pl.t; a.deep = pl.deep; again(); } }
-    if (e.target.closest('[data-w]')) { openSheet(top_('Write a line', clock(S.now)) + '<input class="in" id="wl" placeholder="One line about right now" aria-label="Journal line" autocomplete="off"><button class="btn go wide" style="margin-top:12px" data-a="ok">Add</button>', { ok: () => { const v = $('#wl').value.trim(); if (!v) return $('#wl').focus(); const a = S.acts.at(-1); if (a) S.lines[a.s] = (S.lines[a.s] ? S.lines[a.s] + ' ' : '') + v; closeSheet(); again(); } }); $('#wl').focus(); }
-  };
+  const A = S.acts, did = S.todos.filter(t => t.done != null), t0 = Math.floor(Math.min(A[0]?.s ?? S.now, S.boxes[0] ? sortB()[0].s : 24, S.now)), t1 = Math.max(S.now, t0 + .5), y = h => (h - t0) * JK + 10, pl = S.boxes.filter(b => b.s < t1 - 1e-6); A.forEach((a, i) => { a.id ??= 'a' + ++uid; });
+  pane.innerHTML = `<div class="row" data-e="nums" style="gap:28px;margin-bottom:12px"><div><p class="big num" id="jd" style="font-size:40px">${dur(deepDone())}</p><small>deep, of ${dur(total(b => kind(b) === 'deep'))} planned</small></div><div><p class="big num" id="jm" style="font-size:40px">${match()}%</p><small>went as planned</small></div></div>`
+    + (A.length ? `<div id="jr" data-e="jr" style="height:${y(t1) + 16}px"><div class="jh"><span>Planned</span><span>What happened</span></div>${Array.from({ length: Math.floor(t1 + 1e-6) - t0 + 1 }, (_, i) => `<b class="nt" data-h="${t0 + i}" style="transform:translateY(${y(t0 + i) - 9}px)">${t0 + i}:00</b><i class="jl" style="transform:translateY(${y(t0 + i)}px)"></i>`).join('')}
+      ${pl.map(b => `<div class="bx jp ${kind(b)}" style="--c:${hue(task(b.t))};transform:translateY(${y(b.s)}px);height:${(Math.min(b.e, t1) - b.s) * JK - 3}px"><span>${esc(nameOf(b))}</span></div>`).join('')}
+      ${A.map(a => `<button class="bx ja ${kind({ t: a.t, deep: a.deep })}${a.t || a.n ? '' : ' gap'}" data-b="${a.id}" style="--c:${hue(task(a.t))}"><span>${esc(actName(a))}</span><small>${S.lines[a.s] ? esc(S.lines[a.s]) : a.t || a.n ? '' : 'Tap to fill in'}</small></button>`).join('')}
+      ${A.map((a, i) => `<button class="je" data-i="${i}" aria-label="When ${esc(actName(a))} ended. Use the up and down arrows"><i></i></button>`).join('')}<b class="nt me" id="jt" hidden></b></div><p class="s" data-e="jt" style="margin:6px 2px 0">Drag a small handle to when you really stopped. Tap a box to change it.</p>` : '<p class="s" data-e="none" style="padding:14px 0">Nothing yet. What you do shows up here, next to your plan.</p>')
+    + `<form id="jadd" data-e="jadd" class="row" style="margin-top:14px"><input class="in f" id="wl" placeholder="One line about right now" aria-label="Journal line" autocomplete="off" enterkeyhint="done"><button class="btn go">Add</button></form>`
+    + (did.length ? `<h3 class="gh" data-e="gd">To-dos done today</h3>${did.map(t => trow(t)).join('')}` : '');
+  $('#jadd').onsubmit = e => { e.preventDefault(); const v = $('#wl').value.trim(); if (!v) return $('#wl').focus(); let a = S.acts.at(-1); if (!a) { const b = cur(); a = { s: b ? b.s : r5(S.now - .5), e: S.now, t: b?.t || null, n: b ? null : 'Something else', deep: b?.deep || 0 }; S.acts.push(a); } S.lines[a.s] = (S.lines[a.s] ? S.lines[a.s] + ' ' : '') + v; again(); const n = $(`[data-b="${a.id}"]`, pane); mv(n, [{ scale: .97 }, { scale: 1 }], 420, '--pop'); toast('Noted.'); };
+  const st = new Strip(), jt = $('#jt', pane), N = a => $(`[data-b="${a.id}"]`, pane), E = $$('.je', pane); let g = null;
+  const lay = () => A.forEach((a, i) => { const n = N(a), h = (a.e - a.s) * JK - 3; st.to(n, y(a.s), h); n.classList.toggle('tiny', h < 22); n.classList.toggle('thin', h < 13); n.classList.toggle('tall', h >= 42); n.style.setProperty('--l', Math.max(1, Math.floor((h - 26) / 18))); st.to(E[i], y(a.e) - 22); }), nums = () => { for (const [q, t] of [['#jd', dur(deepDone())], ['#jm', match() + '%']]) { const n = $(q, pane); if (n.textContent !== t) { n.textContent = t; roll(n); } } };
+  if (A.length) lay();
+  const move = (i, e) => { const a = A[i], b = A[i + 1], join = b && Math.abs(b.s - a.e) < 1e-6; e = Math.max(a.s + 1 / 12, Math.min(join ? b.e - 1 / 12 : b ? b.s : S.now, r5(e))); e = r5(e); if (Math.abs(e - a.e) < 1e-6) return false; a.e = e; if (join) { const l = S.lines[b.s]; if (l != null) { delete S.lines[b.s]; S.lines[e] = l; } b.s = e; } return true; };
+  const told = e => { jt.hidden = false; jt.textContent = clock(e); st.to(jt, y(e) - 9); $$('[data-h]', pane).forEach(n => { n.style.opacity = Math.abs(+n.dataset.h - e) * JK < 17 ? 0 : ''; }); }, quiet_ = () => { jt.hidden = true; $$('[data-h]', pane).forEach(n => { n.style.opacity = ''; }); };
+  E.forEach((n, i) => {
+    n.onpointerdown = e => { g = { i, y: e.clientY, e: A[i].e }; drag_ = true; n.classList.add('on'); hum(12); if (jt.hidden) st.m.delete(jt); told(A[i].e); try { n.setPointerCapture(e.pointerId); } catch {} };
+    n.onpointermove = e => { if (g?.i !== i) return; if (move(i, g.e + (e.clientY - g.y) / JK)) { hum(5); told(A[i].e); lay(); nums(); } };
+    n.onpointerup = n.onpointercancel = () => { if (g?.i !== i) return; g = null; drag_ = false; n.classList.remove('on'); quiet_(); skipClick = true; setTimeout(() => { skipClick = false; }, 60); };
+    n.onkeydown = e => { const s = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!s) return; e.preventDefault(); if (move(i, A[i].e + s / 12)) { lay(); nums(); } };
+  });
+  pane.onclick = e => { if (skipClick || rowClick(e)) return; const n = e.target.closest('.ja'); if (n) actSheet(A.find(a => a.id === n.dataset.b)); };
 };
+function actSheet(a) {
+  const pl = planAt(a), same = pl && pl.t !== a.t; let t = a.t;
+  openSheet(top_(esc(actName(a)), `${clock(a.s)} to ${clock(a.e)}, ${dur(a.e - a.s)}`) + (same && kind(pl) !== 'none' ? `<button class="btn wide" style="margin-bottom:12px" data-a="same">Same as the plan: ${esc(nameOf(pl))}</button>` : '') + `<input class="in" id="al" value="${esc(S.lines[a.s] || '')}" placeholder="One line about it" aria-label="Journal line" autocomplete="off"><p class="s" style="margin:14px 2px 8px">What it was</p><div class="row w">${TASKS.map(k => pillOn('t', k.id, `${k.rest ? '' : `<i class="sw3" style="--c:${hue(k)}"></i>`}${esc(k.n)}`, k.id === t)).join('')}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Save</button>`, {
+    t: x => { t = x.dataset.v; $$('[data-a=t]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); }, same: () => { a.t = pl.t; a.n = pl.n || null; a.deep = pl.deep; closeSheet(); again(); },
+    ok: () => { const v = $('#al').value.trim(); if (v) S.lines[a.s] = v; else delete S.lines[a.s]; if (t !== a.t) { a.t = t; a.n = null; a.deep = pl?.t === t ? pl.deep : task(t).deep || 0; } closeSheet(); again(); }
+  }, a);
+}
 
 /* ---------- the check-in and the dot, over a simulated app ---------- */
 const other = $('#other'), dot = $('#dot'), fan = $('#fan'); let run = 0;
@@ -521,11 +688,11 @@ $('#lines').innerHTML = [92, 100, 84, 97, 60, 0, 95, 88, 100, 71, 0, 98, 90, 94,
 const openOther = () => { other.classList.add('on'); other.inert = false; return mv(other, [{ transform: 'translateY(100%)' }, { transform: 'none' }]); };
 const lastEnd = () => S.acts.at(-1)?.e ?? cur()?.s ?? S.now;
 function log(t, n, hrs, deep) { const last = lastEnd(), from = Math.max(last, r5(S.now - hrs)), b = cur(); if (from > last && b) S.acts.push({ s: last, e: from, t: b.t, deep: b.deep }); if (S.now > from) S.acts.push({ s: from, e: S.now, t, n, deep }); }
-async function leave(msg) { other.inert = true; other.classList.remove('ask'); await hideSheet(card); dot.style.visibility = fan.style.visibility = 'hidden'; if (S.tour < 0) go('today', 'journal', true); await mv(other, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 380); other.classList.remove('on'); fire('answered'); if (S.tour < 0) toast(msg || 'Noted in your journal.'); }
+async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); await hideSheet(card); dot.style.visibility = fan.style.visibility = 'hidden'; if (S.tour < 0) go('today', to, true); await mv(other, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 380); other.classList.remove('on'); fire('answered'); if (S.tour < 0) toast(msg || 'Noted in your journal.'); }
 function askCard() {
   const b = cur(); other.classList.add('ask');
-  const act = { on: x => { x.classList.add('hit'); log(b.t, null, 9, b.deep); setTimeout(leave, 260); }, else: pick, brk: () => { log('break', null, .5, 0); leave('Break noted.'); }, no: () => leave('That time waits in your journal.') }; onCard = act;
-  swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:26px;margin:2px 0 14px">What are you doing?</h2><div class="stack"><button class="opt" data-a="on">On it<small>${esc(nameOf(b))}</small></button><button class="opt" data-a="else">Something else</button><button class="opt" data-a="brk">On a break</button></div><button class="link wide" style="text-align:center;margin-top:6px" data-a="no">Not now</button>`);
+  const act = { on: x => { x.classList.add('hit'); log(b.t, null, 9, b.deep); setTimeout(leave, 260); }, else: pick, brk: () => { log('break', null, .5, 0); leave('Break noted.'); }, no: () => leave('That time waits in your journal.'), k: x => tick(x.dataset.k) }; const w = S.tour < 0 ? offer(kind(b) === 'rest' ? 'rest' : kind(b), 15, b.t)[0] : null; onCard = act;
+  swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:26px;margin:2px 0 14px">What are you doing?</h2><div class="stack"><button class="opt" data-a="on">On it<small>${esc(nameOf(b))}</small></button><button class="opt" data-a="else">Something else</button><button class="opt" data-a="brk">On a break</button></div>${w ? `<div class="wtd"><small>Also waiting</small>${trow(w).replace('data-k=', 'data-a="k" data-k=')}</div>` : ''}<button class="link wide" style="text-align:center;margin-top:6px" data-a="no">Not now</button>`);
 }
 function pick() {
   other.classList.add('ask'); onCard = { t: x => { const t = task(x.dataset.id); howLong(t.n, t.id, t.deep); }, new: () => { onCard = { k: x => { const n = $('#cn').value.trim(); n ? howLong(n, null, +x.dataset.d) : $('#cn').focus(); } }; swap(card, '<h2 style="margin-bottom:12px">Add new</h2><input class="in" id="cn" placeholder="Name of the task" aria-label="Name of the task" autocomplete="off"><div class="row" style="margin-top:12px"><button class="btn f" data-a="k" data-d="0">Shallow</button><button class="btn go f" data-a="k" data-d="1">Deep</button></div>'); $('#cn').focus(); } };
@@ -546,7 +713,17 @@ dot.onclick = () => {
   fan.innerHTML = '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; $$('button', fan).forEach((b, i) => mv(b, [{ opacity: 0, transform: `translateX(${l ? -20 : 20}px)` }, { opacity: 1, transform: 'none' }], 380, '--settle', i * 40));
 };
 fan.onclick = e => { const f = e.target.closest('[data-f]')?.dataset.f, b = cur(); if (!f) return; dot.style.visibility = fan.style.visibility = 'hidden'; if (f === 'on') { log(b.t, null, 9, b.deep); leave(); } if (f === 'else') pick(); if (f === 'brk') { log('break', null, .5, 0); leave('Break noted.'); } };
-async function moment(kindOf) { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) kindOf === 'dot' ? dotIn() : askCard(); }
+function freeCard() { // once, when a break begins
+  const b = cur(), l = offer('rest', (b.e - S.now) * 60).slice(0, 3); other.classList.add('ask'); onCard = { k: x => { tick(x.dataset.k); const n = $('#fc'); if (n.textContent !== 'Done') { n.textContent = 'Done'; roll(n); } }, no: () => leave(l.some(t => t.done != null) ? 'Ticked off. Enjoy the rest of your break.' : 'Enjoy your break.', 'now') };
+  swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:26px;margin:2px 0 4px">Break until ${clock(b.e)}</h2><p class="s" style="margin-bottom:8px">These fit, if you feel like it.</p>${l.map(t => trow(t).replace('data-k=', 'data-a="k" data-k=')).join('')}<button class="btn go wide" style="margin-top:14px" data-a="no" id="fc">Just rest</button>`);
+}
+function stopCard(until) { // the same card for anything that is fixed and comes from outside the box
+  const b = cur(), s = S.now, len = until - s, W = b.e - b.s + len, bar = (k, h, t, c = '') => `<div class="bx ${k}" style="--c:${hue(task(b.t))};flex:${(h / W).toFixed(3)} 1 0;${c}">${t}</div>`; other.classList.add('ask'); hum([20, 60, 20]);
+  const goNow = () => { const q = stopOutside('Fixed stop', until); leave(q.first ? `The rest starts again at ${clock(q.first.s)}.` : 'Your box is closed.', 'now'); };
+  onCard = { ok: goNow, five: () => { S.now = r5(S.now + 1 / 12); goNow(); } };
+  swap(card, `<p class="s num">${clock(s)}</p><h2 style="font-size:26px;margin:2px 0 4px">Time to stop</h2><p>${esc(nameOf(b))} pauses here. The other ${dur(b.e - s)} starts again at ${clock(until)}.</p><div class="cutbar num" aria-hidden="true">${bar(kind(b), s - b.s, dur(s - b.s))}${bar('rest', len, 'Stop')}${bar(kind(b), b.e - s, dur(b.e - s))}</div><div class="stack"><button class="btn go" data-a="ok">I’ve stopped</button><button class="btn" data-a="five">5 more minutes</button></div><p class="s" style="margin-top:12px">This is for anything with a fixed time, like a prayer or an appointment.</p>`);
+}
+async function moment(kindOf, x) { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) kindOf === 'dot' ? dotIn() : kindOf === 'free' ? freeCard() : kindOf === 'stop' ? stopCard(x) : askCard(); }
 
 /* ---------- one question at a time ---------- */
 const ask = $('#ask');
@@ -574,7 +751,7 @@ function boxEnd(b) {
 function shutdown() {
   const gap = S.acts.find(a => !a.t && !a.n), Q = [], eve = [];
   if (gap) Q.push({ h: `${clock(gap.s)} to ${clock(gap.e)} has no record`, p: 'Guessing isn’t needed. Empty is fine.', b: () => opts([['same', 'Same as the plan'], ['no', 'Leave it empty']]), on: (x, q) => { if (q === 'same') { const b = S.boxes.find(z => z.s <= gap.s && z.e > gap.s); if (b) { gap.t = b.t; gap.deep = b.deep; } } } });
-  S.notes.forEach(n => Q.push({ h: `“${esc(n)}”`, p: 'You caught this thought today. Where does it go?', b: () => opts([['p', 'A project'], ['s', 'Tomorrow’s small tasks'], ['d', 'A date'], ['x2', 'Delete it']]) }));
+  S.notes.forEach(n => Q.push({ h: `“${esc(n)}”`, p: 'You caught this thought today. Where does it go?', b: () => opts([['p', 'A project'], ['s', 'My to-dos'], ['d', 'A date'], ['x2', 'Delete it']]), on: (x, q) => { S.notes = S.notes.filter(m => m !== n); if (q === 's') S.todos.push(td(n, 1, 10)); } }));
   Q.push({ h: 'Invoices: two are left', p: 'Give the rest a place, so you can stop thinking about it.', b: () => opts([['a', 'Tomorrow'], ['b', 'Another day'], ['c', 'Holding list'], ['d', 'Drop it']]) },
     { h: 'Your daily habits', b: () => ['Read 20 pages', 'Walk for 30 minutes', 'Phone out of the bedroom'].map(t => `<button class="mile" data-q="h" aria-pressed="false"><span class="tick">${TICK}</span>${t}</button>`).join('') + nextB(), on: (x, q) => { if (q === 'h') { x.setAttribute('aria-pressed', x.getAttribute('aria-pressed') !== 'true'); return false; } } },
     { h: 'Tomorrow', p: `Friday has ${dur(dayDeep(8))} of deep work planned.`, b: () => opts([['f', 'Fill my day'], ['l', 'Plan it in the morning']]) },
@@ -1020,6 +1197,7 @@ const coach = $('#coach'), welcome = $('#welcome'); let startAt = 11, held = fal
 const nextFree = () => { let h = Math.max(9, Math.ceil(Math.max(9, ...S.boxes.map(b => b.e)))); while (h < 23 && !free(h, h + 1)) h++; return h; };
 const tourBox = () => { let b = sortB().find(x => task(x.t) && !task(x.t).rest); if (!b) { b = free(9, 10) ? box(9, 10, 'prop') : box(nextFree(), nextFree() + 1, 'prop'); S.boxes.push(b); } return b; };
 const click = s => () => $(s)?.click();
+async function demoTodo() { const t = openT().find(q => qOf(q) !== 0), n = t && $(`[data-td="${t.id}"]`, pane); if (!n || lift) return; n.scrollIntoView?.({ block: 'center' }); const q = n.getBoundingClientRect(), a = pane.getBoundingClientRect(), x0 = q.left + 90, y0 = q.top + 20, l = lift = liftUp(t, n, x0, y0); await wait(calm() ? 50 : 700); const x1 = a.left + a.width * .25, y1 = a.top + a.height * .25; for (let i = 1; i <= 20 && lift === l; i++) { l.move(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20); await wait(calm() ? 1 : 28); } await wait(calm() ? 50 : 500); if (lift === l) { l.drop(x1, y1); lift = null; } }
 const STEPS = [
   { on: 'made', t: 'Make a box', p: () => '<b>Double tap</b> anywhere. That switches the page from scrolling to planning, and nothing else.', show: () => page?.show(9.5, 10.5) },
   { on: 'task', skip: () => !(sheetOpen() && $('#sheet .tasks')), t: 'Give it a job', p: () => 'Pick what this time is for. A task keeps its color everywhere in the app.', show: click('#sheet [data-id=prop]') },
@@ -1030,10 +1208,11 @@ const STEPS = [
   { on: 'closer', enter: () => { closeSheet(); app.classList.add('tz'); }, t: 'Near and far', p: () => 'Scroll through your hours as usual. Tap <b>Whole day</b>, or pinch, to see them on one sheet.', show: () => page?.look(), next: 1 },
   { on: 'answered', enter: () => { app.classList.remove('tz'); const b = tourBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'The quiet dot', p: () => 'Now you’re working, in another app. Every 30 minutes this dot appears without a sound. Tap it, then <b>On it</b>. You can also ignore it.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(700); } $('#fan [data-f=on]')?.click(); } },
   { on: 'ended', enter: () => { boxEnd(tourBox()); }, t: 'When the box ends', p: () => 'Say how it went and leave yourself one line. Next time you’ll know exactly where to start.', show: async () => { $('#q1') && ($('#q1').value = 'Stopped at the price table.'); ($('#ask [data-q=n]') || $('#ask [data-q=done]'))?.click(); } },
-  { enter: () => go('today', 'journal', true), t: 'Plan, and what happened', p: () => 'The Journal keeps what you really did, next to what you planned. That gap teaches you how long things take.', next: 1 },
+  { enter: () => go('today', 'journal', true), t: 'Plan, and what happened', p: () => 'The Journal shows your plan on the left and what you really did on the right. <b>Drag a small handle</b> to when you really stopped. That gap teaches you how long things take.', next: 1 },
+  { on: 'sorted', enter: () => go('today', 'todo', true), t: 'Small things wait here', p: () => '<b>Keep still</b> on a to-do, then carry it to one of the four groups. <b>Do first</b> may show up during shallow work. The rest wait for breaks, and deep work is never interrupted.', show: () => demoTodo(), next: 1 },
   { on: 'carried', enter: () => { S.boxes = sample(); go('week', 'plan', true); }, t: 'Your week on one line', p: () => 'The more work a day holds, the lower it hangs. <b>Keep still on a box</b>, carry it to a lighter day, and watch the line. Past days stay as they are.', show: () => page?.demo?.(), next: 1 },
   { on: 'looked', enter: () => { S.threads = false; go('month', 'plan', true); }, t: 'Your month in boxes', p: () => 'Every day shows its boxes, as in Week. <b>Glide</b> over the days to read them. Tap a day to open it, or double tap to plan it.', show: () => page?.demo?.(), next: 1 },
-  { enter: () => go('today', 'plan', true), t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> seven days on one line, and a short review.<br><b>Month:</b> your days in boxes, the whole year, and your events.<br><b>Analytics:</b> your deep hours, compared and in reports.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
+  { enter: () => go('today', 'plan', true), t: 'Where things live', p: () => '<b>Today:</b> plan, now, to-dos and journal.<br><b>Week:</b> seven days on one line, and a short review.<br><b>Month:</b> your days in boxes, the whole year, and your events.<br><b>Analytics:</b> your deep hours, compared and in reports.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
 function fire(ev, d) {
   if (S.tour < 0) return; const s = STEPS[S.tour];
   if (ev === 'start') held = true;
@@ -1068,8 +1247,8 @@ function hello() {
 }
 
 /* ---------- menu, help, settings ---------- */
-function reset(now, today = TODAY) { TODAY = today; S.now = now; S.day = TODAY; S.week = weekOf(TODAY); S.mon = dm(TODAY)[1]; S.whole = false; S.plan = month(); S.done = past(); S.since = -60; S.rw = weekOf(TODAY) - 7; S.rm = dm(TODAY)[1]; S.cmp = 'week'; S.events = calendar(); S.acts = history(now); S.lines = { ...LINES }; go('today', 'plan', true); }
-const TRY = [[() => TODAY === LATER ? 'Back to January' : 'See the app after four months of use', () => { reset(14.5, TODAY === LATER ? 7 : LATER); go('month', 'plan'); toast(`Sample days up to ${dname(TODAY)}.`); }], ['Analytics in your first week', () => { reset(14.5, 7); S.since = 4; S.rw = 4; for (const n in S.done) if (n < 4) delete S.done[n]; go('stats', 'compare'); }], ['A check-in arrives', () => { reset(14.5); S.acts = history(14); moment('card'); }], ['The dot in deep work', () => { reset(9.5); S.acts = []; S.lines = {}; moment('dot'); }], ['A box ends', () => { reset(10.9); S.acts = history(10.5); boxEnd(S.boxes[0]); }], ['Running over', () => { reset(14.5); go('today', 'now'); over(cur()); }], ['Close the day', () => { reset(17); shutdown(); }]];
+function reset(now, today = TODAY) { TODAY = today; S.now = now; S.day = TODAY; S.week = weekOf(TODAY); S.mon = dm(TODAY)[1]; S.whole = false; S.plan = month(); S.done = past(); S.since = -60; S.rw = weekOf(TODAY) - 7; S.rm = dm(TODAY)[1]; S.cmp = 'week'; S.events = calendar(); S.acts = history(now); S.lines = { ...LINES }; S.notes = ['Ask about the hosting bill', 'Try a one-page price table']; S.todos = someTodos(); S.show = [1, 0, 0, 0]; S.draft = { n: '', imp: 0, urg: 0 }; S.hold = S.nk = null; S.tby = 'q'; S.tdone = false; go('today', 'plan', true); }
+const TRY = [[() => TODAY === LATER ? 'Back to January' : 'See the app after four months of use', () => { reset(14.5, TODAY === LATER ? 7 : LATER); go('month', 'plan'); toast(`Sample days up to ${dname(TODAY)}.`); }], ['Analytics in your first week', () => { reset(14.5, 7); S.since = 4; S.rw = 4; for (const n in S.done) if (n < 4) delete S.done[n]; go('stats', 'compare'); }], ['A check-in arrives', () => { reset(14.5); S.acts = history(14); moment('card'); }], ['The dot in deep work', () => { reset(9.5); S.acts = []; S.lines = {}; moment('dot'); }], ['A box ends', () => { reset(10.9); S.acts = history(10.5); boxEnd(S.boxes[0]); }], ['Running over', () => { reset(14.5); go('today', 'now'); over(cur()); }], ['Close the day', () => { reset(17); shutdown(); }], ['A break, with to-dos that fit', () => { reset(11); moment('free'); }], ['A fixed stop in the middle of deep work', () => { reset(10.25); moment('stop', 10.75); }]];
 function menu() {
   const lk = root.dataset.look || '';
   openSheet(top_('Menu') + `<button class="opt" data-a="tour">Start the guide again</button><p class="s" style="margin:16px 0 8px">Try a moment</p><div class="stack">${TRY.map((t, i) => `<button class="opt" style="min-height:50px" data-a="try" data-i="${i}">${typeof t[0] === 'function' ? t[0]() : t[0]}</button>`).join('')}</div>
