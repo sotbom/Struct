@@ -123,11 +123,17 @@ function seasonSheet() {
 }
 
 /* ---------- the adhaan: work closes, whatever it was. One line on where you stopped, and nothing else is asked ---------- */
+/* quiet from the adhaan until you say you're back. No check-in, dot, break card or to-do may come up while this gives a prayer. moment() asks it first */
+const prayerOn = (t = S.now) => {
+  if (!praying(S.who)) return null; const l = (S.plan[TODAY] || []).filter(b => b.k === 'pray' && b.s <= t + EPS_), p = l.sort((a, b) => a.s - b.s).at(-1);
+  return p && (t < p.e - EPS_ || S.pray?.p === p.id && S.tour < 0) ? p : null;
+};
+const hush = p => toast(`It’s quiet for ${p.n}. Questions wait until you’re back.`);
 const afterPrayer = t => Math.max(t, ...S.boxes.filter(b => b.k === 'pray' && b.e <= S.now + EPS_).map(b => b.e)); // time spent praying belongs to no box
 const running = p => S.boxes.find(b => worky(b) && b.s < p.s - EPS_ && Math.abs(b.e - p.s) < EPS_), restOfIt = (p, id) => S.boxes.find(b => b.part && b.s >= p.e - EPS_ && b.from === id);
 function adhaan() {
-  const p = cur(); if (p?.k !== 'pray') return; const b = running(p); other.classList.add('ask'); hum(30);
-  onCard = { ok: () => { const line = $('#sl')?.value.trim() || ''; if (b) { S.now = p.s; record(b); const a = S.acts.at(-1); if (line && a) S.lines[a.s] = line; } S.pray = { id: b?.id, line }; leave('Paused.', 'now'); } };
+  const p = cur(); if (p?.k !== 'pray') return; const b = running(p); fanTo(false); dotOut(); other.classList.add('ask'); hum(30);
+  onCard = { ok: () => { const line = $('#sl')?.value.trim() || ''; if (b) { S.now = p.s; record(b); const a = S.acts.at(-1); if (line && a) S.lines[a.s] = line; } S.pray = { id: b?.id, line, p: p.id }; leave('Paused.', 'now'); } };
   swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:28px;margin:2px 0 4px">${p.n}</h2><p>${b ? `${esc(nameOf(b))} pauses here. ` : ''}The congregation is at ${clock(p.at)}.</p>${b ? '<input class="in" id="sl" style="margin-top:18px" placeholder="Where did you stop?" aria-label="Where did you stop?" autocomplete="off" enterkeyhint="done">' : ''}<button class="btn go wide" style="margin-top:12px" data-a="ok">${b ? 'Pause here' : 'Go'}</button>`);
 }
 async function adhaanNow() { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) adhaan(); }
@@ -138,7 +144,7 @@ function prayNow(p) { // Now, while you're away
   pane.onclick = e => { if (e.target.closest('[data-o]')) backFrom(p, r, line); };
 }
 function backFrom(p, rest, line) { // the rest of your box, or what comes next
-  const was = S.now, now_ = Math.max(S.now, p.e), next = sortB().find(b => b.k !== 'pray' && b !== rest && b.s >= p.e - EPS_), undo = () => { S.now = was; }; // in this prototype the clock moves on to the end of the prayer
+  const was = S.now, pray_ = S.pray, now_ = Math.max(S.now, p.e), next = sortB().find(b => b.k !== 'pray' && b !== rest && b.s >= p.e - EPS_), undo = () => { S.now = was; S.pray = pray_; }; // in this prototype the clock moves on to the end of the prayer
   const take = b => { const back = keep_(); S.now = now_; S.pray = null; if (b && b.s > now_ + EPS_) { S.boxes = S.boxes.filter(x => x !== b); pack({ ...b, s: now_, e: r5(now_ + b.e - b.s) }, now_); } closeSheet(); again(); roll($('[data-e=top]', pane)); toast(b ? `${nameOf({ ...b, part: 0 })} ${b === rest ? 'goes on' : 'is next'}.` : 'Welcome back.', () => { undo(); back(); }); };
   if (!rest || !next || next.s - p.e > 2) return take(rest || (next && next.s - p.e < 1 / 12 ? next : null));
   openSheet(top_('Welcome back', '', '') + `<div class="stack"><button class="opt long" data-a="rest"><span class="f">Go on with ${esc(nameOf({ ...rest, part: 0 }))}<small>${line ? esc(line) : `${dur(rest.e - rest.s)} left`}</small></span></button><button class="opt long" data-a="next"><span class="f">Start ${esc(nameOf(next))}<small>${dur(next.e - next.s)}${worky(rest) ? ', and the rest comes after it' : ''}</small></span></button></div>`, { rest: () => take(rest), next: () => take(next) });
