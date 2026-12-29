@@ -43,7 +43,7 @@ function columns(box, read, { h = 176 } = {}) {
     while (P.length < G.length) { const p = { r: mk('rest_'), p: mk('prev'), c: mk('cur'), t: el('<span class="num"><em></em></span>'), x: new Spring(W, SP.move), o: new Spring(first ? 1 : 0, SP.fade, .01) }, z = geo(P.length); bars.append(p.t); P.push(p); if (first) p.x.set(z.x + z.g / 2); for (const [q, x] of [[p.r, z.b], [p.p, z.b], [p.c, z.a]]) q.s.put(first ? x : W, base, first ? z.w : 4, 0, 'new'); }
     v++; P.forEach((p, i) => {
       const q = G[i]; if (!q) { p.gone = true; p.x.go(W + 24); p.o.go(0); return; } const z = geo(i), n = p.t.firstChild, R = q.rest || 0, V_ = q.prev || 0; p.gone = false; p.o.go(1); p.x.go(z.x + z.g / 2); if (n.textContent !== q.l) { const had = n.textContent; n.textContent = q.l; if (had) mv(n, [{ opacity: .15 }, { opacity: 1 }], 260, null); }
-      p.t.classList.toggle('now_', !!q.now); p.c.n.className = 'cur' + (q.lo ? ' lo' : '') + (q.cur > 1 / 120 ? '' : ' nil'); p.p.n.className = 'prev' + (R > 1 / 120 ? ' part' : V_ > 1 / 120 ? '' : ' nil'); p.to = { c: [z.a, tall(q.cur, k, !q.to && !q.bare), z.w], p: [z.b, tall(V_, k, !q.to && !one && R <= 1 / 120), z.w], r: [z.b, tall(V_ + R, k), z.w] }; p.r.n.classList.toggle('none_', R <= 1 / 120);
+      p.t.classList.toggle('now_', !!q.now); p.c.n.className = 'cur' + (q.lo ? ' lo' : '') + (p.c.nil ? ' nil' : ''); p.p.n.className = 'prev' + (R > 1 / 120 ? ' part' : '') + (p.p.nil ? ' nil' : ''); p.to = { c: [z.a, tall(q.cur, k, !q.to && !q.bare), z.w], p: [z.b, tall(V_, k, !q.to && !one && R <= 1 / 120), z.w], r: [z.b, tall(V_ + R, k), z.w] }; p.r.n.classList.toggle('none_', R <= 1 / 120);
     });
     run_();
   }
@@ -52,7 +52,7 @@ function columns(box, read, { h = 176 } = {}) {
       if (dead) return false; let m = scale.step(dt);
       L.forEach((q, t) => { const a = q.o.step(dt), y = base - t * scale.x; m = a || m; if (!a && !q.o.x) { q.n.remove(); L.delete(t); return; } q.n.style.transform = `translateY(${y.toFixed(1)}px)`; q.n.style.opacity = Math.max(0, Math.min(q.o.x, (y + 6) / 12)).toFixed(2); });
       P.forEach(p => {
-        for (const [k, q] of [['c', p.c], ['p', p.p], ['r', p.r]]) { const [x, hh, w] = p.gone ? [W + 4, 0, 4] : p.to[k]; const put = () => q.s.at(v, x, base - hh, Math.max(1, w), Math.max(.01, hh)); put(); if (q.s.step(dt)) m = true; else put(); const H = q.s.h, s = q.n.style; s.visibility = H > 1.2 ? 'visible' : 'hidden'; s.transform = `translate(${q.s.x.toFixed(1)}px,${(q.s.y).toFixed(1)}px)`; s.width = q.s.w.toFixed(1) + 'px'; s.height = H.toFixed(1) + 'px'; }
+        for (const [k, q] of [['c', p.c], ['p', p.p], ['r', p.r]]) { const [x, hh, w] = p.gone ? [W + 4, 0, 4] : p.to[k]; const put = () => q.s.at(v, x, base - hh, Math.max(1, w), Math.max(.01, hh)); put(); if (q.s.step(dt)) m = true; else put(); const H = q.s.h, s = q.n.style; if (q.nil !== H < 3) q.n.classList.toggle('nil', q.nil = H < 3); s.visibility = H > 1.2 ? 'visible' : 'hidden'; s.transform = `translate(${q.s.x.toFixed(1)}px,${(q.s.y).toFixed(1)}px)`; s.width = q.s.w.toFixed(1) + 'px'; s.height = H.toFixed(1) + 'px'; }
         m = p.x.step(dt) | p.o.step(dt) || m; p.t.style.transform = `translateX(${(p.x.x - 30).toFixed(1)}px)`; p.t.style.opacity = p.o.x.toFixed(2);
       }); if (!m) going = false; return !!m;
     });
@@ -114,7 +114,7 @@ function reportView(kind_) {
     words($('#an'), `Deep work ${when ? when + (wk_ ? 'week' : 'month') : wk_ ? `from ${WHEN.stats()}` : `in ${mName(S.rm)}`}${r.run ? ', so far' : ''}`); words($('#av'), huge(r.sum)); words($('#ad'), r.vs.lead); shift($('.aim', pane), () => words($('#am'), r.vs.more)); $('.aim i', pane).style.transform = off100(r.sum / r.aim);
     words($('#ag'), r.aim < .01 ? 'No workdays to count, so there’s no target.' : `${Math.round(r.sum / r.aim * 100)}% of ${wk_ && !r.offs ? `your weekly target of ${dur(r.aim)}` : `${dur(about_)}, your weekly target over ${r.span} workday${r.span === 1 ? '' : 's'}`}`); r1(null); r2(null);
     C1.set(r.by, `Deep work: ${r.by.map(q => `${q.name} ${hr0(q.cur)}`).join(', ')}`); C2.set(r.hb, `Deep work by hour of the day. ${r.best === null ? '' : `Most from ${clock(r.best)} to ${clock(r.best + 2)}`}`);
-    r.goals.forEach((g, i) => { const n = rowsG[i]; n.hidden = i === GOALS.length && g.v < .01; words($('b', n), hr0(g.v)); $('i', n).style.transform = off100(g.v / r.most); }); words($('#nm'), r.days ? `${r.met} of ${r.days}` : 'none yet'); words($('#nl'), hr0(r.longest));
+    r.goals.forEach((g, i) => { const n = rowsG[i]; n.hidden = i === GOALS.length && g.v < .01; words($('b', n), hr0(g.v)); $('b', n).classList.toggle('no_', g.v < 1 / 120); $('i', n).style.transform = off100(g.v / r.most); }); words($('#nm'), r.days ? `${r.met} of ${r.days}` : 'none yet'); words($('#nl'), hr0(r.longest));
     if (c) { $('p', chg).textContent = `${FULL[c.i]}s get the least deep work, ${c.v < 1 / 120 ? 'none' : dur(c.v) + ' on average'} over the last ${c.weeks} weeks. Your best hours are free on ${FULL[c.i]} ${dname(c.n)}.`; $('button', chg).textContent = `Plan ${FULL[c.i]} at ${clock(r.best)}`; $('button', chg).dataset.ch = c.n; } if (chg.hidden === !!c) { chg.hidden = !c; if (c) mv(chg, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], 300, '--move'); }
     arrows.forEach(([b, d]) => { b.disabled = !reportTo(d); });
   }
