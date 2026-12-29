@@ -17,7 +17,7 @@ module.exports = [
   { name: 'First day', go: async p => { await at(p); await p.js(() => { S.todos.length = 0; go('today', 'todo', true); }); } },
   { name: 'After four months', dark: false, go: p => at(p, 14.5, 147) },
   { name: 'Typing with the keyboard up', go: async p => { await at(p); await keyboard(p); await type(p, 'Call the bank about the card'); await p.tap('[data-dr=imp]'); } },
-  { name: 'New to-do with the keyboard up', dark: false, go: async p => { await at(p); await type(p, 'Call the bank'); await p.tap('[data-dr=more]'); await p.wait(500); await keyboard(p); await p.js(() => document.querySelector('#tn').scrollIntoView()); } },
+  { name: 'New to-do with the keyboard up', dark: false, go: async p => { await at(p); await type(p, 'Call the bank'); await p.tap('[data-dr=more]'); await p.wait(500); await keyboard(p); await p.wait(300); } },
   { name: 'Edit one', go: async p => { await at(p); await p.tap('#pane .td .tn'); await p.wait(700); } },
   { name: 'Edit a step', dark: false, go: async p => { await at(p); await p.js(() => editTodo(S.todos.find(t => t.t === 'form'))); await p.wait(700); } },
   { name: 'When they show up', go: async p => { await at(p); await p.js(() => whenSheet()); await p.wait(700); await p.tap('#sheet [data-v="1"]'); await p.wait(300); } },
@@ -30,6 +30,7 @@ module.exports = [
   { name: 'List to by task', dark: false, go: p => at(p), film: async p => { await p.tap('[data-by=task]'); await p.wait(600); } },
   { name: 'Carrying', go: async p => { await at(p); const [a, b] = await from('Book the')(p); await p.hold(a, b, 620); await p.move(100, 480, 200); } },
   { name: 'Carry', dark: false, go: p => at(p), film: swipeTo('Reply about', 270, 250) },
+  { name: 'Carry a long name', dark: false, go: async p => { await at(p); await many(p); }, film: swipeTo('Ask the supplier', 270, 250) },
   { name: 'Carry far down', dark: false, go: p => at(p), film: swipeTo('Reply about', 270, 560) },
   { name: 'Carry to remove', dark: false, go: p => at(p), film: swipeTo('Book the', 180, 715) },
   { name: 'Over the bin', go: async p => { await at(p); const [a, b] = await from('Book the')(p); await p.hold(a, b, 620); await p.move(180, 712, 200); } }

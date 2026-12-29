@@ -23,6 +23,7 @@ function hideSheet(sh) {
   sheetFlow(sh); return new Promise(res => { sh._done = res; });
 }
 let opened = 0;
+addEventListener('resize', () => [sheet, card].forEach(sh => sh.style.setProperty('--vh', app.clientHeight + 'px'))); // the keyboard takes half of the screen, and the sheet stays whole
 const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
 function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
 function closeSheet() { scrim.classList.remove('on'); return hideSheet(sheet); }

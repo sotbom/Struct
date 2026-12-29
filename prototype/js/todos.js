@@ -10,7 +10,7 @@ const offer = (where, mins, not) => where === 'deep' ? [] : byQ(openT().filter(t
 const whereTxt = q => S.show[q] ? 'Shows in breaks and shallow work' : 'Shows in breaks and free time';
 const hum = ms => { try { navigator.vibrate?.(ms); } catch {} };
 /* a row: the circle has the color of the task it belongs to, and the words may take three lines */
-const trow = (t, sub) => { const k = task(t.t), on = t.done != null, s = sub ?? (k ? esc(k.n) : ''); return `<div class="td${on ? ' did' : ''}${k ? ' has' : ''}" data-e="${t.id}" data-td="${t.id}"${k ? ` style="--c:${hue(k)}"` : ''}><button class="tk" data-k="${t.id}" aria-pressed="${on}" aria-label="Done: ${esc(t.n)}"><span class="tick">${TICK}</span></button><button class="tn" data-ed="${t.id}"><span><b class="tx" data-mo="${t.id}">${esc(t.n)}</b></span>${s ? `<small>${s}</small>` : ''}<small class="num">${on ? clock(t.done) : t.m + ' min'}</small></button></div>`; };
+const trow = (t, sub) => { const k = task(t.t), on = t.done != null, s = sub ?? (k ? esc(k.n) : ''); return `<div class="td${on ? ' did' : ''}${k ? ' has' : ''}" data-e="${t.id}" data-td="${t.id}"${k ? ` style="--c:${hue(k)}"` : ''}><button class="tk" data-k="${t.id}" aria-pressed="${on}" aria-label="Done: ${esc(t.n)}"><span class="tick">${TICK}</span></button><button class="tn${s ? ' two' : ''}" data-ed="${t.id}"><span><b class="tx" data-mo="${t.id}">${esc(t.n)}</b></span>${s ? `<small>${s}</small>` : ''}<small class="num">${on ? clock(t.done) : t.m + ' min'}</small></button></div>`; };
 let lift = null, tickT = 0; const ticked = new Set(); // ticked just now, and still in its old place
 function tick(id) { // the circle fills and a line runs through the words. The rows stay where they are until you pause, so nothing slides under your finger
   const t = todo(id); if (!t) return; const on = t.done == null; t.done = on ? S.now : null; hum(on ? 14 : 6); on ? ticked.add(id) : ticked.delete(id);
@@ -40,7 +40,7 @@ function whenSheet() {
     sw: x => { const i = +x.dataset.v; S.show[i] = S.show[i] ? 0 : 1; x.setAttribute('aria-checked', !!S.show[i]); hum(6); }, x: () => { closeSheet(); if (S.tab === 'today' && S.sub.today === 'todo') again(); }
   });
 }
-const showsTxt = () => { const y = QD.filter((_, i) => S.show[i]).map(q => q[0]); return y.length === 4 ? 'In breaks, and all of them during shallow work' : y.length ? `In breaks. ${y.length > 1 ? y.slice(0, -1).join(', ') + ' and ' + y.at(-1) + ' also show' : y[0] + ' also shows'} during shallow work` : 'In breaks and free time only'; };
+const showsTxt = () => { const y = QD.filter((_, i) => S.show[i]).map(q => q[0]); return y.length === 4 ? 'In breaks, and all of them during shallow work.' : y.length ? `In breaks. ${y.length > 1 ? y.slice(0, -1).join(', ') + ' and ' + y.at(-1) : y[0]} may also show during shallow work.` : 'In breaks and free time only.'; };
 const PLUS = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg>', CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l5 5-5 5"/></svg>';
 /* The line you type in and the three views are made once and stay, so the keyboard stays up while you add several */
 const addBar = el(`<form data-e="add" id="tadd"><div class="tbar">${PLUS}<input class="in" id="tnew" placeholder="Add a to-do" aria-label="Add a to-do" autocomplete="off" enterkeyhint="done"><button class="btn go">Add</button></div><div class="tmore"><div><div class="row">${['urg', 'imp'].map(k => `<button type="button" class="pill f" data-dr="${k}">${k === 'urg' ? 'Urgent' : 'Important'}</button>`).join('')}<button type="button" class="link" data-dr="more">More</button></div><p class="s" id="tgo"></p></div></div></form>`);
@@ -52,8 +52,8 @@ function addSync() { // the open line says which group the to-do goes to, before
 $('#tnew', addBar).oninput = e => { S.draft.n = e.target.value; addSync(); };
 addBar.onmousedown = e => { if (e.target.closest('button')) e.preventDefault(); }; // a press on Add or Urgent doesn't close the keyboard
 addBar.onsubmit = e => {
-  e.preventDefault(); const d = S.draft, n = d.n.trim(), inp = $('#tnew', addBar); if (!n) return inp.focus(); const t = td(n, qOf(d), 10), y0 = inp.getBoundingClientRect().top; S.todos.push(t); S.draft = { n: '', imp: 0, urg: 0 }; again();
-  const r = $(`[data-td="${t.id}"]`, pane), q = r?.getBoundingClientRect(); if (q && q.top < pane.getBoundingClientRect().bottom - 20) mv(r, [{ transform: `translateY(${y0 - q.top}px)` }, { transform: 'none' }], 440, '--move'); toast(`Added to ${QD[qOf(t)][0]}.`); // the words come down from the line you typed them in
+  e.preventDefault(); const d = S.draft, n = d.n.trim(), inp = $('#tnew', addBar); if (!n) return inp.focus(); const t = td(n, qOf(d), 10), y0 = inp.getBoundingClientRect().top, shut = $('.tmore', addBar).offsetHeight; S.todos.push(t); S.draft = { n: '', imp: 0, urg: 0 }; again();
+  const r = $(`[data-td="${t.id}"]`, pane), q = r?.getBoundingClientRect(); if (q && q.top - shut < pane.getBoundingClientRect().bottom - 50) mv(r, [{ transform: `translateY(${y0 - q.top}px)` }, { transform: 'none' }], 460, '--move'); else toast(`Added to ${QD[qOf(t)][0]}.`); // the words come down from the line you typed them in, or a note says where they went
 };
 /* what is on the screen now and stays the same keeps its own node. The rest is swapped */
 function fill(list) {
@@ -85,8 +85,11 @@ function view(q, v = 'q') {
   const box_ = pane.getBoundingClientRect(), see = r => r.bottom > box_.top && r.top < box_.bottom, spot = () => new Map($$('[data-mo]', pane).map(n => [n.dataset.mo, { n, r: n.getBoundingClientRect(), f: parseFloat(getComputedStyle(n).fontSize) }]).filter(x => see(x[1].r))), was = spot(), y = pane.scrollTop, gone = [...pane.children].filter(n => n !== addBar && n !== views).map(n => ({ n, y: n.offsetTop - y, x: n.offsetLeft, w: n.offsetWidth, r: n.getBoundingClientRect() })).filter(g => see(g.r));
   S.tby = v; go(S.tab, null, true); if (q != null) { const g = $('#g' + q, pane); pane.scrollTop = g ? g.offsetTop - pane.offsetTop - 8 : 0; } if (calm()) return;
   const now_ = spot(); for (const [k, a] of now_) { const b = was.get(k); if (b) mv(a.n, [{ transform: `translate(${(b.r.left - a.r.left).toFixed(1)}px,${(b.r.top - a.r.top).toFixed(1)}px) scale(${(b.f / a.f).toFixed(3)})` }, { transform: 'none' }], 440, '--move'); else mv(a.n, [{ opacity: 0 }, { opacity: 1 }], 260, null, 120); }
+  const up = pane.scrollTop - y; if (up) [addBar, views].forEach(n => mv(n, [{ transform: `translateY(${up}px)` }, { transform: 'none' }], 440, '--move'));
   $$('.tile', pane).forEach(n => mv(n, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], 380, '--settle')); $$('.tk,.td small,.gh small,.q4 small,.wh,.tdn,[data-e=hint]', pane).forEach(n => mv(n, [{ opacity: 0 }, { opacity: 1 }], 280, null, 90));
-  for (const g of gone) { if (g.n.isConnected) continue; $$('[data-mo]', g.n).forEach(n => { if (now_.has(n.dataset.mo)) n.style.visibility = 'hidden'; }); Object.assign(g.n.style, { position: 'absolute', margin: 0, left: g.x + 'px', top: g.y + 'px', width: g.w + 'px', pointerEvents: 'none' }); g.n.removeAttribute('id'); pane.after(g.n); mv(g.n, [{ opacity: 1 }, { opacity: 0 }], 170, null).then(() => g.n.remove()); }
+  const under = el(`<div class="under" style="left:${pane.offsetLeft}px;top:${pane.offsetTop}px;width:${pane.offsetWidth}px;height:${pane.offsetHeight}px"></div>`); pane.before(under); // what goes away fades below what moves, and never over the tabs
+  for (const g of gone) { if (g.n.isConnected) continue; $$('[data-mo]', g.n).forEach(n => { if (now_.has(n.dataset.mo)) n.style.visibility = 'hidden'; }); Object.assign(g.n.style, { position: 'absolute', margin: 0, left: g.x - pane.offsetLeft + 'px', top: g.y - pane.offsetTop + 'px', width: g.w + 'px' }); g.n.removeAttribute('id'); under.append(g.n); }
+  mv(under, [{ opacity: 1 }, { opacity: 0 }], 170, null).then(() => under.remove());
 }
 /* keep still on a to-do: the row itself lifts, and the four groups open around the finger to catch it. Let go, and it becomes a row again, in its new place */
 let skipClick = false, drag_ = false, pressed = false;
@@ -101,25 +104,25 @@ function carryTodos() {
 }
 function liftUp(t, n, X, Y) {
   const a = app.getBoundingClientRect(), P = { x: pane.offsetLeft, y: pane.offsetTop, w: pane.offsetWidth || 340, h: pane.offsetHeight || 560 }, rowAt = r => ({ x: r.offsetLeft, y: r.offsetTop - pane.scrollTop, w: r.offsetWidth || 320 }), from = rowAt(n), own = qOf(t), W = Math.min(272, P.w * .78);
-  const Z = el(`<div id="zones" style="left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px">${QD.map((q, i) => `<div data-z="${i}"><b>${q[0]}</b><small>${q[1]}</small><small>${S.show[i] ? 'Shows in breaks and shallow work' : 'Shows in breaks'}</small></div>`).join('')}</div>`), fly = el(trow(t, 'x')), say = $('small', fly), zs = [...Z.children]; fly.classList.add('fly'); fly.removeAttribute('data-td'); fly.ariaHidden = true; say.textContent = ''; app.append(Z, fly); n.style.opacity = 0;
-  const open = new Spring(0, SP.move, .004), f = { x: new Spring(from.x, SP.snap), y: new Spring(from.y, SP.snap), w: new Spring(from.w, SP.snap), o: new Spring(1, SP.fade, .01), k: new Spring(1, SP.pop, .002) }, fx = X - a.left - P.x, fy = Y - a.top - P.y; let hot = null, off = false, home = null, gone = false, over_ = false;
+  const Z = el(`<div id="zones" style="left:${P.x}px;top:${P.y}px;width:${P.w}px;height:${P.h}px"><i></i>${QD.map((q, i) => `<div data-z="${i}"><b>${q[0]}</b><small>${q[1]}</small><small>${S.show[i] ? 'Shows in breaks and shallow work' : 'Shows in breaks'}</small></div>`).join('')}</div>`), fly = el(trow(t, 'x')), say = $('small', fly), back = Z.firstChild, zs = [...Z.children].slice(1); fly.classList.add('fly'); fly.removeAttribute('data-td'); fly.ariaHidden = true; say.textContent = ''; app.append(Z, fly); n.style.visibility = 'hidden';
+  const open = new Spring(0, SP.snap, .004), f = { x: new Spring(from.x, SP.snap), y: new Spring(from.y, SP.snap), w: new Spring(from.w, SP.snap), o: new Spring(1, SP.fade, .01), k: new Spring(1, SP.pop, .002) }, fx = X - a.left - P.x, fy = Y - a.top - P.y; let hot = null, off = false, home = null, gone = false, over_ = false;
   const aim_ = (x, y) => { f.x.go(Math.max(16, Math.min((app.clientWidth || 360) - W - 16, x - a.left - W / 2))); f.y.go(y - a.top - 82); f.w.go(W); };
   const at = (x, y) => { x -= a.left; y -= a.top; return y < P.y - 30 ? -1 : (y > P.y + P.h / 2 ? 2 : 0) + (x > P.x + P.w / 2 ? 1 : 0); };
-  const end = () => { over_ = true; Z.remove(); fly.remove(); if (home) home.style.opacity = ''; };
+  const end = () => { over_ = true; Z.remove(); fly.remove(); if (home) home.style.visibility = ''; };
   const paint = dt => {
     if (over_) return false; let m = open.step(dt); const p = open.x, w = (P.w - 24) / 2, h = (P.h - 24) / 2; for (const k in f) m = f[k].step(dt) || m;
-    Z.style.opacity = Math.max(0, Math.min(1, p * 1.5)).toFixed(3); zs.forEach((z, i) => { const dx = fx - (8 + w / 2 + (i % 2) * (w + 8)), dy = fy - (8 + h / 2 + (i > 1 ? h + 8 : 0)); z.style.transform = `translate(${(dx * .14 * (1 - p)).toFixed(1)}px,${(dy * .14 * (1 - p)).toFixed(1)}px) scale(${(.88 + .12 * p).toFixed(3)})`; });
+    back.style.opacity = Math.max(0, Math.min(1, p * 4)).toFixed(3); zs.forEach((z, i) => { z.style.opacity = Math.max(0, Math.min(1, p * 1.7 - .5)).toFixed(3); const dx = fx - (8 + w / 2 + (i % 2) * (w + 8)), dy = fy - (8 + h / 2 + (i > 1 ? h + 8 : 0)); z.style.transform = `translate(${(dx * .14 * (1 - p)).toFixed(1)}px,${(dy * .14 * (1 - p)).toFixed(1)}px) scale(${(.88 + .12 * p).toFixed(3)})`; });
     fly.style.transform = `translate(${f.x.x.toFixed(1)}px,${f.y.x.toFixed(1)}px) scale(${f.k.x.toFixed(3)})`; fly.style.width = f.w.x.toFixed(1) + 'px'; fly.style.opacity = f.o.x.toFixed(2);
     if (gone && open.x < .02 && (f.o.x < .03 || Math.abs(f.x.x - f.x.to) + Math.abs(f.y.x - f.y.to) + Math.abs(f.w.x - f.w.to) < .8)) { end(); return false; } return true;
   };
   const mark = i => { if (i === hot) return; const first = hot === null; hot = i; zs.forEach((z, j) => z.classList.toggle('hot', j === i)); say.textContent = i === -2 ? 'Let go to remove' : i < 0 || i === own ? `Stays in ${QD[own][0]}` : `Moves to ${QD[i][0]}`; if (!first) { roll(say); hum(i === -2 ? 14 : 8); } };
-  hum(18); open.go(1); f.k.v = 1.1; aim_(X, Y); mark(at(X, Y)); bin.on('Let go here to remove'); flow(paint);
+  hum(18); open.go(1); f.k.v = 1.1; aim_(X, Y); mark(at(X, Y)); bin.on('Let go here to remove'); paint(0); flow(paint);
   return { move(x, y) { aim_(x, y); const o = bin.over(y); if (o !== off) { off = o; bin.set(o); } mark(o ? -2 : at(x, y)); },
     drop(x, y, left) {
-      const i = x === undefined ? -1 : off ? -2 : at(x, y); lift = null; gone = true; bin.off(); open.go(0, SP.snap); n.style.opacity = ''; if (left) { f.o.go(0); return; }
+      const i = x === undefined ? -1 : off ? -2 : at(x, y); lift = null; gone = true; bin.off(); open.go(0); if (i !== -2) n.style.visibility = ''; if (left) { f.o.go(0); return; }
       if (i === -2) { f.k.go(.5, SP.move); f.o.go(0); f.y.go(P.y + P.h - 20, SP.move); return dropTodo(t); }
       if (i >= 0 && i !== own) { setQ(t, i); S.carried = 1; again(); fire('sorted', t); toast(`Moved to ${QD[i][0]}.`, () => { setQ(t, own); again(); }); }
       home = $(`[data-td="${t.id}"]`, pane); if (!home) { f.o.go(0); return; } let r = rowAt(home); if (r.y < P.y || r.y > P.y + P.h - 70) { pane.scrollTop += r.y - P.y - P.h / 2 + 28; r = rowAt(home); } // the list is still covered, so it may turn to the new place
-      home.style.opacity = 0; say.textContent = $('small:not(.num)', home)?.textContent || ''; fly.classList.add('home'); f.x.go(r.x, SP.move); f.y.go(r.y, SP.move); f.w.go(r.w, SP.move);
+      home.style.visibility = 'hidden'; const sub = $('small:not(.num)', home)?.textContent || ''; say.textContent = sub; $('.tn', fly).classList.toggle('two', !!sub); if (($('.tn>span', home)?.offsetHeight || 0) > 32) fly.classList.add('wrap'); fly.classList.add('home'); mv($('.num', fly), [{ opacity: 0 }, { opacity: 1 }], 240, null, 80); f.x.go(r.x, SP.move); f.y.go(r.y, SP.move); f.w.go(r.w, SP.move);
     } };
 }
