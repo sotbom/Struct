@@ -1,14 +1,15 @@
 /* ---------- the check-in and the dot, over a simulated app ---------- */
 const other = $('#other'), dot = $('#dot'), fan = $('#fan'); let run = 0;
 $('#lines').innerHTML = [92, 100, 84, 97, 60, 0, 95, 88, 100, 71, 0, 98, 90, 94, 40, 0, 86, 100].map(w => `<i class="l" style="width:${w}%"></i>`).join('');
-const openOther = () => { other.classList.add('on'); other.inert = false; return mv(other, [{ transform: 'translateY(100%)' }, { transform: 'none' }]); };
+const rise = n => { const on = n.classList.contains('on'); n.classList.add('on'); n.inert = false; return slide(n, {}, on ? {} : { from: calm() ? { y: 0, k: 1, o: 0, v: {} } : { y: app.clientHeight || 740, k: 1, o: 1, v: {} } }); }, // a whole screen that comes from below, and goes back down. Either one can be turned round half way
+  sink = n => { n.inert = true; return slide(n, calm() ? { o: 0 } : { y: (app.clientHeight || 740) * 1.02 }).then(ok => { if (ok) n.classList.remove('on'); return ok; }); }, openOther = () => rise(other);
 const lastEnd = () => afterPrayer(S.acts.at(-1)?.e ?? cur()?.s ?? S.now), sinceWhen = () => Math.min(S.now, Math.max(lastEnd(), cur()?.s ?? 0)); // an answer reaches back to the last one, but never past the start of this box
 function log(t, n, hrs, deep) {
   const b = cur(), last = lastEnd(), s = sinceWhen(), from = Math.max(s, r5(S.now - hrs)); if (last < s - 1e-6) S.acts.push({ s: last, e: s, t: null, n: '', deep: 0 }); // what nobody answered stays open, never guessed
   if (from > s + 1e-6 && b) S.acts.push({ s, e: from, t: b.t, n: b.n || null, deep: b.deep }); if (S.now > from + 1e-6) S.acts.push({ s: from, e: S.now, t, n, deep });
 }
 const onIt = () => { const b = cur(); if (b) log(b.t, b.n || null, 9, b.deep); }, onBreak = () => log('break', null, .5, 0);
-async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); fanTo(false); await Promise.all([hideSheet(card), dotOut()]); if (S.tour < 0) go('today', to, true); await mv(other, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: calm() ? 0 : 1 }], 380); other.classList.remove('on'); fire('answered'); if (S.tour < 0) toast(msg || 'Noted in your journal.'); }
+async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); fanTo(false); await Promise.all([hideSheet(card), dotOut()]); if (S.tour < 0) go('today', to, true); const ok = await sink(other); fire('answered'); if (ok && S.tour < 0) toast(msg || 'Noted in your journal.'); }
 const hit = (x, then) => { $$('.opt', card).forEach(n => n.classList.toggle('hit', n === x)); hum(12); mv(x, [{ transform: 'scale(.97)' }, { transform: 'none' }], 300, '--pop'); card.inert = true; setTimeout(then, 240); }; // the answer you pressed lights up, then the card goes
 function askCard() {
   const b = cur(), k = b && kind(b), w = S.tour < 0 ? offer(!b || k === 'rest' ? 'rest' : k, 15, b?.t)[0] : null; other.classList.add('ask');
@@ -39,9 +40,9 @@ function fanTo(on) { // the answers grow out of the dot, nearest first, and go b
   const mid = Math.max(0, Math.min(2, Math.round((D.y.to + 2 - fanTop) / 60))); fanP.forEach((p, i) => p.go(on ? 1 : 0, on ? [[760, 46], [560, 40], [420, 36]][Math.abs(i - mid)] : SP.snap)); dotRun();
 }
 fan.innerHTML = '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; fan.inert = true;
-function dotIn() { fanOn = false; fan.inert = true; fanP.forEach(p => p.set(0)); const h = S.tour < 0 && D.home; D.x.set(h ? h.l ? -dotW() : 0 : 0); D.y.set(dotY(h ? h.y : (other.clientHeight || 600) * .5 - 28)); paintDot(); dot.style.visibility = 'visible'; mv(dot, [{ opacity: 0 }, { opacity: 1 }], 1400, null); }
-async function dotOut() { if (dot.style.visibility !== 'visible') return; await mv(dot.firstChild, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.3)', opacity: 0 }], 200, null); dot.style.visibility = 'hidden'; }
-async function dotBack() { other.classList.remove('ask'); await hideSheet(card); dot.style.visibility = 'visible'; mv(dot.firstChild, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, '--pop'); }
+function dotIn() { fanOn = false; fan.inert = true; fanP.forEach(p => p.set(0)); const h = S.tour < 0 && D.home; D.x.set(h ? h.l ? -dotW() : 0 : 0); D.y.set(dotY(h ? h.y : (other.clientHeight || 600) * .5 - 28)); paintDot(); slide(dot.firstChild, {}, { from: { k: 1, o: 1, v: {} } }); dot.style.visibility = 'visible'; mv(dot, [{ opacity: 0 }, { opacity: 1 }], 1400, null); }
+async function dotOut() { if (dot.style.visibility !== 'visible') return; if (await slide(dot.firstChild, { k: .3, o: 0 }, { s: SP.snap })) dot.style.visibility = 'hidden'; }
+async function dotBack() { other.classList.remove('ask'); await hideSheet(card); dot.style.visibility = 'visible'; slide(dot.firstChild, {}, { s: SP.pop }); }
 dot.onpointerdown = e => { dd = { x: e.clientX, y: e.clientY, ox: D.x.x, oy: D.y.x, t: performance.now(), px: e.clientX, py: e.clientY, vx: 0, vy: 0, go: D.x.x !== D.x.to }; if (dd.go) { D.x.set(D.x.x); D.y.set(D.y.x); } try { dot.setPointerCapture(e.pointerId); } catch {} };
 dot.onpointermove = e => { if (!dd) return; const x = e.clientX - dd.x, y = e.clientY - dd.y, t = performance.now(), dt = Math.max(4, t - dd.t) / 1000; if (!dd.go && Math.hypot(x, y) < 8) return; dd.go = true; fanTo(false); dd.vx += ((e.clientX - dd.px) / dt - dd.vx) * .5; dd.vy += ((e.clientY - dd.py) / dt - dd.vy) * .5; Object.assign(dd, { t, px: e.clientX, py: e.clientY }); D.x.set(Math.max(-dotW(), Math.min(0, dd.ox + x))); D.y.set(dotY(dd.oy + y)); dotRun(); };
 dot.onpointerup = dot.onpointercancel = () => { const q = dd; dd = null; if (!q?.go) return; const still = performance.now() - q.t > 90, vx = still ? 0 : q.vx, vy = still ? 0 : q.vy, l = D.x.x + vx * .12 < -dotW() / 2, y = dotY(D.y.x + vy * .12); D.home = { l, y }; D.x.go(l ? -dotW() : 0).v = vx; D.y.go(y).v = vy; dotRun(); dot._d = true; setTimeout(() => dot._d = false, 60); };
