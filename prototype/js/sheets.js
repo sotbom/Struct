@@ -44,6 +44,7 @@ function hideSheet(sh) {
   sheet.addEventListener('touchstart', e => { e.touches.length === 1 ? begin(e.touches[0].clientX, e.touches[0].clientY, e.target) : end(); }, { passive: true }); sheet.addEventListener('touchmove', e => go_(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false }); for (const t of ['touchend', 'touchcancel']) sheet.addEventListener(t, end);
   sheet.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') begin(e.clientX, e.clientY, e.target); }); addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && d) go_(e.clientX, e.clientY, e); }); addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); }); sheet.addEventListener('click', e => { if (S0.now() - dragged < 80) { e.stopPropagation(); e.preventDefault(); } }, true); }
 let opened = 0;
+addEventListener('resize', () => [sheet, card].forEach(sh => sh.style.setProperty('--vh', app.clientHeight + 'px'))); // the keyboard takes half of the screen, and the sheet stays whole
 const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
 function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
 function closeSheet() { scrim.classList.remove('on'); return hideSheet(sheet); }
