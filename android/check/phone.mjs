@@ -33,8 +33,8 @@ const rect = s => js(`() => { const r = document.querySelector(${JSON.stringify(
 const touch = async s => { const r = await until(() => rect(s), 5000); if (!r) throw new Error('nothing at ' + s); sh(`input tap ${at(r[0] + r[2] / 2, r[1] + r[3] / 2).join(' ')}`); await wait(900); };
 const back = async () => { sh('input keyevent BACK'); await wait(900); };
 
-sh('wm size 720x1600'); sh('wm density 320'); sh('settings put system screen_off_timeout 600000'); sh('cmd overlay enable com.android.internal.systemui.navbar.threebutton || true'); await wait(3000);
-note(`Android ${sh('getprop ro.build.version.release')}, WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1]}`);
+sh('settings put system screen_off_timeout 600000'); sh('cmd overlay enable com.android.internal.systemui.navbar.threebutton || true'); await wait(3000);
+note(`${sh('wm size')}, ${sh('wm density')}`); note(`Android ${sh('getprop ro.build.version.release')}, WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1]}`);
 check('installs', /Success/.test(adb('install', process.argv[2])));
 sh('logcat -c');
 
