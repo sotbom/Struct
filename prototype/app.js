@@ -56,8 +56,8 @@ const nameOf = b => task(b.t)?.n || 'No job yet';
 const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', goals: 'Goals', ahead: 'Four weeks' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
 const WHEN = { today: 'Thursday 7 January', week: '4 to 10 January', month: 'January', goals: 'January to March' };
 const HELP = {
-  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours. Scrolling is paused until the box is made, or until you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
-  'week.plan': ['Your week hangs from one line', ['The more work a day holds, the lower it hangs. Below the dashed line is more than a full day.', 'A solid date has deep work. A ring has only shallow work.', '<b>Keep still on a box</b> to pick it up, then carry it to another day. It finds the nearest free place, and the line moves with it.', '<b>Double tap</b> a day and glide down to add whole hours. Double tap and keep still to go in for an exact start.', 'Glide across to look. Tap a day to open it.', 'The bar at the top shows your deep hours. Tap it to set your targets.'], 1],
+  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> anywhere to switch to planning. Then <b>glide</b> down for whole hours. The page scrolls again once the box is made, or when you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> where you begin. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open. Move right a little to use them, up or down to pick, and left a little to go back.', '<b>Changed your mind?</b> Slide down to <b>Let go here to cancel</b> before you lift. After that, tap the box and choose <b>Remove</b>.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up, then move it, or drop it on <b>Let go here to remove</b>. Solid is deep, an outline is shallow.']],
+  'week.plan': ['Your week hangs from one line', ['The more work a day holds, the lower it hangs. Below the dashed line is more than a full day.', 'A solid date has deep work. A ring has only shallow work.', '<b>Keep still on a box</b> to pick it up, then carry it to another day. It finds the nearest free place, and the line moves with it.', '<b>Double tap</b> to switch to planning, then glide down a day to add whole hours. Keep still instead to go into that day for an exact start.', 'To cancel or remove a box, slide it down to the strip at the bottom and let go.', 'Glide across to look. Tap a day to open it.', 'The bar at the top shows your deep hours. Tap it to set your targets.'], 1],
   'month.plan': ['Your month on one sheet', ['Each square is a day, with its boxes from morning to evening.', 'Glide over the days to look. Tap one to open it.']],
   'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
   'today.journal': ['What really happened', ['Each line is what you did, with the note you wrote when you switched.', 'Where it differs from the plan, the line says what was planned.', 'Plan match is the share of planned time that went as planned.']],
@@ -101,16 +101,16 @@ function pageView(wrap) {
      second glide, pend is a start that waits for its length. moving drags a box that was picked up with a hold. */
   wrap.innerHTML = '<div id="page"><div id="day">' + Array.from({ length: 25 }, () => '<i class="ln"></i>').join('') + Array.from({ length: 24 }, (_, i) => `<b class="lb num" aria-hidden="true" style="font-weight:500"><span>${i}:00</span></b>`).join('')
     + [0, 1, 2, 3].map(i => `<i class="qb num" aria-hidden="true" style="--h:${35 + i * 25}"></i>`).join('') + [0, 1, 2].map(i => `<i class="qb fb num" aria-hidden="true" data-k="${i}"></i>`).join('')
-    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap, then glide down</span></div><div id="nowl"><b>Now</b></div><div id="tms" aria-hidden="true"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><div id="pend" hidden><p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30min</button></div></div><div id="note" role="status" hidden><p><b>Now glide over the hours to add a time block.</b> Scrolling is paused.</p><button class="btn" data-pe="no">Back to scrolling</button></div>';
+    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap to start planning</span></div><div id="nowl"><b>Now</b></div><div id="tms" aria-hidden="true"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><i id="wake"></i><div id="pend" hidden><p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30min</button></div></div><div id="note" role="status" hidden><p></p><button class="btn" data-pe="no">Back to scrolling</button></div>';
   const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), note = $('#note', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P), tms = $('#tms', P), tm = [];
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
-    armed = false, arming = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0;
+    armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0;
   const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
   const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
   const settle = () => { idle = new Lines(geo()); };
   const at = v => { const i = Math.min(23, Math.max(0, Math.floor(v + 1e-6))); return lines[i] + (lines[i + 1] - lines[i]) * Math.max(0, v - i); };
   const bell = y => amp < .004 ? 0 : amp * reach * Math.exp(-(((y - fy) / 52) ** 2));
-  const buzz = ms => { try { if (hold) navigator.vibrate?.(ms); } catch {} };
+  const buzz = (ms, sure) => { try { if (hold || sure) navigator.vibrate?.(ms); } catch {} };
   const picking = () => g && (g.stage === 'quarters' || g.stage === 'fives');
 
   /* how close you look: one page, any height between the whole day and tall hours */
@@ -139,8 +139,9 @@ function pageView(wrap) {
     if (hold || g || st) return; sel.style.visibility = pend ? 'visible' : 'hidden'; sel.className = 'num'; sel.innerHTML = pend ? '<b>30min</b>' : ''; if (pend) se = [at(pend.s) + 1, at(pend.s + .5) - 1];
   }
   /* armed, and the finger is gone: say so beside the line that was tapped. It stays until a glide or Back to scrolling, because the page can't scroll until then */
-  function tell(cy) {
-    if (!armed || pend) return; const was_ = note.hidden, h = 126, y = cy - h - 26; note.hidden = false; note.style.top = (y >= 4 ? y : Math.min(H - h - 4, cy + 34)) + 'px';
+  const AWAKE = '<b>Now glide over the hours to add a time block.</b> Scrolling is paused.', GONE = '<b>Cancelled. Nothing was added.</b> You’re still planning, so you can glide again.';
+  function tell(cy, words = AWAKE) {
+    if (!armed || pend || S.tour >= 0) return; const was_ = note.hidden; note.firstChild.innerHTML = words; note.hidden = false; const h = note.offsetHeight || 126, y = cy - h - 26; note.style.top = (y >= 4 ? y : Math.min(H - h - 4, cy + 34)) + 'px';
     if (was_) mv(note, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300);
   }
   function arm(on) { if (on === armed) return; armed = on; if (!on) pend = null; ui(); run_(); }
@@ -160,11 +161,11 @@ function pageView(wrap) {
       const c = n._k + (h < 13 ? ' xs' : h < 24 ? ' sm' : h > 60 ? ' lg' : '') + (moving?.b === b ? ' held' : ''); if (n._c !== c) n.className = n._c = c;
     }
     nowl.style.transform = `translateY(${at(S.now).toFixed(1)}px)`; empty.style.transform = `translateY(${at(9.5).toFixed(1)}px)`;
-    if (g || st || pend) { sel.style.transform = `translate(${bell(Math.max(se[0], Math.min(se[1], fy))).toFixed(1)}px,${se[0].toFixed(1)}px)`; sel.style.height = Math.max(4, se[1] - se[0]).toFixed(1) + 'px'; }
+    if (g && g.stage !== 'press' || st || pend) { sel.style.transform = `translate(${bell(Math.max(se[0], Math.min(se[1], fy))).toFixed(1)}px,${se[0].toFixed(1)}px)`; sel.style.height = Math.max(4, se[1] - se[0]).toFixed(1) + 'px'; }
     if (open) { // the colored quarters, and the 5-minute blocks to their right
       const five = g?.stage === 'fives', near = (y, h) => L + bell(Math.max(y, Math.min(y + h, fy))), B = 64, ends = []; open.f += ((five ? 1 : 0) - open.f) * (calm() ? 1 : .28); if (Math.abs((five ? 1 : 0) - open.f) > .01) slack = true;
       open.r.forEach((r, i) => { const n = qb[i], y = lines[open.R] + r.y, x = near(y, r.h - 4); ends.push([y, y + r.h, x + B]); n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; n.style.height = (r.h - 4).toFixed(1) + 'px'; });
-      if (five) fb.forEach((n, k) => { const y = g.ftop + k * g.F, h = g.F - 4, x = Math.max(near(y, h) + B, ...ends.filter(q => q[0] < y + h && q[1] > y).map(q => q[2])) + 6 - (1 - open.f) * 30; n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; n.style.height = h + 'px'; });
+      if (five) fb.forEach((n, k) => { const y = g.ftop + k * g.F, h = g.F - 4, x = (g.fx ?? Math.max(near(y, h) + B, ...ends.filter(q => q[0] < y + h && q[1] > y).map(q => q[2])) + 6) - (1 - open.f) * 30; n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; n.style.height = h + 'px'; });
     }
     if (say.style.visibility === 'visible') { // always above the thumb. With no room above it, it moves to the other side
       const o = open && picking(), m = g || st, py = m ? m.py : fy, by = m ? m.stop > 0 ? Math.min(m.y, py) : m.stop < 0 ? py : m.y : fy, hi = o ? Math.min(g.top, g.stage === 'fives' ? g.ftop : 1e9) - 50 : by - 80, w = say.offsetWidth || 200, tight = hi < top + 4, x = tight && !o ? (fin.x > W / 2 ? 4 + w / 2 : W - w / 2) : W / 2; say.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${Math.max(top + 4, Math.min(end - 44, hi)).toFixed(1)}px)`;
@@ -173,7 +174,7 @@ function pageView(wrap) {
   /* the start and end of every box, on the hour column at their true height. Two boxes that meet share one time */
   function times() {
     const l = [], add = (v, y, live) => { const s = l.find(t => Math.abs(t.v - v) < 1e-6); if (!s) l.push({ v, y, live }); else if (live) { s.y = y; s.live = 1; } }, small = whole();
-    const q = g ? g.sel() : st ? { ok: true, s: st.s, e: st.end() } : pend ? { ok: true, s: pend.s, e: r5(pend.s + .5) } : null;
+    const q = off || g?.stage === 'press' ? null : g ? g.sel() : st ? { ok: true, s: st.s, e: st.end() } : pend ? { ok: true, s: pend.s, e: r5(pend.s + .5) } : null;
     if (q?.ok) { if (q.pick) add(q.s, fy, 1); else { add(q.s, se[0], 1); add(q.e, se[1], 1); } }
     for (const b of S.boxes) { add(b.s, at(b.s), moving?.b === b); add(b.e, at(b.e), moving?.b === b); }
     l.sort((a, b) => a.v - b.v); for (const t of l) { const k = reach ? bell(t.y) / reach : 0; t.k = k; t.r = 9 * (1 + .4 * k); t.c = Math.max(t.r, Math.min(T - t.r, t.y)); }
@@ -194,7 +195,7 @@ function pageView(wrap) {
   let slack = false;
   function frame(ts) {
     raf = 0; if (dead) return; const dt = Math.min(50, ts - (last || ts - 16)); last = ts; slack = false;
-    if (g) g.tick(now()); if (st?.held(now())) again_(); edge(dt);
+    if (g && !off) g.tick(now()); if (!off && st?.held(now())) again_(); if (!off) edge(dt);
     const goal = picking() ? g.lines() : idle.b, k = calm() ? 1 : 1 - Math.exp(-dt / 48), k2 = calm() ? 1 : 1 - Math.exp(-dt / 38); let still = true;
     for (let i = 0; i < 25; i++) { const d = goal[i] - lines[i]; lines[i] += d * k; if (Math.abs(d) > .2) still = false; else lines[i] = goal[i]; }
     if (picking()) { const r = g.rows(); if (open) open.r.forEach((o, i) => { o.y += (r[i].y - o.y) * k; o.h += (r[i].h - o.h) * k; }); }
@@ -212,7 +213,7 @@ function pageView(wrap) {
   /* near the top or bottom of the screen the page rolls on, unless the box has to stop */
   function edge(dt) {
     if (!(g?.stage === 'glide' || st?.moved || moving)) return; const E = 60, d = fin.cy < E ? fin.cy - E : fin.cy > H - E ? fin.cy - (H - E) : 0, dir = Math.sign(d); if (!d || dir !== Math.sign(fin.cy - fin.cy0) || dir === ((g || st)?.stop || bumped)) return;
-    const s = sc(); P.scrollTop = s + dir * Math.min(1, Math.abs(d) / E) ** 2 * .4 * dt; // up to five hours a second if (sc() !== s) follow();
+    const s = sc(); P.scrollTop = s + dir * Math.min(1, Math.abs(d) / E) ** 2 * .4 * dt; if (sc() !== s) follow(); // up to five hours a second
   }
   const range = q => q.pick ? [q.s, q.s + q.pick / 60] : [q.s, q.e];
   let said = '';
@@ -221,8 +222,9 @@ function pageView(wrap) {
   function bump(d, b) { if (d !== bumped) { bumped = d; sel.classList.toggle('stop', !!d); if (d) { buzz(28); const n = b && nodes.get(b.id); if (n) mv(n, [{ translate: '0 0' }, { translate: `0 ${d * 5}px` }, { translate: '0 0' }], 260, null); } } }
   const reason = q => q.why === 'taken' ? ['A box is already there', ''] : q.why === 'midnight' ? ['Too close to midnight', 'A box needs 30 minutes'] : [`Only ${q.left} min free here`, 'A box needs 30 minutes'];
   function read() {
-    let t = '', n = '', no = false; const d = (g || st).stop, q = g ? g.sel() : { ok: true, s: st.s, e: st.end() }, w = d && inWay(d > 0 ? q.e : q.s, d < 0);
-    if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) n = q.pick === 5 ? '' : g.stage === 'fives' ? 'Glide right for 5-minute blocks' : 'Keep still for 5-minute blocks'; else t = dur(q.e - q.s);
+    const quiet_ = g?.stage === 'press'; if (off || quiet_) { sel.style.visibility = quiet_ || picking() ? 'hidden' : 'visible'; say.style.visibility = quiet_ ? 'hidden' : 'visible'; if (off && said !== 'off') { said = 'off'; say.textContent = 'Let go to cancel'; } bump(0); return blocks(); } // nothing shows until the finger glides or holds
+    bin.on('Let go here to cancel'); let t = '', n = '', no = false; const d = (g || st).stop, q = g ? g.sel() : { ok: true, s: st.s, e: st.end() }, w = d && inWay(d > 0 ? q.e : q.s, d < 0);
+    if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) n = q.pick === 5 ? '' : g.stage === 'fives' ? g.ftop - sc() < 60 ? '' : 'Move right a little for 5-minute blocks' : 'Keep still for 5-minute blocks'; else t = dur(q.e - q.s);
     bump(d, w); const key = `${q.s} ${q.e} ${t}${n}`; // the length alone: the times stand on the hour column
     sel.classList.toggle('no', no); sel.style.visibility = picking() ? 'hidden' : 'visible'; say.style.visibility = t || n ? 'visible' : 'hidden'; if (key !== said) { said = key; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); buzz(4); }
     if (g && g.stage !== stage) { if (picking()) buzz(12); stage = g.stage; } blocks();
@@ -231,54 +233,62 @@ function pageView(wrap) {
   /* drawing, once the page is armed */
   const press = (x, cy) => {
     const t = now(), y = cy + sc(); fin = { x, cy, cy0: cy }; reach = Math.max(18, Math.min(52, x - M - 30)); settle(); if (pend) { st = new Stretch({ ...geo(), s: pend.s }); st.down(x, y, t); } else { const n = new Glide(geo()); if (!n.down(x, y, t)) return false; g = n; }
-    fy = y; if (g) { const q = range(g.sel()); se = [at(q[0]) + 1, at(q[1]) - 1]; } sel.innerHTML = ''; said = ''; stage = null; bump(0); say.style.visibility = 'visible'; wrap.classList.add('touch'); read(); run_(); return true;
+    fy = y; if (g) { const q = range(g.sel()); se = [at(q[0]) + 1, at(q[1]) - 1]; } sel.innerHTML = ''; said = ''; stage = null; bump(0); wrap.classList.add('touch'); read(); run_(); return true;
   };
   function again_() { // held still while a start waits: pick another one
     const n = new Glide(geo()), t = now(); if (!n.down(st.x, st.y, t - n.HOLD)) { st.t0 = Infinity; return; } g = n; g.tick(t); was = pend; pend = null; st = null;
   }
   const follow = () => { const y = fin.cy + sc(); if (g) g.move(fin.x, y, now()); else if (st) st.move(fin.x, y); else if (moving) carry(y); };
-  const slide = (x, cy) => { fin.x = x; fin.cy = cy; follow(); run_(); };
-  const calmDown = () => { hold = null; own = false; bump(0); say.style.visibility = 'hidden'; wrap.classList.remove('touch'); };
+  const slide = (x, cy, Y) => {
+    fin.x = x; fin.cy = cy; const o = bin.over(Y); if (o !== off) { off = o; bin.set(o); buzz(14); sel.classList.toggle('off', o); said = ''; if (g) g.still0 = now(); if (moving) { nodes.get(moving.b.id)?.classList.toggle('off', o); say.textContent = o ? 'Let go to remove' : dur(moving.b.e - moving.b.s); } }
+    if (!off) follow(); run_();
+  };
+  const calmDown = () => { hold = null; own = off = false; bin.off(); sel.classList.remove('off'); bump(0); say.style.visibility = 'hidden'; wrap.classList.remove('touch'); };
   const lift = keep => {
-    const q = g?.up(), z = st, first = arming; g = st = null; arming = false; calmDown(); blocks(); open = null; run_();
+    const q = g?.up(), z = st, c = off && keep; g = st = null; calmDown(); blocks(); open = null; run_();
+    if (c) { pend = was = null; ui(); tell(fin.cy, GONE); return fire('cancel'); }
     if (z) { if (keep && (z.moved || z.y > at(z.s) - 6 && z.y < at(z.s + .5) + 6)) return commit(z.s, z.end()); return ui(); }
     if (!keep || q.kind === 'none') { pend = was; was = null; ui(); tell(fin.cy); if (keep) toast(reason(q).filter(Boolean).join('. ') + '.'); return; }
-    if (first && q.tap) { ui(); return tell(fin.cy); } // the double tap itself makes nothing
+    if (q.tap) { ui(); return tell(fin.cy); } // a tap makes nothing. A box needs a glide or a hold
     was = null; if (q.kind === 'box') return commit(q.s, q.e);
     pend = { s: q.s }; ui(); P.scrollTo?.({ top: Math.max(0, idle.pos(q.s) - H * .25), behavior: calm() ? 'auto' : 'smooth' }); fire('start');
   };
   function commit(s, e) { arm(false); if (!free(s, e)) return; const n = box(s, e, null, 0); S.boxes.push(n); sync(); fire('made', n); chooseTask(n, true); }
-  function drop() { if (g || st || !armed) return; arm(false); fire('cancel'); }
+  function drop() { if (g || st || !armed) return; if (pend) { pend = null; ui(); run_(); tell(H * .5, GONE); } else arm(false); fire('cancel'); }
+  function wake(x, cy) { // the double tap: the page goes from scrolling to planning, and nothing else happens
+    arm(true); buzz(12, true); tell(cy); const n = $('#wake', wrap); n.style.left = x + 'px'; n.style.top = cy + 'px'; mv(n, [{ transform: 'scale(.2)', opacity: .5 }, { transform: 'scale(16)', opacity: 0 }], 620); fire('awake');
+  }
 
   /* moving a box that was picked up */
-  function pickUp(b, x, cy) { const y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); moving = { b, py: y, off: idle.inv(y) - b.s, was: [b.s, b.e] }; own = true; hold = true; buzz(18); fy = y; reach = 40; say.textContent = dur(b.e - b.s); say.style.visibility = 'visible'; wrap.classList.add('touch'); run_(); }
+  function pickUp(b, x, cy) { const y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); moving = { b, py: y, off: idle.inv(y) - b.s, was: [b.s, b.e] }; own = true; hold = true; buzz(18); fy = y; reach = 40; bin.on('Let go here to remove'); say.textContent = dur(b.e - b.s); say.style.visibility = 'visible'; wrap.classList.add('touch'); run_(); }
   function carry(y) {
     const b = moving.b, len = b.e - b.s, s = r5(moving.was[0] + Math.round((idle.inv(y) - moving.off - moving.was[0]) * 2) / 2), ok = free(s, s + len, b); if (ok) { b.s = s; b.e = r5(s + len); }
     moving.py = Math.max(0, Math.min(T, ok ? y : idle.pos(Math.min(24, Math.max(0, b.s + moving.off))))); const d = ok ? 0 : s > b.s ? 1 : -1, w = d && S.boxes.find(q => q !== b && s < q.e - 1e-6 && s + len > q.s + 1e-6); if (d && !bumped) bump(d, w); else if (!d) bump(0);
   }
-  function putDown(keep) { const m = moving; moving = null; calmDown(); run_(); if (!keep) { [m.b.s, m.b.e] = m.was; return; } sync(); if (m.was[0] !== m.b.s) { fire('moved'); if (S.tour < 0) toast('Moved to ' + clock(m.b.s), () => { [m.b.s, m.b.e] = m.was; page?.sync(); }); } }
+  function putDown(keep) { const m = moving, c = off && keep; moving = null; calmDown(); run_(); if (c) { [m.b.s, m.b.e] = m.was; return removeBox(m.b); } if (!keep) { [m.b.s, m.b.e] = m.was; return; } sync(); if (m.was[0] !== m.b.s) { fire('moved'); if (S.tour < 0) toast('Moved to ' + clock(m.b.s), () => { [m.b.s, m.b.e] = m.was; page?.sync(); }); } }
 
   /* one finger. Unarmed it scrolls, taps a box, or picks one up with a hold */
   const XY = e => { const r = P.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const forget = () => { clearTimeout(tap?.timer); tap = null; };
   P.onpointerdown = e => {
-    if (hold || moving || g || st || tap || pinch || e.button > 0) return; const [x, cy] = XY(e), id = e.pointerId, t = now(), hit = e.target.closest?.('.bx'), b = hit && S.boxes.find(q => q.id === hit.dataset.b); clearTimeout(hintT);
+    if (hold || moving || g || st || tap || pinch || woke !== null || e.button > 0) return; const [x, cy] = XY(e), id = e.pointerId, t = now(), hit = e.target.closest?.('.bx'), b = hit && S.boxes.find(q => q.id === hit.dataset.b); clearTimeout(hintT);
     const grab = () => { try { P.setPointerCapture(id); } catch {} };
     if (armed) { own = true; hold = { id }; if (!press(x, cy)) { hold = null; own = false; toast('That time is taken. Start on an empty line.'); } else grab(); return; }
-    if (!whole() && !b && lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, cy - lastTap.cy) < 44) { lastTap = null; own = arming = true; hold = { id }; arm(true); if (!press(x, cy)) { hold = null; own = arming = false; arm(false); } else { buzz(12); grab(); } return; }
+    if (!whole() && lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, cy - lastTap.cy) < 44) { lastTap = null; own = true; woke = id; grab(); return wake(x, cy); } // this touch does nothing more, even if it moves
     tap = { id, x, cy, t, b, mouse: e.pointerType === 'mouse' }; if (b && !whole()) tap.timer = setTimeout(() => { if (tap?.id !== id) return; const p = tap; tap = null; hold = { id }; grab(); pickUp(b, p.x, p.cy); hold = { id }; }, 450);
   };
   P.onpointermove = e => {
-    const [x, cy] = XY(e); if (hold?.id === e.pointerId) return slide(x, cy);
+    const [x, cy] = XY(e); if (hold?.id === e.pointerId) return slide(x, cy, e.clientY);
     if (tap?.id === e.pointerId && Math.hypot(x - tap.x, cy - tap.cy) > 8) { const p = tap; forget(); if (p.mouse && p.b && !whole()) { pickUp(p.b, p.x, p.cy); hold = { id: e.pointerId }; try { P.setPointerCapture(e.pointerId); } catch {} } }
   };
   P.onpointerup = e => {
+    if (woke === e.pointerId) { woke = null; own = false; return; }
     if (hold?.id === e.pointerId) return moving ? putDown(true) : lift(true);
     if (tap?.id !== e.pointerId) return; const p = tap; forget(); if (now() - p.t > 600) return;
     if (whole()) return look(idle.inv(p.cy + sc())); if (p.b) return editBox(p.b);
-    lastTap = { x: p.x, cy: p.cy, t: now() }; hintT = setTimeout(() => { if (!armed && !dead && page) toast('Double tap a line, then glide to make a box.'); }, 420);
+    lastTap = { x: p.x, cy: p.cy, t: now() }; hintT = setTimeout(() => { if (!armed && !dead && page) toast('Double tap to start planning.'); }, 420);
   };
-  P.onpointercancel = e => { if (tap?.id === e.pointerId) forget(); if (hold?.id === e.pointerId) moving ? putDown(false) : lift(false); };
+  P.onpointercancel = e => { if (woke === e.pointerId) { woke = null; own = false; } if (tap?.id === e.pointerId) forget(); if (hold?.id === e.pointerId) moving ? putDown(false) : lift(false); };
   P.oncontextmenu = e => e.preventDefault();
   /* the browser scrolls unless the finger is ours, and two fingers change how close you look */
   const two = e => { const [a, b] = e.touches, r = P.getBoundingClientRect(); return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, cy: (a.clientY + b.clientY) / 2 - r.top }; };
@@ -298,7 +308,7 @@ function pageView(wrap) {
     if (g || st || moving || dead) return; if (whole()) { setT(big(), v, H * .3); } const want = idle.pos(v) - H * .35; if (Math.abs(sc() - want) > H * .3 || idle.pos(v) < sc() + 20 || idle.pos(v) > sc() + H - 80) { P.scrollTo?.({ top: Math.max(0, want), behavior: calm() ? 'auto' : 'smooth' }); await wait(calm() ? 30 : 450); }
     const G = $('#ghost', P); let x = W * .52, cy = idle.pos(v) - sc(); const put = () => G.style.transform = `translate(${x}px,${cy + sc()}px)`;
     put(); G.style.visibility = 'visible'; await mv(G, [{ opacity: 0 }, { opacity: 1 }], 300, null);
-    if (!armed) { await mv(G, [{ scale: 1 }, { scale: .7 }, { scale: 1 }], 200, null); await wait(calm() ? 10 : 90); if (dead || armed) return; arm(true); }
+    if (!armed) { await mv(G, [{ scale: 1 }, { scale: .7 }, { scale: 1 }], 200, null); await wait(calm() ? 10 : 90); if (dead || armed) return; wake(x, cy); await wait(calm() ? 10 : 500); }
     if (!dead && press(x, cy)) {
       for (const [to, ms] of path) { const a = [x, cy], z = to ? to(x, cy) : a, t0 = now(); if (to) await new Promise(res => { const f = () => { const q = Math.min(1, (now() - t0) / ms); x = a[0] + (z[0] - a[0]) * q; cy = a[1] + (z[1] - a[1]) * q; put(); if (!dead) slide(x, cy); q < 1 && !dead ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); }); else await wait(ms); if (dead) return; }
       lift(true);
@@ -307,13 +317,19 @@ function pageView(wrap) {
   page = {
     sync, look, drop: () => arm(false), pending: () => !!pend, armed: () => armed, busy: () => !!(g || st), geometry: () => ({ H, T, W, lines, amp, fy, pend, se, g, sc: sc(), whole: whole(), shifts: [...nodes].map(([id, n]) => [id, n._x]) }),
     show: (a, b) => finger(a, [[null, 80], [(x, cy) => [x, cy + idle.pos(b) - idle.pos(a)], 850], [null, 200]]),
-    showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [() => [g.bx + 12, g.ftop + g.off + g.F * 1.5 - sc()], 500], [null, 450]]),
+    showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [x => [x + 24, g.top + g.rows()[g.q].y + g.rows()[g.q].h / 2 - sc()], 400], [(x, y) => [x, y + g.F], 400], [null, 450]]),
     showLonger: () => pend && finger(pend.s + .5, [[null, 80], [(x, cy) => [x, cy + idle.pos(pend.s + 1) - idle.pos(pend.s)], 900], [null, 250]])
   };
   offPage = () => { dead = true; S.whole = whole(); clearTimeout(hintT); forget(); ro?.disconnect(); page = null; };
   sync();
 }
-function removeBox(b) { const d = S.day; S.boxes = S.boxes.filter(x => x !== b); closeSheet(); page?.sync(); toast('Removed.', () => { if (!S.plan[d].some(x => b.s < x.e - 1e-6 && b.e > x.s + 1e-6)) { S.plan[d].push(b); page?.sync(); } }); }
+/* the way out while a finger is down: a strip where the tabs are, so a thumb finds it below the page */
+const bin = {
+  on(t) { const n = $('#bin'); if (n._t === t) return; n._t = t; n.querySelector('span').textContent = t; n.classList.add('on'); mv(n, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 260); },
+  off() { const n = $('#bin'); n._t = null; n.classList.remove('on', 'over'); }, set(o) { $('#bin').classList.toggle('over', o); },
+  over(y) { const n = $('#bin'); if (y === undefined || !n._t) return false; const r = n.getBoundingClientRect(); return r.height > 0 && y > r.top + 8; }
+};
+function removeBox(b, fresh) { const d = Object.keys(S.plan).find(k => S.plan[k].includes(b)); if (!d) return; S.plan[d] = S.plan[d].filter(x => x !== b); closeSheet(); page?.sync(); if (fresh) fire('removed'); toast(fresh && S.tab === 'today' ? 'Removed. The page scrolls again.' : 'Removed.', () => { if (!S.plan[d].some(x => b.s < x.e - 1e-6 && b.e > x.s + 1e-6)) { S.plan[d].push(b); page?.sync(); } }); }
 
 /* ---------- sheets ---------- */
 const sheet = $('#sheet'), card = $('#card'), scrim = $('#scrim'); let onSheet = {}, onCard = {};
@@ -336,7 +352,8 @@ const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.
 const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
 function chooseTask(b, fresh) {
-  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}</div><button class="opt" style="margin-top:8px;justify-content:center" data-a="new">New task</button>`, {
+  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}</div><div class="row" style="margin-top:8px"><button class="btn f" data-a="rm">Remove this box</button><button class="btn f" data-a="new">New task</button></div>`, {
+    rm: () => removeBox(b, fresh), x: () => { closeSheet(); if (fresh) toast(`Added ${clock(b.s)} to ${clock(b.e)}.`, () => removeBox(b)); },
     t: x => { const t = task(x.dataset.id); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh); },
     new: () => newTask(t => { b.t = t.id; page?.sync(); fire('task', t); depth(b, fresh); }, () => chooseTask(b, fresh))
   });
@@ -360,7 +377,7 @@ function padOn(b) {
   return x => set(+x.dataset.d);
 }
 function depth(b, fresh) {
-  openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + '<button class="btn go wide" data-a="ok">Done</button>', { d: x => set(x), ok: () => { fire('depth', b); done(b); } }); const set = padOn(b);
+  openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + `<div class="row">${fresh ? '<button class="btn f" data-a="rm">Remove</button>' : ''}<button class="btn go f" data-a="ok">Done</button></div>`, { d: x => set(x), rm: () => removeBox(b, fresh), ok: () => { fire('depth', b); done(b); } }); const set = padOn(b);
 }
 function done(b) { closeSheet(); page?.sync(); if (S.tab !== 'today' && !weekView) again(); fire('saved', b); }
 /* a start on any 5 minutes, a length in 30-minute steps */
@@ -519,12 +536,12 @@ const work = b => kind(b) === 'deep' || kind(b) === 'shallow' || kind(b) === 'no
 V['week.plan'] = () => {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => S.week + i), past = i => days[i] < TODAY, plan = i => S.plan[days[i]];
   pane.className = 'page';
-  pane.innerHTML = `<button id="deepm" data-w="aim" aria-label="Change the targets"><span class="row sp"><span><b class="num" id="dh"></b> <span class="s">deep</span></span><span class="s num" id="da"></span></span><span id="dbar"></span></button><div id="wkw"><div id="wk"><i id="wfull"><b>Full</b></i><svg id="wline" aria-hidden="true"><path/></svg>${DN.map((n, i) => `<span class="wn${days[i] === TODAY ? ' now' : ''}">${n}</span><i class="wt"></i>`).join('')}<div id="wgrid">${[...Array(24).keys()].map(h => `<i class="wr"></i><b class="wl num">${h}:00</b>`).join('')}<div class="wsel" id="wsel"></div><div class="wsel dash" id="wslot"></div></div>${days.map((d, i) => `<button class="wc${past(i) ? ' past' : ''}" data-d="${d}"><span></span></button>`).join('')}${days.map(d => `<b class="bead num" aria-hidden="true">${d}</b>`).join('')}<div id="wheld" class="bx"></div><div class="tm live num"><b></b></div><div class="tm live num"><b></b></div><div id="wsay" class="num"></div><div id="ghost"></div></div><div id="note" role="status" hidden><p><b>Now glide down a day to add a time block.</b> A tap won’t open it until then.</p><button class="btn" data-pe="no">Back to the week</button></div></div>`;
+  pane.innerHTML = `<button id="deepm" data-w="aim" aria-label="Change the targets"><span class="row sp"><span><b class="num" id="dh"></b> <span class="s">deep</span></span><span class="s num" id="da"></span></span><span id="dbar"></span></button><div id="wkw"><div id="wk"><i id="wfull"><b>Full</b></i><svg id="wline" aria-hidden="true"><path/></svg>${DN.map((n, i) => `<span class="wn${days[i] === TODAY ? ' now' : ''}">${n}</span><i class="wt"></i>`).join('')}<div id="wgrid">${[...Array(24).keys()].map(h => `<i class="wr"></i><b class="wl num">${h}:00</b>`).join('')}<div class="wsel" id="wsel"></div><div class="wsel dash" id="wslot"></div></div>${days.map((d, i) => `<button class="wc${past(i) ? ' past' : ''}" data-d="${d}"><span></span></button>`).join('')}${days.map(d => `<b class="bead num" aria-hidden="true">${d}</b>`).join('')}<div id="wheld" class="bx"></div><div class="tm live num"><b></b></div><div class="tm live num"><b></b></div><div id="wsay" class="num"></div><div id="ghost"></div></div><div id="note" role="status" hidden><p></p><button class="btn" data-pe="no">Back to the week</button></div></div>`;
   const wrap = $('#wkw'), B = $('#wk'), grid = $('#wgrid'), cols = $$('.wc', B), beads = $$('.bead', B), names = $$('.wn', B), ropes = $$('.wt', B), path = $('path', B), rules = $$('.wr', B), hrs = $$('.wl', B), sel = $('#wsel'), slotEl = $('#wslot'), held = $('#wheld'), tms = $$('.tm', B), say = $('#wsay'), full = $('#wfull'), note = $('#note', wrap);
   const X0 = 40, R = 14, Y0 = 34, SAG = 38, TOP = 102; let BW = B.clientWidth || 340, W = BW - X0, H = (B.clientHeight || 420) - TOP - 4, ln, dead = false, raf = 0, last = 0, amp = 0, fx = X0 + W / 2;
-  let f = null, tap = null, g = null, gi = 0, car = null, armed = false, note_ = 0, openT = 0, lastTap = null, se = [0, 0], bumped = 0, said = '', wasDay = -1; const xs = Array(8).fill(0), now = () => performance.now();
+  let f = null, tap = null, g = null, gi = 0, car = null, armed = false, note_ = 0, openT = 0, lastTap = null, se = [0, 0], bumped = 0, said = '', wasDay = -1, off = false; const xs = Array(8).fill(0), now = () => performance.now();
   const calmY = l => Y0 + SAG * Math.min(1.3, l), hours = (i, not) => plan(i).reduce((t, b) => t + (work(b) && b !== not ? b.e - b.s : 0), 0), deepOf = i => plan(i).reduce((t, b) => t + (kind(b) === 'deep' ? b.e - b.s : 0), 0);
-  const buzz = ms => { try { if (f) navigator.vibrate?.(ms); } catch {} }, run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const buzz = (ms, sure) => { try { if (f || sure) navigator.vibrate?.(ms); } catch {} }, run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function measure() { // the hours in use get the room, so the names can be read
     let a = 8, z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); })); ln = new Lines({ P: H, work: [a, z], tall: 2, low: .13 });
     rules.forEach((n, h) => { n.style.transform = `translateY(${ln.pos(h).toFixed(1)}px)`; n.style.opacity = h >= a && h <= z ? .7 : 0; }); let p = -99; hrs.forEach((n, h) => { const y = ln.pos(h), on = h >= a && h <= z && y - p > 22; n._y = y; n._on = on; if (on) p = y; n.style.transform = `translateY(${(y - 9).toFixed(1)}px)`; });
@@ -547,14 +564,14 @@ V['week.plan'] = () => {
     const P = [[X0 - 14, Y0 - 6], ...cx.map((a, i) => [a, wk.y[i]]), [BW + 10, Y0 - 6]]; let d = `M${P[0]}`; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], e = P[Math.min(P.length - 1, i + 2)], t = 6; d += `C${(b[0] + (c[0] - a[0]) / t).toFixed(1)},${(b[1] + (c[1] - a[1]) / t).toFixed(1)} ${(c[0] - (e[0] - b[0]) / t).toFixed(1)},${(c[1] - (e[1] - b[1]) / t).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`; } path.setAttribute('d', d);
     full.style.transform = `translateY(${calmY(1)}px)`;
     const mark = (n, i, y0, y1) => { n.style.transform = `translate(${(xs[i] + 1.5).toFixed(1)}px,${y0.toFixed(1)}px)`; n.style.width = (xs[i + 1] - xs[i] - 3).toFixed(1) + 'px'; n.style.height = Math.max(3, y1 - y0).toFixed(1) + 'px'; };
-    if (g) mark(sel, gi, se[0], se[1]); if (car?.to) mark(slotEl, car.to.i, ln.pos(car.to.s), ln.pos(car.to.s + car.len)); sel.style.visibility = g ? 'visible' : 'hidden'; slotEl.style.visibility = car?.to ? 'visible' : 'hidden';
+    const live = g && g.stage !== 'press'; if (g) mark(sel, gi, se[0], se[1]); if (car?.to) mark(slotEl, car.to.i, ln.pos(car.to.s), ln.pos(car.to.s + car.len)); sel.style.visibility = live ? 'visible' : 'hidden'; slotEl.style.visibility = car?.to && !off ? 'visible' : 'hidden';
     if (car) { held.style.transform = `translate(${(car.x - car.w / 2).toFixed(1)}px,${(car.y - car.off + TOP).toFixed(1)}px) scale(1.05)`; }
-    const t = g ? (q => q.ok ? [[q.s, se[0]], [q.e, se[1]]] : [])(g.sel()) : car?.to ? [[car.to.s, ln.pos(car.to.s)], [r5(car.to.s + car.len), ln.pos(car.to.s + car.len)]] : []; if (t.length && t[1][1] - t[0][1] < 15) { const m = (t[0][1] + t[1][1]) / 2; t[0][1] = m - 7.5; t[1][1] = m + 7.5; }
+    const t = off ? [] : live ? (q => q.ok ? [[q.s, se[0]], [q.e, se[1]]] : [])(g.sel()) : car?.to ? [[car.to.s, ln.pos(car.to.s)], [r5(car.to.s + car.len), ln.pos(car.to.s + car.len)]] : []; if (t.length && t[1][1] - t[0][1] < 15) { const m = (t[0][1] + t[1][1]) / 2; t[0][1] = m - 7.5; t[1][1] = m + 7.5; }
     tms.forEach((n, i) => { n.hidden = !t[i]; if (t[i]) { n.firstChild.textContent = clock(t[i][0]); n.style.transform = `translateY(${(t[i][1] + TOP - 9).toFixed(1)}px)`; } }); hrs.forEach(n => { n.style.opacity = n._on && !t.some(a => Math.abs(a[1] - n._y) < 16) ? 1 : 0; });
   }
   function frame(ts) {
     raf = 0; if (dead) return; const dt = Math.min(.04, (ts - (last || ts - 16)) / 1000); last = ts; let still = true;
-    if (g) { g.tick(now()); if (g.stage === 'quarters') return dive(); }
+    if (g && !off) { g.tick(now()); if (g.stage === 'quarters') return dive(); }
     const goal = loads().map(h => calmY(h / FULL_.day)); if (wk.y.length !== 7) { wk.y = goal.map(() => Y0); wk.v = goal.map(() => 0); } // the days drop into place the first time
     for (let i = 0; i < 7; i++) { if (calm()) { wk.y[i] = goal[i]; continue; } for (let n = 0; n < 2; n++) { wk.v[i] += ((goal[i] - wk.y[i]) * 210 - wk.v[i] * 15) * dt / 2; wk.y[i] += wk.v[i] * dt / 2; } if (Math.abs(goal[i] - wk.y[i]) > .15 || Math.abs(wk.v[i]) > 2) still = false; else { wk.y[i] = goal[i]; wk.v[i] = 0; } }
     const want = (f?.go || g || car) && !calm() ? 1 : 0, k = calm() ? 1 : 1 - Math.exp(-dt / .05); amp += (want - amp) * (calm() ? 1 : 1 - Math.exp(-dt / .08)); if (Math.abs(want - amp) > .004) still = false; else amp = want; if (f) fx += ((g ? X0 + (gi + .5) * W / 7 : f.x) - fx) * k;
@@ -562,7 +579,7 @@ V['week.plan'] = () => {
     draw(); if (f || g || car || !still) raf = requestAnimationFrame(frame); else last = 0;
   }
   const label = (t, n = '') => { if (t + n !== said) { said = t + n; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); if (g) buzz(4); } say.style.visibility = t || n ? 'visible' : 'hidden'; }; // over the line, so a thumb on the days never covers it
-  const quietly = () => { said = ''; say.style.visibility = 'hidden'; f = null; bumped = 0; wasDay = -1; B.classList.remove('touch'); run_(); };
+  const quietly = () => { said = ''; off = false; bin.off(); held.classList.remove('off'); sel.classList.remove('off'); say.style.visibility = 'hidden'; f = null; bumped = 0; wasDay = -1; B.classList.remove('touch'); run_(); };
   function look_() { const i = dayAt(f.x), h = ln.inv(f.y - TOP), b = f.y > TOP && plan(i).find(q => h >= q.s && h < q.e), n = hours(i), room = FULL_.day - n; if (i !== wasDay) { wasDay = i; buzz(6); } label(b ? `${DN[i]} ${days[i]}, ${esc(nameOf(b))}` : `${FULL[i]} ${days[i]}`, b ? `${clock(b.s)} to ${clock(b.e)}` : `${!n ? 'nothing planned' : deepOf(i) ? dur(deepOf(i)) + ' deep' : 'no deep work'}, ${room > 0 ? 'room for ' + dur(room) : room < 0 ? dur(-room) + ' over a full day' : 'a full day'}`); }
 
   /* carrying a box: it finds the nearest free place in the day under the finger */
@@ -571,7 +588,7 @@ V['week.plan'] = () => {
   }
   function lift(b, i) {
     const n = $(`[data-b="${b.id}"]`, B), y0 = ln.pos(b.s); car = { b, from: i, len: b.e - b.s, off: f.y - TOP - y0, x: f.x, y: f.y - TOP, w: Math.max(74, xs[i + 1] - xs[i]), to: { i, s: b.s } }; n?.classList.add('gone');
-    held.className = 'bx on ' + kind(b); held.style.setProperty('--c', hue(task(b.t))); held.style.width = car.w + 'px'; held.style.height = Math.max(22, ln.pos(b.e) - y0) + 'px'; held.innerHTML = `<em>${esc(nameOf(b))}</em>`; B.classList.add('touch'); buzz(18); wasDay = i; carry();
+    held.className = 'bx on ' + kind(b); held.style.setProperty('--c', hue(task(b.t))); held.style.width = car.w + 'px'; held.style.height = Math.max(22, ln.pos(b.e) - y0) + 'px'; held.innerHTML = `<em>${esc(nameOf(b))}</em>`; B.classList.add('touch'); bin.on('Let go here to remove'); buzz(18); wasDay = i; carry();
   }
   function carry() {
     car.x = f.x; car.y = f.y - TOP; const i = dayAt(f.x), s0 = ln.inv(car.y - car.off), s = r5(car.b.s + Math.round((s0 - car.b.s) * 2) / 2);
@@ -579,6 +596,7 @@ V['week.plan'] = () => {
     const n = car.to ? hours(car.to.i, car.b) + (work(car.b) ? car.len : 0) : 0, room = FULL_.day - n; label(`${DN[car.to.i]} ${days[car.to.i]}`, no || (room > 0 ? 'room left for ' + dur(room) : room < 0 ? dur(-room) + ' over a full day' : 'a full day')); run_();
   }
   function put(keep) {
+    if (off && keep) { const b = car.b; car = null; held.className = 'bx'; sync(); return removeBox(b); }
     const c = car, b = c.b, was = [b.s, b.e, c.from], from = held.getBoundingClientRect(); car = null; held.className = 'bx'; if (keep && c.to && (c.to.i !== c.from || c.to.s !== b.s)) { S.plan[days[c.from]] = plan(c.from).filter(q => q !== b); b.s = c.to.s; b.e = r5(b.s + c.len); delete b.ahead; plan(c.to.i).push(b);
       const back = S.plan, A = days[c.from], Z = days[c.to.i]; if (S.tour < 0) toast(`Moved to ${c.to.i === c.from ? '' : FULL[c.to.i] + ', '}${clock(b.s)}`, () => { if (back[A].some(q => q !== b && was[0] < q.e - 1e-6 && was[1] > q.s + 1e-6)) return; back[Z] = back[Z].filter(q => q !== b); [b.s, b.e] = was; back[A].push(b); weekView?.(); }); setTimeout(() => fire('carried')); }
     sync(); draw(); const n = $(`[data-b="${b.id}"]`, B), to = n?.getBoundingClientRect(); if (to) mv(n, [{ transform: `translate(${from.left - to.left}px,${from.top - to.top}px)` }, { transform: 'none' }], 420, '--move');
@@ -586,22 +604,22 @@ V['week.plan'] = () => {
 
   /* adding a box: the same double tap and glide as on a day, in whole hours. A hold goes into that day for an exact start */
   function begin(i, x, y) {
-    if (past(i)) { toast('That day has passed.'); return false; } const n = new Glide({ P: H, boxes: plan(i), work: [0, 24], W }); n.b = ln.b; if (y < TOP || !n.down(x, y - TOP, now())) { toast('That time is taken. Start on an empty place.'); return false; }
+    if (past(i)) { toast('That day has passed.'); return false; } const n = new Glide({ P: H, boxes: plan(i), work: [0, 24], W, strict: true }); n.b = ln.b; if (y < TOP || !n.down(x, y - TOP, now())) { toast('That time is taken. Start on an empty place.'); return false; }
     g = n; gi = i; const q = g.sel(); se = [ln.pos(q.s), ln.pos(q.e)]; B.classList.add('touch'); note.hidden = true; read(); return true;
   }
-  function read() { const q = g.sel(), d = g.stop; label(q.ok ? dur(q.e - q.s) : `Only ${q.left}min free here`, q.ok ? `${FULL[gi]} ${days[gi]}` : 'A box needs 30min'); if (d && !bumped) { buzz(28); const w = plan(gi).find(b => Math.abs((d > 0 ? b.s - q.e : q.s - b.e)) < .5), n = w && $(`[data-b="${w.id}"]`, B); if (n) mv(n, [{ translate: '0 0' }, { translate: `0 ${d * 4}px` }, { translate: '0 0' }], 260, null); } bumped = d; }
-  function arm(on) { armed = on; B.classList.toggle('armed', on); note.hidden = !on; if (on && !g) mv(note, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300); }
+  function read() { if (g.stage === 'press') return; bin.on('Let go here to cancel'); const q = g.sel(), d = g.stop; label(q.ok ? dur(q.e - q.s) : `Only ${q.left}min free here`, q.ok ? `${FULL[gi]} ${days[gi]}` : 'A box needs 30min'); if (d && !bumped) { buzz(28); const w = plan(gi).find(b => Math.abs((d > 0 ? b.s - q.e : q.s - b.e)) < .5), n = w && $(`[data-b="${w.id}"]`, B); if (n) mv(n, [{ translate: '0 0' }, { translate: `0 ${d * 4}px` }, { translate: '0 0' }], 260, null); } bumped = d; }
+  function arm(on, words = '<b>Now glide down a day to add a time block.</b> A tap won’t open it until then.') { armed = on; note.firstChild.innerHTML = words; B.classList.toggle('armed', on); note.hidden = !on; if (on && !g) mv(note, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300); }
   function dive() { const d = days[gi], h = g.row; g = null; S.arm = true; openDay(d, h, 1); }
-  function made(keep) { const q = g.up(), first = f?.first; g = null; if (!keep) return arm(armed); if (first && q.tap) return arm(true); arm(false); if (q.kind !== 'box') return; const b = box(q.s, q.e, null, 0); plan(gi).push(b); sync(); fire('made', b); chooseTask(b, true); }
+  function made(keep) { const q = g.up(), c = off; g = null; if (!keep || q.tap) return arm(true); if (c) return arm(true, '<b>Cancelled. Nothing was added.</b> You’re still planning, so you can glide again.'); arm(false); if (q.kind !== 'box') return; const b = box(q.s, q.e, null, 0); plan(gi).push(b); sync(); fire('made', b); chooseTask(b, true); }
 
   const XY = e => { const r = B.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   B.onpointerdown = e => {
     if (f || e.button > 0) return; const [x, y] = XY(e), i = dayAt(x), t = now(); try { B.setPointerCapture(e.pointerId); } catch {} f = { id: e.pointerId, x, y, x0: x, y0: y, t }; clearTimeout(openT); if (!amp) fx = x;
-    if (lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40) { lastTap = null; f.first = true; armed = true; if (!begin(i, x, y)) { f = null; arm(false); } else { buzz(12); run_(); } return; } lastTap = null;
+    if (lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40) { lastTap = null; buzz(12, true); f = null; run_(); return arm(true); } lastTap = null; // the second tap only switches to planning
     if (armed) { if (!begin(i, x, y)) f = null; run_(); return; }
     const h = ln.inv(y - TOP), b = y > TOP && plan(i).find(q => h >= q.s && h < q.e); if (b) f.timer = setTimeout(() => { if (!f || f.go || g) return; if (past(i)) { toast('That day has passed.'); return; } lift(b, i); }, 450);
   };
-  B.onpointermove = e => { if (f?.id !== e.pointerId) return; [f.x, f.y] = XY(e); if (g) { g.move(f.x, f.y - TOP, now()); if (g.stage === 'quarters') return dive(); read(); return run_(); } if (car) return carry(); if (!f.go && Math.hypot(f.x - f.x0, f.y - f.y0) < 8) return; clearTimeout(f.timer); f.go = true; look_(); run_(); };
+  B.onpointermove = e => { if (f?.id !== e.pointerId) return; [f.x, f.y] = XY(e); if (g || car) { const o = bin.over(e.clientY); if (o !== off) { off = o; bin.set(o); said = ''; buzz(14); (g ? sel : held).classList.toggle('off', o); if (g) g.still0 = now(); } if (off) { label(car ? 'Let go to remove' : 'Let go to cancel'); return run_(); } } if (g) { g.move(f.x, f.y - TOP, now()); if (g.stage === 'quarters') return dive(); read(); return run_(); } if (car) return carry(); if (!f.go && Math.hypot(f.x - f.x0, f.y - f.y0) < 8) return; clearTimeout(f.timer); f.go = true; look_(); run_(); };
   const end = keep => e => { if (f?.id !== e.pointerId) return; clearTimeout(f.timer); const q = f; if (g) { made(keep); return quietly(); } if (car) { put(keep); return quietly(); } quietly(); if (!keep || q.go || now() - q.t > 600) return; const i = dayAt(q.x), h = q.y > TOP ? ln.inv(q.y - TOP) : null; lastTap = { x: q.x, y: q.y, t: now() }; openT = setTimeout(() => { if (!dead && !armed) { const b = h !== null && plan(i).find(a => h >= a.s && h < a.e); openDay(days[i], b ? b.s : h ?? undefined, 1); } }, 345); };
   B.onpointerup = end(true); B.onpointercancel = end(false); B.oncontextmenu = e => e.preventDefault();
   wrap.onclick = e => { if (e.target.closest('[data-pe]')) return arm(false); const d = e.target.closest('[data-d]'); if (d && e.detail === 0) openDay(+d.dataset.d, null, 1); };
@@ -684,12 +702,12 @@ const nextFree = () => { let h = Math.max(9, Math.ceil(Math.max(9, ...S.boxes.ma
 const tourBox = () => { let b = sortB().find(x => task(x.t) && !task(x.t).rest); if (!b) { b = free(9, 10) ? box(9, 10, 'prop') : box(nextFree(), nextFree() + 1, 'prop'); S.boxes.push(b); } return b; };
 const click = s => () => $(s)?.click();
 const STEPS = [
-  { on: 'made', t: 'Make a box', p: () => '<b>Double tap</b> the 9:00 line, then glide down over 10:00 and lift. That’s two hours, and the start and end show on the left. Until you double tap, the page just scrolls.', show: () => page?.show(9.5, 10.5) },
+  { on: 'made', t: 'Make a box', p: () => '<b>Double tap</b> anywhere. That switches the page from scrolling to planning, and nothing else.', show: () => page?.show(9.5, 10.5) },
   { on: 'task', skip: () => !(sheetOpen() && $('#sheet .tasks')), t: 'Give it a job', p: () => 'Pick what this time is for. A task keeps its color everywhere in the app.', show: click('#sheet [data-id=prop]') },
   { on: 'saved', skip: () => !(sheetOpen() && $('#pad')), t: 'Deep or shallow?', p: () => 'Pull the task <b>down for deep</b>: hard work that needs all of you. Leave it <b>up for shallow</b>: work you can pause. Deep is solid, shallow is an outline.', show: () => { $('#pad [data-d="1"]')?.click(); setTimeout(() => $('#sheet [data-a=ok]')?.click(), calm() ? 0 : 900); } },
-  { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `<b>Double tap</b> ${clock(startAt)} and <b>keep still</b>. The hour opens into four quarters. Keep still on one, and 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift.`, show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showStart(startAt) },
+  { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `<b>Double tap</b> to plan, then <b>keep still</b> on ${clock(startAt)}. The hour opens into four quarters. Keep still on one for 5-minute blocks, move right a little to use them, then lift.`, show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showStart(startAt) },
   { on: 'saved', skip: () => !page?.pending() && !sheetOpen(), t: 'Then set how long', p: () => 'It’s 30 minutes so far. Press on it and <b>glide down</b>. Each step adds 30 minutes, and the end time on the left moves with you. Lift, then give it a job.', show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showLonger() },
-  { on: 'changed', t: 'Change your mind', p: () => 'Tap a box to change it. To move it, keep still on it until it lifts, then drag. Plans break, and fixing one is part of the method.', show: () => { const b = S.boxes[0]; if (b) editBox(b); }, next: 1 },
+  { on: 'changed', t: 'Change your mind', p: () => 'Tap a box to change it. To move it, keep still on it until it lifts, then drag. Drop it on the strip at the bottom to remove it. Plans break, and fixing one is part of the method.', show: () => { const b = S.boxes[0]; if (b) editBox(b); }, next: 1 },
   { on: 'closer', enter: () => { closeSheet(); app.classList.add('tz'); }, t: 'Near and far', p: () => 'Scroll through your hours as usual. Tap <b>Whole day</b>, or pinch, to see them on one sheet.', show: () => page?.look(), next: 1 },
   { on: 'answered', enter: () => { app.classList.remove('tz'); const b = tourBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'The quiet dot', p: () => 'Now you’re working, in another app. Every 30 minutes this dot appears without a sound. Tap it, then <b>On it</b>. You can also ignore it.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(700); } $('#fan [data-f=on]')?.click(); } },
   { on: 'ended', enter: () => { boxEnd(tourBox()); }, t: 'When the box ends', p: () => 'Say how it went and leave yourself one line. Next time you’ll know exactly where to start.', show: async () => { $('#q1') && ($('#q1').value = 'Stopped at the price table.'); ($('#ask [data-q=n]') || $('#ask [data-q=done]'))?.click(); } },
@@ -699,9 +717,12 @@ const STEPS = [
 function fire(ev, d) {
   if (S.tour < 0) return; const s = STEPS[S.tour];
   if (ev === 'start') held = true;
-  if (S.tour === 0 && ev === 'start') return coachText('You kept still, so the hour opened. That’s for exact starts, and it comes soon. Tap <b>Cancel</b>, double tap again and glide down without waiting.');
-  if (S.tour === 0 && ev === 'cancel') return coachText(s.p());
-  if (S.tour === 3 && ev === 'saved') { if (held) return later(() => step(5)); startAt = nextFree(); return coachText(`A quick touch takes the whole hour. <b>Double tap</b> ${clock(startAt)} and keep still until the hour opens.`); }
+  if (S.tour === 0 && ev === 'start') return coachText('You kept still, so the hour opened. That’s for exact starts, and it comes soon. Tap <b>Cancel</b>, then glide down without waiting.');
+  if (ev === 'awake' && S.tour === 0) return coachText('Planning is on. Now put your finger on 9:00, <b>glide</b> down over 10:00 and lift. That’s two hours. Changed your mind? Slide down to <b>Let go here to cancel</b>.');
+  if (ev === 'awake' && S.tour === 3) return coachText(`Planning is on. Now <b>keep still</b> on ${clock(startAt)} until the hour opens. Keep still on a quarter for 5-minute blocks, move right a little to use them, then lift.`);
+  if (ev === 'removed') return later(() => step(S.tour < 3 ? 0 : 3));
+  if (S.tour === 0 && ev === 'cancel') return coachText(page?.armed() ? 'Cancelled, and planning is still on. Put your finger on 9:00 and glide down over 10:00.' : s.p());
+  if (S.tour === 3 && ev === 'saved') { if (held) return later(() => step(5)); startAt = nextFree(); return coachText(`A glide takes whole hours. <b>Double tap</b> again, then keep still on ${clock(startAt)} until the hour opens.`); }
   if (S.tour === 4 && ev === 'cancel') return step(3);
   if (S.tour === 6 && ev === 'whole') return coachText('That’s all 24 hours. The week and the month have a sheet like this too. <b>Tap an hour</b> to go back in.');
   if (S.tour === 5 && (ev === 'moved' || ev === 'closed')) return later(() => step(6));
@@ -721,7 +742,7 @@ function startTour() { quiet(); S.day = TODAY; S.whole = false; S.boxes = []; S.
 function endTour() { S.tour = -1; quiet(); coach.hidden = true; app.classList.remove('touring', 'tz'); store('dw-tour', '1'); reset(14.5); toast('This is a sample day. Double tap any empty line to start a box.'); }
 function hello() {
   welcome.innerHTML = `<div><svg viewBox="0 0 300 170" role="img" aria-label="A lined page with an hour on each line, one solid box and one outlined box">${[0, 1, 2, 3, 4, 5].map(i => { const y = 15 + i * 28, o = 26 * Math.exp(-(((y + 14 - 85) / 34) ** 2)); return `<path d="M${46 + o} ${y}H300" stroke="var(--line)"/>` + (i < 5 ? `<text x="${38 + o}" y="${y + 19}" text-anchor="end" font-size="13" fill="var(--mute)">${9 + i}:00</text>` : ''); }).join('')}<path d="M46 0${Array.from({ length: 35 }, (_, k) => `L${(46 + 26 * Math.exp(-(((k * 5 - 85) / 34) ** 2))).toFixed(1)} ${k * 5}`).join('')}" fill="none" stroke="var(--now)" stroke-width="2.5"/><rect x="92" y="17" width="206" height="52" rx="8" fill="${HUES.blue}"/><text x="108" y="48" fill="#fff" font-size="15" font-weight="700">Deep work is solid</text><rect x="93" y="102" width="204" height="24" rx="7" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="108" y="119" fill="var(--ink)" font-size="14">Shallow is an outline</text></svg>
-    <h1 style="font-size:29px">Give every hour a job, then see how the day really went</h1><ul><li><b>Plan</b><span>Double tap, then glide down a lined page.</span></li><li><b>Work</b><span>The phone stays quiet while you focus.</span></li><li><b>Look back</b><span>One line at each switch shows the truth.</span></li></ul>
+    <h1 style="font-size:29px">Give every hour a job, then see how the day really went</h1><ul><li><b>Plan</b><span>Double tap to plan, then glide down a lined page.</span></li><li><b>Work</b><span>The phone stays quiet while you focus.</span></li><li><b>Look back</b><span>One line at each switch shows the truth.</span></li></ul>
     <div class="stack"><button class="btn go" data-w="tour">Show me how</button><button class="btn" data-w="skip">Look around first</button></div><p style="margin-top:14px;text-align:center;font-weight:600;font-size:15px">Your schedule stays on this phone. No account needed.</p><p class="s" style="margin-top:4px;text-align:center">A design prototype with sample data</p></div>`;
   welcome.classList.add('on'); welcome.inert = false; welcome.onclick = e => { const w = e.target.closest('[data-w]')?.dataset.w; if (w === 'tour') startTour(); if (w === 'skip') endTour(); };
 }

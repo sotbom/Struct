@@ -1,11 +1,13 @@
 /* The glide: how a finger on the day's page becomes a time box. No drawing here, only rules, so it can be tested alone.
    Times are hours as numbers: 9.5 is 9:30. r5 keeps them on exact 5-minute marks. y is measured on the whole page, x across it.
 
-   The page only listens after a double tap. Then the first moment of the touch decides:
-   - GLIDE. Move within HOLD ms: whole hours, always. Slowing down or stopping later changes nothing.
-   - HOLD. Keep still for HOLD ms: the hour opens into four quarters. Keep still on one for DEEPER ms: it grows, and three
-     5-minute blocks open beside it. Glide right to use them, or left again for another quarter. Letting go sets the start.
-     The blocks stay next to the curve and the finger goes past them, so a thumb never covers the one it picks.
+   The page only listens once a double tap has switched it to planning. Then:
+   - GLIDE. Move: whole hours, always.
+   - HOLD. Keep still for HOLD ms in the hour where the touch began: it opens into four quarters. That works at once, and also
+     after a slip into another hour and back. Keep still on a quarter for DEEPER ms: it grows, and three 5-minute blocks open.
+     A slight move right (STEP) uses them, a slight move left goes back to the quarter. It counts from where the finger is,
+     not from a place on the page, and up and down never count as sideways. Letting go sets the start.
+     The blocks open where the thumb is not: to its left if there is room, else above it.
      Then Stretch, a second glide, sets the length.
 
    A start can be on any 5 minutes. A length is always a multiple of 30 minutes. Boxes never overlap or pass midnight.
@@ -34,47 +36,52 @@ class Lines { // 25 lines on a page of height P. Hours in [from, to) can be tall
 
 class Glide extends Lines {
   constructor(o) { // view is the part of the page on screen, W its width, left where boxes begin, reach how far the curve pushes them, head the room kept for the label
-    super(o); Object.assign(this, { view: o.view || [0, this.P], W: o.W || 340, left: o.left ?? 56, reach: o.reach ?? 52, head: o.head ?? 74, BW: 64, GAP: 6, HOLD: 450, DEEPER: 600, SLOP: 8, Q: 48, F: 44, IN: 18, stage: null, on: false });
+    super(o); Object.assign(this, { view: o.view || [0, this.P], W: o.W || 340, left: o.left ?? 56, reach: o.reach ?? 52, head: o.head ?? 74, BW: 64, GAP: 6, HOLD: 450, DEEPER: 600, SLOP: 8, Q: 48, F: 44, STEP: 14, strict: !!o.strict, stage: null, on: false });
   }
   down(x, y, t) {
     y = clamp(y, 0, this.P); const v = Math.min(23.999, this.inv(y)), g = this.gap(v); if (!g) return false;
-    Object.assign(this, { on: true, x, y, v, g, row: Math.floor(v), stage: 'press', x0: x, y0: y, still0: t, xs: x, ys: y, stop: 0 });
+    Object.assign(this, { on: true, x, y, v, g, row: Math.floor(v), stage: 'press', x0: x, y0: y, still0: t, xs: x, ys: y, stop: 0, left_: false });
     this.lo = Math.min(y, this.pos(this.whole(0).s)); this.hi = Math.max(y, this.pos(this.whole(23).e)); return true;
   }
   move(x, y, t) {
     if (!this.on) return; const raw = y; y = clamp(y, 0, this.P); this.x = x;
-    if (this.stage === 'press') { if (Math.hypot(x - this.x0, y - this.y0) <= this.SLOP) { if (t - this.still0 >= this.HOLD) this.quarters(t); return; } this.stage = 'glide'; }
-    if (this.stage === 'glide') { this.stop = latch(this.stop, raw, this.lo, this.hi); this.y = y; this.v = Math.min(23.999, this.inv(y)); return; }
+    if (this.stage === 'press') { if (Math.hypot(x - this.x0, y - this.y0) <= this.SLOP) { if (t - this.still0 >= this.HOLD) this.quarters(t); return; } this.stage = 'glide'; this.xs = x; this.ys = y; this.still0 = t; }
+    if (this.stage === 'glide') { this.stop = latch(this.stop, raw, this.lo, this.hi); this.y = y; this.v = Math.min(23.999, this.inv(y)); if (Math.floor(this.v) !== this.row) this.left_ = true; if (Math.hypot(x - this.xs, y - this.ys) > this.SLOP) { this.xs = x; this.ys = y; this.still0 = t; } return; }
     this.y = y; if (Math.hypot(x - this.xs, y - this.ys) > this.SLOP) { this.xs = x; this.ys = y; this.still0 = t; }
     this.pick(t); this.tick(t);
   }
   tick(t) {
     if (!this.on) return;
     if (this.stage === 'press' && t - this.still0 >= this.HOLD) this.quarters(t);
+    else if (this.stage === 'glide' && Math.floor(this.v) === this.row && (this.left_ || !this.strict) && t - this.still0 >= this.HOLD) this.quarters(t); // back in the first hour, and still
     else if (this.stage === 'quarters' && t - this.still0 >= this.DEEPER) this.fives(t);
   }
   get py() { return this.stage === 'press' || this.stage === 'glide' ? clamp(this.y, this.lo, this.hi) : this.y; }
   /* the open hour: four quarters under each other, always 4Q tall */
   quarters(t) {
-    const f = this.v - this.row, h = this.Q * 4; this.R = this.row; this.stage = 'quarters'; this.side = 0; this.k = 0; this.still0 = t; this.xs = this.x; this.ys = this.y;
+    const f = this.v - this.row, h = this.Q * 4; this.R = this.row; this.stage = 'quarters'; this.side = 0; this.k = 0; this.stop = 0; this.qo = 0; this.still0 = t; this.xs = this.x; this.ys = this.y;
     this.top = Math.max(this.view[0] + this.head, Math.min(this.view[1] - h, this.y - f * h)); this.pick(t);
   }
   fives(t) { // the quarter grows, its neighbours give way, and three blocks open beside it
-    this.stage = 'fives'; this.five = this.q; this.side = 0; this.k = 0; this.still0 = t; this.off = 0;
-    const r = this.rows()[this.q], h = this.F * 3, lo = this.view[0] + this.head, step = clamp(this.W + 10 - this.x, 4, this.IN), past = this.left + this.reach + this.BW * 2 + this.GAP + 22;
-    if (this.x < this.W / 2 && this.y - 30 - h >= lo) { this.ftop = this.y - 30 - h; this.off = this.y - this.ftop - h / 2; this.bx = this.x + 30; } // held on the left half: they open above the thumb
-    else { this.ftop = Math.max(lo, Math.min(this.view[1] - h, this.top + r.y + r.h / 2 - h / 2)); this.bx = Math.max(past, this.x + step); } // otherwise the thumb glides past them, to their right
+    this.stage = 'fives'; this.five = this.q; this.side = 0; this.k = 0; this.still0 = t; this.off = this.qo; this.fx = null; this.rx = this.x; this.ry = this.y;
+    const r = this.rows()[this.q], h = this.F * 3, mid = this.top + r.y + r.h / 2 - h / 2, edge = this.left + this.reach + this.BW * 2 + this.GAP;
+    this.ftop = clamp(mid, this.view[0] + this.head, this.view[1] - h);
+    if (this.x + this.STEP - edge >= 12) return; // the thumb is already to their right
+    if (this.y - 30 - h >= this.view[0] + 4) { this.ftop = this.y - 30 - h; this.off = this.y - this.ftop - h / 2; } // above the thumb, and it picks as if it were on them
+    else if (this.x + this.STEP + 28 + this.BW <= this.W) this.fx = this.x + this.STEP + 28; // near the top of the screen: to the right of the thumb
+  }
+  turn() { // a slight move sideways. The reference goes along with the finger when it moves up, down or further the same way
+    const dx = (this.x - this.rx) * (this.side ? -1 : 1), dy = Math.abs(this.y - this.ry), here = () => { this.rx = this.x; this.ry = this.y; };
+    if (dx < 0 || dy > 12 && dy >= dx) return here(); if (dx < this.STEP || dx < dy * 1.2) return; here(); this.side = this.side ? 0 : 1;
+    if (!this.side) { const r = this.rows()[this.five]; this.qo = this.y - this.top - r.y - r.h / 2; } // back on the same quarter, wherever the finger went meanwhile
   }
   rows() { // where the four quarters sit inside the open hour
     const { Q } = this; if (this.stage !== 'fives') return [0, 1, 2, 3].map(i => ({ y: i * Q, h: Q }));
     const big = Q * 1.4, o = (4 * Q - big) / 3; let y = 0; return [0, 1, 2, 3].map(i => { const h = i === this.five ? big : o, r = { y, h }; y += h; return r; });
   }
   pick(t) {
-    const p = this.y - this.top;
-    if (this.stage === 'fives') {
-      if (this.side ? this.x > this.bx - 10 : this.x >= this.bx) { this.side = 1; this.k = clamp(Math.floor((this.y - this.off - this.ftop) / this.F), 0, 2); return; }
-      this.side = 0;
-    }
+    if (this.stage === 'fives') { this.turn(); if (this.side) { this.k = clamp(Math.floor((this.y - this.off - this.ftop) / this.F), 0, 2); return; } }
+    const p = this.y - this.qo - this.top;
     const r = this.rows(); let q = 0; while (q < 3 && p >= r[q].y + r[q].h) q++; this.q = q;
     if (this.stage === 'fives' && q !== this.five) { this.stage = 'quarters'; this.still0 = t; this.q = clamp(Math.floor(p / this.Q), 0, 3); }
   }
