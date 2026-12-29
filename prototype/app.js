@@ -45,7 +45,7 @@ function month() {
   const m = {}; for (let d = 1; d <= 31; d++) { const w = (d + 3) % 7; m[d] = w > 4 || d === 1 || d > 10 ? [] : [box(9, 10.5, 'prop'), box(10.5, 11.5, 'web'), box(11.5, 12, 'small'), box(13, 14, 'lunch'), box(14, 15 + w % 2, w % 2 ? 'form' : 'calls'), ...(w % 3 ? [] : [box(16 + 1 / 12, 16 + 7 / 12, 'inv')])]; }
   m[TODAY] = sample(); m[9] = [box(10, 11, 'small')]; AHEAD.slice(0, 3).forEach((a, i) => a.forEach(j => m[11 + i * 7 + j].push(early(i, j)))); m[12].push(box(14 + 35 / 60, 16 + 5 / 60, 'calls')); m[13].push(box(11, 12, 'form')); return m;
 }
-const S = { day: TODAY, week: 4, at: null, whole: false, plan: month(), get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', goals: 'season' }, now: 14.5, acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1], ahead: AHEAD.map(a => [...a]) };
+const S = { day: TODAY, week: 4, at: null, arm: false, whole: false, plan: month(), get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', goals: 'season' }, now: 14.5, acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1], ahead: AHEAD.map(a => [...a]) };
 const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
 const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
 const free = (s, e, not) => s >= 0 && e <= 24 && e - s > .5 - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
@@ -57,7 +57,7 @@ const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }]
 const WHEN = { today: 'Thursday 7 January', week: '4 to 10 January', month: 'January', goals: 'January to March' };
 const HELP = {
   'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours. Scrolling is paused until the box is made, or until you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
-  'week.plan': ['Your week on one sheet', ['Glide across the days. The one under your finger opens up and tells you what’s there.', 'Tap a day to open it at that hour, and plan it there.', 'The arrows at the top go to other weeks.']],
+  'week.plan': ['Your week hangs from one line', ['The more work a day holds, the lower it hangs. Below the dashed line is more than a full day.', 'A solid date has deep work. A ring has only shallow work.', '<b>Keep still on a box</b> to pick it up, then carry it to another day. It finds the nearest free place, and the line moves with it.', '<b>Double tap</b> a day and glide down to add whole hours. Double tap and keep still to go in for an exact start.', 'Glide across to look. Tap a day to open it.', 'The bar at the top shows your deep hours. Tap it to set your targets.'], 1],
   'month.plan': ['Your month on one sheet', ['Each square is a day, with its boxes from morning to evening.', 'Glide over the days to look. Tap one to open it.']],
   'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
   'today.journal': ['What really happened', ['Each line is what you did, with the note you wrote when you switched.', 'Where it differs from the plan, the line says what was planned.', 'Plan match is the share of planned time that went as planned.']],
@@ -291,7 +291,7 @@ function pageView(wrap) {
     if (d) { e.preventDefault(); const s = r5(e.shiftKey ? b.s : b.s + d / 12), t = r5(b.e + (e.shiftKey ? d / 2 : d / 12)); if (free(s, t, b)) { b.s = s; b.e = t; sync(); nodes.get(b.id).focus(); fire('moved'); } }
     if (e.key === 'Delete') removeBox(b);
   };
-  const first = S.at ?? (S.tour >= 0 ? 9.3 : S.day === TODAY ? S.now : Math.max(9, S.boxes[0]?.s ?? 9)); S.at = null; setT(S.whole ? H : big(), first, H * .3);
+  const first = S.at ?? (S.tour >= 0 ? 9.3 : S.day === TODAY ? S.now : Math.max(9, S.boxes[0]?.s ?? 9)); S.at = null; setT(S.whole ? H : big(), first, H * .3); if (S.arm) { S.arm = false; setTimeout(() => { if (!dead) { arm(true); tell(H * .3); } }, 60); }
   const ro = globalThis.ResizeObserver ? new ResizeObserver(() => { const h = P.clientHeight, w = P.clientWidth; if (!h || h === H && w === W || g || st || moving) return; const wh = whole(), v = idle.inv(sc()); H = h; W = w; setT(wh ? H : Math.max(T, H * 1.6), v, 0); }) : null; ro?.observe(P);
 
   async function finger(v, path) { // the guide's own finger uses the very same rules
@@ -362,7 +362,7 @@ function padOn(b) {
 function depth(b, fresh) {
   openSheet(top_('Deep or shallow?', `${esc(nameOf(b))}, ${clock(b.s)} to ${clock(b.e)}`, '') + padHtml(b) + '<button class="btn go wide" data-a="ok">Done</button>', { d: x => set(x), ok: () => { fire('depth', b); done(b); } }); const set = padOn(b);
 }
-function done(b) { closeSheet(); page?.sync(); if (S.tab !== 'today') again(); fire('saved', b); }
+function done(b) { closeSheet(); page?.sync(); if (S.tab !== 'today' && !weekView) again(); fire('saved', b); }
 /* a start on any 5 minutes, a length in 30-minute steps */
 const hhmm = h => clock(h).padStart(5, '0'), unclock = (v, was) => { const [a, b] = v.split(':').map(Number); return v ? r5(a + b / 60) : was; };
 const whyNot = (s, e) => s < 0 || e > 24 ? 'That runs past midnight.' : e - s < .5 - 1e-6 ? 'A box is at least 30 minutes.' : 'Another box is already there.';
@@ -512,19 +512,116 @@ function peek(box_, { paint, read, open, say }) {
   offPage = () => { dead = true; };
 }
 const G2 = (d, w) => Math.exp(-((d / w) ** 2));
+/* Week: seven days hang from one line. The line is the day's curve on its side, and the work itself bends it:
+   the more a day holds, the lower it hangs. Carry a box to another day and both ends move under your finger. */
+const FULL_ = { day: 7, deep: 12 }, wk = { y: [], v: [], seen: 0 }; // what a full day holds, and the week's deep target. Both are the person's to change
+const work = b => kind(b) === 'deep' || kind(b) === 'shallow' || kind(b) === 'none';
 V['week.plan'] = () => {
-  const days = [0, 1, 2, 3, 4, 5, 6].map(i => S.week + i); pane.className = 'page';
-  pane.innerHTML = `<div class="tip"><span class="s">Glide across to look. Tap a day to open it.</span></div><div class="wsheet" id="wk">${[6, 9, 12, 15, 18, 21].map(h => `<b class="wl num" data-h="${h}">${h}:00</b><i class="wr" data-h="${h}"></i>`).join('')}${days.map((d, i) => `<button class="wc${d === TODAY ? ' now' : ''}" data-d="${d}" aria-label="${DN[i]} ${d}, ${dur(dayDeep(d))} deep, ${dur(dayShallow(d))} shallow"><b class="num">${DN[i]}<br>${d}</b><span></span></button>`).join('')}<div class="peek num" id="ws"></div></div>`;
-  const B = $('#wk'), cols = $$('.wc', B), X0 = 40, TOP = 46, W = (B.clientWidth || 340) - X0, H = (B.clientHeight || 480) - TOP - 6, ln = new Lines({ P: H, work: [7, 19], tall: 1.5, low: .55 });
-  cols.forEach((c, i) => { $('span', c).innerHTML = S.plan[days[i]].map(b => `<i class="bx ${kind(b)}" style="--c:${hue(task(b.t))};top:${ln.pos(b.s).toFixed(1)}px;height:${Math.max(3, ln.pos(b.e) - ln.pos(b.s) - 1.5).toFixed(1)}px"><em>${esc(nameOf(b))}</em></i>`).join(''); });
-  $$('.wl,.wr', B).forEach(n => { n.style.top = TOP + ln.pos(+n.dataset.h) + 'px'; });
-  const xs = Array(8).fill(0), hit = f => { let i = 0; while (i < 6 && f.x >= xs[i + 1]) i++; const h = ln.inv(f.y - TOP); return { i, h, b: S.plan[days[i]].find(b => h >= b.s && h < b.e) }; };
-  peek(B, { say: $('#ws'),
-    paint(p, a) { const w = cols.map((_, i) => 1 + a * 3.6 * G2(i + .5 - (p.x - X0) / W * 7, .75)), s = w.reduce((x, y) => x + y, 0); let x = X0; cols.forEach((c, i) => { const v = w[i] / s * W; xs[i] = x; c.style.transform = `translateX(${x.toFixed(1)}px)`; c.style.width = (v - 4).toFixed(1) + 'px'; c.classList.toggle('wide_', v > 92); x += v; }); xs[7] = x; },
-    read(f) { const { i, h, b } = hit(f); return `${DN[i]} ${days[i]}, ${b ? clock(b.s) + ' to ' + clock(b.e) : clock(Math.floor(h))}<small>${b ? esc(nameOf(b)) + (kind(b) === 'deep' ? ', deep' : '') : 'Free'}</small>`; },
-    open(f) { const { i, h, b } = hit(f); openDay(days[i], b ? b.s : h, 1); } });
-  B.onclick = e => { const d = e.target.closest('[data-d]'); if (d && e.detail === 0) openDay(+d.dataset.d, null, 1); };
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => S.week + i), past = i => days[i] < TODAY, plan = i => S.plan[days[i]];
+  pane.className = 'page';
+  pane.innerHTML = `<button id="deepm" data-w="aim" aria-label="Change the targets"><span class="row sp"><span><b class="num" id="dh"></b> <span class="s">deep</span></span><span class="s num" id="da"></span></span><span id="dbar"></span></button><div id="wkw"><div id="wk"><i id="wfull"><b>Full</b></i><svg id="wline" aria-hidden="true"><path/></svg>${DN.map((n, i) => `<span class="wn${days[i] === TODAY ? ' now' : ''}">${n}</span><i class="wt"></i>`).join('')}<div id="wgrid">${[...Array(24).keys()].map(h => `<i class="wr"></i><b class="wl num">${h}:00</b>`).join('')}<div class="wsel" id="wsel"></div><div class="wsel dash" id="wslot"></div></div>${days.map((d, i) => `<button class="wc${past(i) ? ' past' : ''}" data-d="${d}"><span></span></button>`).join('')}${days.map(d => `<b class="bead num" aria-hidden="true">${d}</b>`).join('')}<div id="wheld" class="bx"></div><div class="tm live num"><b></b></div><div class="tm live num"><b></b></div><div id="wsay" class="num"></div><div id="ghost"></div></div><div id="note" role="status" hidden><p><b>Now glide down a day to add a time block.</b> A tap won’t open it until then.</p><button class="btn" data-pe="no">Back to the week</button></div></div>`;
+  const wrap = $('#wkw'), B = $('#wk'), grid = $('#wgrid'), cols = $$('.wc', B), beads = $$('.bead', B), names = $$('.wn', B), ropes = $$('.wt', B), path = $('path', B), rules = $$('.wr', B), hrs = $$('.wl', B), sel = $('#wsel'), slotEl = $('#wslot'), held = $('#wheld'), tms = $$('.tm', B), say = $('#wsay'), full = $('#wfull'), note = $('#note', wrap);
+  const X0 = 40, R = 14, Y0 = 34, SAG = 38, TOP = 102; let BW = B.clientWidth || 340, W = BW - X0, H = (B.clientHeight || 420) - TOP - 4, ln, dead = false, raf = 0, last = 0, amp = 0, fx = X0 + W / 2;
+  let f = null, tap = null, g = null, gi = 0, car = null, armed = false, note_ = 0, openT = 0, lastTap = null, se = [0, 0], bumped = 0, said = '', wasDay = -1; const xs = Array(8).fill(0), now = () => performance.now();
+  const calmY = l => Y0 + SAG * Math.min(1.3, l), hours = (i, not) => plan(i).reduce((t, b) => t + (work(b) && b !== not ? b.e - b.s : 0), 0), deepOf = i => plan(i).reduce((t, b) => t + (kind(b) === 'deep' ? b.e - b.s : 0), 0);
+  const buzz = ms => { try { if (f) navigator.vibrate?.(ms); } catch {} }, run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  function measure() { // the hours in use get the room, so the names can be read
+    let a = 8, z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); })); ln = new Lines({ P: H, work: [a, z], tall: 2, low: .13 });
+    rules.forEach((n, h) => { n.style.transform = `translateY(${ln.pos(h).toFixed(1)}px)`; n.style.opacity = h >= a && h <= z ? .7 : 0; }); let p = -99; hrs.forEach((n, h) => { const y = ln.pos(h), on = h >= a && h <= z && y - p > 22; n._y = y; n._on = on; if (on) p = y; n.style.transform = `translateY(${(y - 9).toFixed(1)}px)`; });
+  }
+  const box_ = b => { const y = ln.pos(b.s), h = ln.pos(b.e) - y; return `<i class="bx ${kind(b)}${h < 17 ? ' xs' : ''}" data-b="${b.id}" style="--c:${hue(task(b.t))};top:${y.toFixed(1)}px;height:${Math.max(3, h - 1.5).toFixed(1)}px"><em>${esc(nameOf(b))}</em></i>`; };
+  function sync() {
+    if (dead) return; measure(); cols.forEach((c, i) => { $('span', c).innerHTML = plan(i).map(box_).join(''); const h = hours(i); c.setAttribute('aria-label', `${FULL[i]} ${days[i]}, ${h ? (deepOf(i) ? dur(deepOf(i)) + ' deep, ' : '') + dur(h) + ' of work' : 'nothing planned'}${h > FULL_.day ? ', more than a full day' : ''}. Opens the day.`); });
+    beads.forEach((n, i) => { n.className = 'bead num' + (deepOf(i) >= 1 ? ' solid' : hours(i) ? ' ring' : '') + (days[i] === TODAY ? ' now' : '') + (past(i) ? ' past' : ''); });
+    const all = days.flatMap((_, i) => plan(i).filter(b => kind(b) === 'deep')), d = all.reduce((t, b) => t + b.e - b.s, 0), by = {}; all.forEach(b => { by[b.t] = (by[b.t] || 0) + b.e - b.s; });
+    $('#dh').textContent = dur(d); $('#da').textContent = `target ${dur(FULL_.deep)}`; $('#dbar').innerHTML = Object.entries(by).map(([t, h]) => `<i style="--c:${hue(task(t))};width:${h / Math.max(d, FULL_.deep) * 100}%"></i>`).join(''); run_();
+  }
+  const dayAt = x => { let i = 0; while (i < 6 && x >= xs[i + 1]) i++; return i; };
+  function loads() { // a carried box weighs on the days it hangs between
+    const l = days.map((_, i) => hours(i, car?.b)); if (car && work(car.b)) { const h = car.b.e - car.b.s, p = Math.max(0, Math.min(6, (car.x - X0) / W * 7 - .5)), i = Math.floor(p), k = p - i; l[i] += h * (1 - k); if (i < 6) l[i + 1] += h * k; } return l;
+  }
+  function draw() {
+    const w = cols.map((_, i) => 1 + amp * (car ? 1.3 : 2.4) * G2(i + .5 - (fx - X0) / W * 7, .72)), s = w.reduce((a, b) => a + b, 0); let x = X0; const cx = [];
+    cols.forEach((c, i) => { const v = w[i] / s * W; xs[i] = x; cx.push(x + v / 2); c.style.transform = `translateX(${(x + 1.5).toFixed(1)}px)`; c.style.width = (v - 3).toFixed(1) + 'px'; names[i].style.transform = `translateX(${(x + v / 2 - 20).toFixed(1)}px)`; x += v; }); xs[7] = x;
+    beads.forEach((n, i) => { n.style.transform = `translate(${(cx[i] - R).toFixed(1)}px,${(wk.y[i] - R).toFixed(1)}px)`; ropes[i].style.transform = `translate(${cx[i].toFixed(1)}px,${wk.y[i].toFixed(1)}px) scaleY(${Math.max(0, TOP - wk.y[i]).toFixed(1)})`; });
+    const P = [[X0 - 14, Y0 - 6], ...cx.map((a, i) => [a, wk.y[i]]), [BW + 10, Y0 - 6]]; let d = `M${P[0]}`; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], e = P[Math.min(P.length - 1, i + 2)], t = 6; d += `C${(b[0] + (c[0] - a[0]) / t).toFixed(1)},${(b[1] + (c[1] - a[1]) / t).toFixed(1)} ${(c[0] - (e[0] - b[0]) / t).toFixed(1)},${(c[1] - (e[1] - b[1]) / t).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`; } path.setAttribute('d', d);
+    full.style.transform = `translateY(${calmY(1)}px)`;
+    const mark = (n, i, y0, y1) => { n.style.transform = `translate(${(xs[i] + 1.5).toFixed(1)}px,${y0.toFixed(1)}px)`; n.style.width = (xs[i + 1] - xs[i] - 3).toFixed(1) + 'px'; n.style.height = Math.max(3, y1 - y0).toFixed(1) + 'px'; };
+    if (g) mark(sel, gi, se[0], se[1]); if (car?.to) mark(slotEl, car.to.i, ln.pos(car.to.s), ln.pos(car.to.s + car.len)); sel.style.visibility = g ? 'visible' : 'hidden'; slotEl.style.visibility = car?.to ? 'visible' : 'hidden';
+    if (car) { held.style.transform = `translate(${(car.x - car.w / 2).toFixed(1)}px,${(car.y - car.off + TOP).toFixed(1)}px) scale(1.05)`; }
+    const t = g ? (q => q.ok ? [[q.s, se[0]], [q.e, se[1]]] : [])(g.sel()) : car?.to ? [[car.to.s, ln.pos(car.to.s)], [r5(car.to.s + car.len), ln.pos(car.to.s + car.len)]] : []; if (t.length && t[1][1] - t[0][1] < 15) { const m = (t[0][1] + t[1][1]) / 2; t[0][1] = m - 7.5; t[1][1] = m + 7.5; }
+    tms.forEach((n, i) => { n.hidden = !t[i]; if (t[i]) { n.firstChild.textContent = clock(t[i][0]); n.style.transform = `translateY(${(t[i][1] + TOP - 9).toFixed(1)}px)`; } }); hrs.forEach(n => { n.style.opacity = n._on && !t.some(a => Math.abs(a[1] - n._y) < 16) ? 1 : 0; });
+  }
+  function frame(ts) {
+    raf = 0; if (dead) return; const dt = Math.min(.04, (ts - (last || ts - 16)) / 1000); last = ts; let still = true;
+    if (g) { g.tick(now()); if (g.stage === 'quarters') return dive(); }
+    const goal = loads().map(h => calmY(h / FULL_.day)); if (wk.y.length !== 7) { wk.y = goal.map(() => Y0); wk.v = goal.map(() => 0); } // the days drop into place the first time
+    for (let i = 0; i < 7; i++) { if (calm()) { wk.y[i] = goal[i]; continue; } for (let n = 0; n < 2; n++) { wk.v[i] += ((goal[i] - wk.y[i]) * 210 - wk.v[i] * 15) * dt / 2; wk.y[i] += wk.v[i] * dt / 2; } if (Math.abs(goal[i] - wk.y[i]) > .15 || Math.abs(wk.v[i]) > 2) still = false; else { wk.y[i] = goal[i]; wk.v[i] = 0; } }
+    const want = (f?.go || g || car) && !calm() ? 1 : 0, k = calm() ? 1 : 1 - Math.exp(-dt / .05); amp += (want - amp) * (calm() ? 1 : 1 - Math.exp(-dt / .08)); if (Math.abs(want - amp) > .004) still = false; else amp = want; if (f) fx += ((g ? X0 + (gi + .5) * W / 7 : f.x) - fx) * k;
+    if (g) { const q = g.sel(), a = [ln.pos(q.s) + 1, ln.pos(q.e) - 1]; se = se.map((v, i) => v + (a[i] - v) * k); }
+    draw(); if (f || g || car || !still) raf = requestAnimationFrame(frame); else last = 0;
+  }
+  const label = (t, n = '') => { if (t + n !== said) { said = t + n; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); if (g) buzz(4); } say.style.visibility = t || n ? 'visible' : 'hidden'; }; // over the line, so a thumb on the days never covers it
+  const quietly = () => { said = ''; say.style.visibility = 'hidden'; f = null; bumped = 0; wasDay = -1; B.classList.remove('touch'); run_(); };
+  function look_() { const i = dayAt(f.x), h = ln.inv(f.y - TOP), b = f.y > TOP && plan(i).find(q => h >= q.s && h < q.e), n = hours(i), room = FULL_.day - n; if (i !== wasDay) { wasDay = i; buzz(6); } label(b ? `${DN[i]} ${days[i]}, ${esc(nameOf(b))}` : `${FULL[i]} ${days[i]}`, b ? `${clock(b.s)} to ${clock(b.e)}` : `${!n ? 'nothing planned' : deepOf(i) ? dur(deepOf(i)) + ' deep' : 'no deep work'}, ${room > 0 ? 'room for ' + dur(room) : room < 0 ? dur(-room) + ' over a full day' : 'a full day'}`); }
+
+  /* carrying a box: it finds the nearest free place in the day under the finger */
+  function slot(i, s, len, b) {
+    const l = plan(i).filter(q => q !== b).sort((a, z) => a.s - z.s); let at_ = 0, best = null; for (const q of [...l, { s: 24, e: 24 }]) { if (q.s - at_ >= len - 1e-6) { const c = r5(Math.max(at_, Math.min(q.s - len, s))); if (best === null || Math.abs(c - s) < Math.abs(best - s)) best = c; } at_ = Math.max(at_, q.e); } return best;
+  }
+  function lift(b, i) {
+    const n = $(`[data-b="${b.id}"]`, B), y0 = ln.pos(b.s); car = { b, from: i, len: b.e - b.s, off: f.y - TOP - y0, x: f.x, y: f.y - TOP, w: Math.max(74, xs[i + 1] - xs[i]), to: { i, s: b.s } }; n?.classList.add('gone');
+    held.className = 'bx on ' + kind(b); held.style.setProperty('--c', hue(task(b.t))); held.style.width = car.w + 'px'; held.style.height = Math.max(22, ln.pos(b.e) - y0) + 'px'; held.innerHTML = `<em>${esc(nameOf(b))}</em>`; B.classList.add('touch'); buzz(18); wasDay = i; carry();
+  }
+  function carry() {
+    car.x = f.x; car.y = f.y - TOP; const i = dayAt(f.x), s0 = ln.inv(car.y - car.off), s = r5(car.b.s + Math.round((s0 - car.b.s) * 2) / 2);
+    if (i !== wasDay) { wasDay = i; buzz(9); } const no = past(i) ? 'That day has passed' : (car.near = slot(i, Math.max(0, Math.min(24 - car.len, s)), car.len, car.b)) === null ? 'No room that long' : ''; if (no) { if (!bumped) { bumped = 1; buzz(28); } } else { bumped = 0; car.to = { i, s: car.near }; }
+    const n = car.to ? hours(car.to.i, car.b) + (work(car.b) ? car.len : 0) : 0, room = FULL_.day - n; label(`${DN[car.to.i]} ${days[car.to.i]}`, no || (room > 0 ? 'room left for ' + dur(room) : room < 0 ? dur(-room) + ' over a full day' : 'a full day')); run_();
+  }
+  function put(keep) {
+    const c = car, b = c.b, was = [b.s, b.e, c.from], from = held.getBoundingClientRect(); car = null; held.className = 'bx'; if (keep && c.to && (c.to.i !== c.from || c.to.s !== b.s)) { S.plan[days[c.from]] = plan(c.from).filter(q => q !== b); b.s = c.to.s; b.e = r5(b.s + c.len); delete b.ahead; plan(c.to.i).push(b);
+      const back = S.plan, A = days[c.from], Z = days[c.to.i]; if (S.tour < 0) toast(`Moved to ${c.to.i === c.from ? '' : FULL[c.to.i] + ', '}${clock(b.s)}`, () => { if (back[A].some(q => q !== b && was[0] < q.e - 1e-6 && was[1] > q.s + 1e-6)) return; back[Z] = back[Z].filter(q => q !== b); [b.s, b.e] = was; back[A].push(b); weekView?.(); }); setTimeout(() => fire('carried')); }
+    sync(); draw(); const n = $(`[data-b="${b.id}"]`, B), to = n?.getBoundingClientRect(); if (to) mv(n, [{ transform: `translate(${from.left - to.left}px,${from.top - to.top}px)` }, { transform: 'none' }], 420, '--move');
+  }
+
+  /* adding a box: the same double tap and glide as on a day, in whole hours. A hold goes into that day for an exact start */
+  function begin(i, x, y) {
+    if (past(i)) { toast('That day has passed.'); return false; } const n = new Glide({ P: H, boxes: plan(i), work: [0, 24], W }); n.b = ln.b; if (y < TOP || !n.down(x, y - TOP, now())) { toast('That time is taken. Start on an empty place.'); return false; }
+    g = n; gi = i; const q = g.sel(); se = [ln.pos(q.s), ln.pos(q.e)]; B.classList.add('touch'); note.hidden = true; read(); return true;
+  }
+  function read() { const q = g.sel(), d = g.stop; label(q.ok ? dur(q.e - q.s) : `Only ${q.left}min free here`, q.ok ? `${FULL[gi]} ${days[gi]}` : 'A box needs 30min'); if (d && !bumped) { buzz(28); const w = plan(gi).find(b => Math.abs((d > 0 ? b.s - q.e : q.s - b.e)) < .5), n = w && $(`[data-b="${w.id}"]`, B); if (n) mv(n, [{ translate: '0 0' }, { translate: `0 ${d * 4}px` }, { translate: '0 0' }], 260, null); } bumped = d; }
+  function arm(on) { armed = on; B.classList.toggle('armed', on); note.hidden = !on; if (on && !g) mv(note, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300); }
+  function dive() { const d = days[gi], h = g.row; g = null; S.arm = true; openDay(d, h, 1); }
+  function made(keep) { const q = g.up(), first = f?.first; g = null; if (!keep) return arm(armed); if (first && q.tap) return arm(true); arm(false); if (q.kind !== 'box') return; const b = box(q.s, q.e, null, 0); plan(gi).push(b); sync(); fire('made', b); chooseTask(b, true); }
+
+  const XY = e => { const r = B.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  B.onpointerdown = e => {
+    if (f || e.button > 0) return; const [x, y] = XY(e), i = dayAt(x), t = now(); try { B.setPointerCapture(e.pointerId); } catch {} f = { id: e.pointerId, x, y, x0: x, y0: y, t }; clearTimeout(openT); if (!amp) fx = x;
+    if (lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40) { lastTap = null; f.first = true; armed = true; if (!begin(i, x, y)) { f = null; arm(false); } else { buzz(12); run_(); } return; } lastTap = null;
+    if (armed) { if (!begin(i, x, y)) f = null; run_(); return; }
+    const h = ln.inv(y - TOP), b = y > TOP && plan(i).find(q => h >= q.s && h < q.e); if (b) f.timer = setTimeout(() => { if (!f || f.go || g) return; if (past(i)) { toast('That day has passed.'); return; } lift(b, i); }, 450);
+  };
+  B.onpointermove = e => { if (f?.id !== e.pointerId) return; [f.x, f.y] = XY(e); if (g) { g.move(f.x, f.y - TOP, now()); if (g.stage === 'quarters') return dive(); read(); return run_(); } if (car) return carry(); if (!f.go && Math.hypot(f.x - f.x0, f.y - f.y0) < 8) return; clearTimeout(f.timer); f.go = true; look_(); run_(); };
+  const end = keep => e => { if (f?.id !== e.pointerId) return; clearTimeout(f.timer); const q = f; if (g) { made(keep); return quietly(); } if (car) { put(keep); return quietly(); } quietly(); if (!keep || q.go || now() - q.t > 600) return; const i = dayAt(q.x), h = q.y > TOP ? ln.inv(q.y - TOP) : null; lastTap = { x: q.x, y: q.y, t: now() }; openT = setTimeout(() => { if (!dead && !armed) { const b = h !== null && plan(i).find(a => h >= a.s && h < a.e); openDay(days[i], b ? b.s : h ?? undefined, 1); } }, 345); };
+  B.onpointerup = end(true); B.onpointercancel = end(false); B.oncontextmenu = e => e.preventDefault();
+  wrap.onclick = e => { if (e.target.closest('[data-pe]')) return arm(false); const d = e.target.closest('[data-d]'); if (d && e.detail === 0) openDay(+d.dataset.d, null, 1); };
+  $('#deepm').onclick = targets;
+  const ro = globalThis.ResizeObserver ? new ResizeObserver(() => { const w = B.clientWidth, h = B.clientHeight - TOP - 4; if (!w || h < 50 || w === BW && h === H || g || car) return; BW = w; W = w - X0; H = h; sync(); draw(); }) : null; ro?.observe(B);
+  async function demo() { // the guide's finger carries a box from the fullest day to the lightest one
+    if (f || car || g) return; const can = days.map((_, i) => i).filter(i => !past(i)), src = can.filter(i => plan(i).some(b => work(b))).sort((a, b) => hours(b) - hours(a))[0], b = src !== undefined && plan(src).filter(work).sort((a, z) => z.s - a.s)[0], dst = can.filter(i => i !== src).sort((a, z) => hours(a) - hours(z))[0]; if (!b || dst === undefined) return;
+    const G = $('#ghost', B), at0 = [(xs[src] + xs[src + 1]) / 2, TOP + (ln.pos(b.s) + ln.pos(b.e)) / 2]; let x = at0[0], y = at0[1]; const put_ = () => G.style.transform = `translate(${x}px,${y}px)`; put_(); G.style.visibility = 'visible'; await mv(G, [{ opacity: 0 }, { opacity: 1 }], 300, null); if (dead) return; await wait(420); if (dead || f) return;
+    f = { id: 'show', x, y, x0: x, y0: y, t: now() }; lift(b, src); const x1 = X0 + (dst + .5) * W / 7, t0 = now(); await new Promise(res => { const s = () => { const q = Math.min(1, (now() - t0) / 1100), k = q * q * (3 - 2 * q); x = at0[0] + (x1 - at0[0]) * k; put_(); if (!dead) { f.x = x; f.y = y; carry(); } q < 1 && !dead ? requestAnimationFrame(s) : res(); }; requestAnimationFrame(s); }); await wait(300); G.style.visibility = 'hidden'; if (!dead) { put(true); quietly(); }
+  }
+  page = { sync, demo, look() {}, drop: () => arm(false), pending: () => false, armed: () => armed, busy: () => !!(g || car), geometry: () => ({ xs, ln, TOP, y: wk.y, armed, car, g, amp }) }; weekView = sync;
+  offPage = () => { dead = true; clearTimeout(openT); clearTimeout(f?.timer); ro?.disconnect(); page = weekView = null; };
+  const key = S.week; if (wk.week !== key) { wk.week = key; wk.y = []; } sync(); fx = X0 + W / 2; if (calm()) { wk.y = loads().map(h => calmY(h / FULL_.day)); wk.v = Array(7).fill(0); } else if (!wk.y.length) { wk.y = Array(7).fill(Y0); wk.v = Array(7).fill(0); } draw();
 };
+let weekView = null;
+function targets() { // the two numbers behind the line and the bar
+  const row = (k, l, s) => `<div class="row sp"><span class="f"><b style="font-weight:600">${l}</b><small style="display:block">${s}</small></span><div class="step"><button data-a="${k}" data-v="-1" aria-label="Less">−</button><b class="num" id="t${k}">${dur(FULL_[k])}</b><button data-a="${k}" data-v="1" aria-label="More">+</button></div></div>`;
+  const turn = k => x => { FULL_[k] = Math.max(1, Math.min(k === 'day' ? 14 : 40, FULL_[k] + +x.dataset.v)); $('#t' + k).textContent = dur(FULL_[k]); weekView?.(); };
+  openSheet(top_('Your targets', '', '') + `<div class="stack" style="gap:18px">${row('deep', 'Deep work a week', 'The bar fills toward it')}${row('day', 'A full day', 'Where the dashed line sits')}</div><button class="btn go wide" style="margin-top:20px" data-a="x">Done</button>`, { deep: turn('deep'), day: turn('day') });
+}
 V['month.plan'] = () => {
   pane.className = 'page'; const N = 31, first = 4; // January 2027 starts on a Friday
   pane.innerHTML = `<div class="tip"><span class="s">Glide over the days to look. Tap one to open it.</span></div><div class="mdn">${DN.map(d => `<span>${d}</span>`).join('')}</div><div class="msheet" id="mo">${Array.from({ length: N }, (_, i) => { const d = i + 1; return `<button class="mc${d === TODAY ? ' now' : ''}" data-d="${d}" aria-label="${d} January, ${dur(dayDeep(d))} deep"><b class="num">${d}</b><span></span></button>`; }).join('')}<div class="peek num" id="msay"></div></div>`;
@@ -546,7 +643,7 @@ const GOALS = [{ n: 'Two steady clients', c: 'blue', why: 'Income I don’t have
 V['week.hours'] = () => {
   const t = { blue: 0, plum: 0 }; S.acts.forEach(a => { if (a.deep) { const c = task(a.t)?.c || 'slate'; t[c] = (t[c] || 0) + a.e - a.s; } });
   const days = [{ blue: 1.5, plum: 1 }, { blue: 1.5 }, { blue: 2, plum: 1 }, t, {}, {}, {}], plan = [2.5, 2.5, 2.5, 3, 2.5, 0, 0], sum = o => Object.values(o).reduce((a, b) => a + b, 0), all = days.reduce((a, d) => a + sum(d), 0), K = 175 / 4;
-  pane.innerHTML = `<p class="big num">${dur(all)}</p><small>of deep work, against a target of 12hr</small><div id="bars" role="img" aria-label="${days.map((d, i) => DN[i] + ' ' + dur(sum(d))).join(', ')}">${days.map((d, i) => `<div>${plan[i] ? `<span class="goalp" style="height:${plan[i] * K + 4}px"></span>` : ''}${Object.entries(d).filter(x => x[1]).map(([c, h]) => `<i style="--c:${HUES[c]};height:${h * K - 2}px"></i>`).join('')}</div>`).join('')}</div><div class="dn">${DN.map((d, i) => `<span>${i === 3 ? `<b>${d}</b>` : d}<br><span class="num">${sum(days[i]) ? sum(days[i]).toFixed(1).replace('.0', '') + 'hr' : ''}</span></span>`).join('')}</div>`
+  pane.innerHTML = `<p class="big num">${dur(all)}</p><small>of deep work, against a target of ${dur(FULL_.deep)}</small><div id="bars" role="img" aria-label="${days.map((d, i) => DN[i] + ' ' + dur(sum(d))).join(', ')}">${days.map((d, i) => `<div>${plan[i] ? `<span class="goalp" style="height:${plan[i] * K + 4}px"></span>` : ''}${Object.entries(d).filter(x => x[1]).map(([c, h]) => `<i style="--c:${HUES[c]};height:${h * K - 2}px"></i>`).join('')}</div>`).join('')}</div><div class="dn">${DN.map((d, i) => `<span>${i === 3 ? `<b>${d}</b>` : d}<br><span class="num">${sum(days[i]) ? sum(days[i]).toFixed(1).replace('.0', '') + 'hr' : ''}</span></span>`).join('')}</div>`
     + [['Client proposal', 'blue'], ['Website plan', 'plum']].map(([n, c]) => { const h = days.reduce((a, d) => a + (d[c] || 0), 0); return `<div class="item row"><i class="sw" style="--c:${HUES[c]}"></i><span class="f">${n}</span><b class="num">${dur(h)}</b></div>`; }).join('') + '<p class="s" style="margin-top:8px">Dashed lines show what you had planned.</p>';
   $$('#bars i').forEach((n, i) => mv(n, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, '--move', i * 45));
 };
@@ -581,7 +678,7 @@ V['goals.projects'] = () => {
   };
 };
 
-/* ---------- the guide: eleven small steps, each one done by hand ---------- */
+/* ---------- the guide: twelve small steps, each one done by hand ---------- */
 const coach = $('#coach'), welcome = $('#welcome'); let startAt = 11, held = false;
 const nextFree = () => { let h = Math.max(9, Math.ceil(Math.max(9, ...S.boxes.map(b => b.e)))); while (h < 23 && !free(h, h + 1)) h++; return h; };
 const tourBox = () => { let b = sortB().find(x => task(x.t) && !task(x.t).rest); if (!b) { b = free(9, 10) ? box(9, 10, 'prop') : box(nextFree(), nextFree() + 1, 'prop'); S.boxes.push(b); } return b; };
@@ -597,7 +694,8 @@ const STEPS = [
   { on: 'answered', enter: () => { app.classList.remove('tz'); const b = tourBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'The quiet dot', p: () => 'Now you’re working, in another app. Every 30 minutes this dot appears without a sound. Tap it, then <b>On it</b>. You can also ignore it.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(700); } $('#fan [data-f=on]')?.click(); } },
   { on: 'ended', enter: () => { boxEnd(tourBox()); }, t: 'When the box ends', p: () => 'Say how it went and leave yourself one line. Next time you’ll know exactly where to start.', show: async () => { $('#q1') && ($('#q1').value = 'Stopped at the price table.'); ($('#ask [data-q=n]') || $('#ask [data-q=done]'))?.click(); } },
   { enter: () => go('today', 'journal', true), t: 'Plan, and what happened', p: () => 'The Journal keeps what you really did, next to what you planned. That gap teaches you how long things take.', next: 1 },
-  { t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> seven days on one sheet, your hours and a short review.<br><b>Month:</b> the month on one sheet, goals and early bookings.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
+  { on: 'carried', enter: () => { S.boxes = sample(); go('week', 'plan', true); }, t: 'Your week on one line', p: () => 'The more work a day holds, the lower it hangs. <b>Keep still on a box</b>, carry it to a lighter day, and watch the line. Past days stay as they are.', show: () => page?.demo?.(), next: 1 },
+  { enter: () => go('today', 'plan', true), t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> seven days on one line, your hours and a short review.<br><b>Month:</b> the month on one sheet, goals and early bookings.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
 function fire(ev, d) {
   if (S.tour < 0) return; const s = STEPS[S.tour];
   if (ev === 'start') held = true;
@@ -624,7 +722,7 @@ function endTour() { S.tour = -1; quiet(); coach.hidden = true; app.classList.re
 function hello() {
   welcome.innerHTML = `<div><svg viewBox="0 0 300 170" role="img" aria-label="A lined page with an hour on each line, one solid box and one outlined box">${[0, 1, 2, 3, 4, 5].map(i => { const y = 15 + i * 28, o = 26 * Math.exp(-(((y + 14 - 85) / 34) ** 2)); return `<path d="M${46 + o} ${y}H300" stroke="var(--line)"/>` + (i < 5 ? `<text x="${38 + o}" y="${y + 19}" text-anchor="end" font-size="13" fill="var(--mute)">${9 + i}:00</text>` : ''); }).join('')}<path d="M46 0${Array.from({ length: 35 }, (_, k) => `L${(46 + 26 * Math.exp(-(((k * 5 - 85) / 34) ** 2))).toFixed(1)} ${k * 5}`).join('')}" fill="none" stroke="var(--now)" stroke-width="2.5"/><rect x="92" y="17" width="206" height="52" rx="8" fill="${HUES.blue}"/><text x="108" y="48" fill="#fff" font-size="15" font-weight="700">Deep work is solid</text><rect x="93" y="102" width="204" height="24" rx="7" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="108" y="119" fill="var(--ink)" font-size="14">Shallow is an outline</text></svg>
     <h1 style="font-size:29px">Give every hour a job, then see how the day really went</h1><ul><li><b>Plan</b><span>Double tap, then glide down a lined page.</span></li><li><b>Work</b><span>The phone stays quiet while you focus.</span></li><li><b>Look back</b><span>One line at each switch shows the truth.</span></li></ul>
-    <div class="stack"><button class="btn go" data-w="tour">Show me how</button><button class="btn" data-w="skip">Look around first</button></div><p class="s" style="margin-top:14px;text-align:center">A design prototype with sample data</p></div>`;
+    <div class="stack"><button class="btn go" data-w="tour">Show me how</button><button class="btn" data-w="skip">Look around first</button></div><p style="margin-top:14px;text-align:center;font-weight:600;font-size:15px">Your schedule stays on this phone. No account needed.</p><p class="s" style="margin-top:4px;text-align:center">A design prototype with sample data</p></div>`;
   welcome.classList.add('on'); welcome.inert = false; welcome.onclick = e => { const w = e.target.closest('[data-w]')?.dataset.w; if (w === 'tour') startTour(); if (w === 'skip') endTour(); };
 }
 
@@ -637,14 +735,14 @@ function menu() {
     <div class="row sp" style="margin-top:18px"><span>Theme</span><div class="row">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button class="pill" data-a="look" data-v="${v}" aria-pressed="${v === lk}">${l}</button>`).join('')}</div></div>
     <div class="row sp" style="margin-top:8px"><span>Reduced motion</span><button class="pill" data-a="calm" aria-pressed="${calm()}">${calm() ? 'On' : 'Off'}</button></div>
     <div class="row sp" style="margin-top:8px"><span>Today’s page</span><button class="pill" data-a="clear">Empty it</button></div>
-    <p class="s" style="margin-top:16px">This is a design prototype with sample data. A web page can’t float over other apps, so those parts appear over a simulated one.</p>`, {
+    <div class="item" style="margin-top:18px;padding-bottom:0"><h3>Private by design</h3><p class="s">Your schedule stays on this phone. There’s no account, and nothing is sent anywhere.</p></div><p class="s" style="margin-top:16px">This is a design prototype with sample data. A web page can’t float over other apps, so those parts appear over a simulated one.</p>`, {
     tour: startTour, try: x => { closeSheet(); quiet(); TRY[x.dataset.i][1](); }, clear: () => { const was = S.plan[TODAY]; S.day = TODAY; S.boxes = []; closeSheet(); go('today', 'plan'); toast('The page is empty.', () => { S.plan[TODAY] = was; page?.sync(); }); },
     look: x => { look(x.dataset.v); store('dw-look', x.dataset.v); $$('[data-a=look]', sheet).forEach(b => b.setAttribute('aria-pressed', b === x)); }, calm: x => { calmSet = !calm(); store('dw-calm', calmSet ? '1' : '0'); setCalm(); x.setAttribute('aria-pressed', calm()); x.textContent = calm() ? 'On' : 'Off'; } });
 }
 const look = v => v ? root.dataset.look = v : delete root.dataset.look, setCalm = () => root.classList.toggle('calm', calm());
 app.addEventListener('click', e => {
   const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'add') addByHand(); if (m === 'zoom') page?.look(); if (m === 'prev') stepDay(-1); if (m === 'next') stepDay(1); if (m === 'menu') menu();
-  if (m === 'help') { const [h, l] = HELP[S.tab + '.' + S.sub[S.tab]]; openSheet(top_(h) + `<ul>${l.map(t => `<li class="item" style="padding:12px 0">${t}</li>`).join('')}</ul><button class="btn wide" style="margin-top:8px" data-a="tour">Start the guide</button>`, { tour: startTour }); }
+  if (m === 'help') { const [h, l, show] = HELP[S.tab + '.' + S.sub[S.tab]]; openSheet(top_(h) + `<ul>${l.map(t => `<li class="item" style="padding:12px 0">${t}</li>`).join('')}</ul><div class="row" style="margin-top:8px">${show ? '<button class="btn go f" data-a="demo">Show me</button>' : ''}<button class="btn f" data-a="tour">Start the guide</button></div>`, { tour: startTour, demo: () => { closeSheet(); setTimeout(() => page?.demo?.(), 380); } }); }
 });
 look(store('dw-look') || ''); { const c = store('dw-calm'); if (c) calmSet = c === '1'; } setCalm(); osCalm.addEventListener?.('change', setCalm);
 [sheet, card, other, ask, $('#fold'), welcome].forEach(x => x.inert = true);
