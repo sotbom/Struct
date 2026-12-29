@@ -18,4 +18,3 @@ module.exports = [
   { name: 'What was changed', go: async p => { await moved(p); await p.tap('#rask [data-q=yes]'); await p.wait(300); await p.js(() => { hideAsk(); routineSheet(); }); await p.wait(900); }, film: async p => { await p.tap('.rd [data-a=undo]'); await p.wait(900); } },
   { name: 'The filled day', go: async p => { await use({})(p); await p.js(() => page.look()); await p.wait(800); } }
 ];
-module.exports.push({ name: 'Clock check', dark: false, go: mine({}), film: async p => { const r = await p.js(() => new Promise(done => { const a = performance.now(), d = Date.now(), s = new Spring(1, SP.move, .002), l = []; s.go(0); let t0 = 0, n = 0, end = 0; flow(dt => { n++; l.push(+(dt * 1000).toFixed(1)); const m = s.step(dt); if (!m) end = performance.now() - a; return m; }); setTimeout(() => done({ n, end, ms: performance.now() - a, date: Date.now() - d, l: l.slice(0, 12) }), 1500); })); throw Error(JSON.stringify([p.k, r])); } });

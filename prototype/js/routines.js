@@ -13,7 +13,7 @@ function rDays(who) {
   const next = f => { for (let n = Math.max(1, TODAY); n < 366; n++) if (Routine.wday(n) < 5 && f(n)) return n; return 4; }, fri = n => Routine.wday(n) === 4, plain = n => !who.salah || !fri(n), l = who.p === 'both' ? [['On site', next(n => plain(n) && Routine.siteOn(who, n))], ['At home', next(n => plain(n) && !Routine.siteOn(who, n))]] : [['Most days', next(plain)]];
   if (who.salah && who.jum !== false) l.push(['Friday', next(fri)]); return l;
 }
-const rFacts = (q, who) => { const d = q.o.find(x => x.k === 'deep'), z = q.r === 5 && who.p === 'home' ? q.o.filter(isWork).at(-1) : q.o.find(x => x.role === 'close') || q.o.filter(isWork).at(-1), s = q.sleep; return [['First deep work', d ? Rm(d.a) : 'None'], ['Work ends', z ? Rm(z.b) : 'None'], ['Sleep', s ? `${Rm(s[0])} to ${Rm(s[1])}` : '']]; };
+const rFacts = (q, who) => { const d = q.o.find(x => x.k === 'deep'), z = q.r === 5 && who.p === 'home' ? q.o.filter(isWork).at(-1) : q.o.find(x => x.role === 'close') || q.o.filter(isWork).at(-1), s = q.sleep; return [['Deep work at', d ? Rm(d.a) : 'None'], ['Work ends', z ? Rm(z.b) : 'None'], ['Sleep', s ? `${Rm(s[0])} to ${Rm(s[1])}` : '']]; };
 const factsHtml = (q, who) => rFacts(q, who).map(([l, v]) => `<span><small>${l}</small><b>${v}</b></span>`).join('');
 /* why this day, in plain words */
 function routineWhy(who, n = rDays(who)[0][1]) {
@@ -59,6 +59,7 @@ function rDraw() {
 }
 /* the places are read once, before anything moves */
 function rMorph(to) {
+  rDay.style.pointerEvents = to ? '' : 'none';
   if (RT.map) { RT.p.go(to); return rFlow(); } const card = $(`.rc[data-r="${RT.r}"]`, rPick); rPick.style.visibility = rDay.style.visibility = '';
   if (!card || calm()) { RT.p.set(to); rRest(); return mv(to ? rDay : rPick, [{ opacity: 0 }, { opacity: 1 }], 200, null); }
   const o = rout.getBoundingClientRect(), at = n => { const b = n.getBoundingClientRect(); return { x: b.left - o.left, y: b.top - o.top, w: b.width, h: b.height }; }; if (!to) { const c = at(card), z = at(rPick); if (c.y < z.y + 60 || c.y + c.h > z.y + z.h - 20) rPick.scrollTop += c.y - z.y - 90; }
@@ -69,8 +70,8 @@ function rMorph(to) {
 }
 function rDrawPick() {
   const base = RT.base, sug = S.who || RT.asked ? rAsked(base) : 0, mine = S.who ? Routine.kindOf(S.who) : 0, fit = [...new Set([sug, mine, ...rGroup({ ...base, ...base.ask })])].filter(Boolean), l = RT.all || !sug ? [...new Set([...(sug ? fit : []), 1, 2, 3, 4, 5, 6])] : fit;
-  rPick.innerHTML = `<div class="rtop"><h2>${sug ? 'Pick a day to live by' : 'Which day is closest to yours?'}</h2><button class="link" data-a="x">Close</button></div><p class="s">Each strip runs from midnight to midnight. Gray is sleep, solid is deep work, an outline is shallow.</p><div class="rax num" aria-hidden="true"><span>6:00</span><span>12:00</span><span>18:00</span></div>`
-    + l.map(r => { const w = whoFor(r, base), n = rDays(w)[0][1], q = Routine.build(n, w); return `<button class="rc" data-a="r" data-r="${r}"><span class="row sp"><b class="rt">${Routine.TITLE[r]}</b>${r === mine ? '<em>In use</em>' : r === sug ? '<em>Suggested</em>' : ''}</span>${rStrip(q)}<span class="rf num">${factsHtml(q, w)}</span></button>`; }).join('') + (l.length < 6 ? '<button class="btn wide" data-a="all">Show all six</button>' : '');
+  rPick.innerHTML = `<div class="rtop"><h2>${sug ? 'Pick a day to live by' : 'Which day is like yours?'}</h2><button class="link" data-a="x">Close</button></div><p class="s">Each strip runs from midnight to midnight. Gray is sleep, solid is deep work, an outline is shallow.</p><div class="rax num" aria-hidden="true"><span>6:00</span><span>12:00</span><span>18:00</span></div>`
+    + l.map(r => { const w = whoFor(r, base), n = rDays(w)[0][1], q = Routine.build(n, w); return `<button class="rc" data-a="r" data-r="${r}"><span class="row sp"><b class="rt">${Routine.TITLE[r]}</b>${r === mine ? '<em>In use</em>' : r === sug ? '<em>Suggested</em>' : ''}</span>${rStrip(q)}<span class="rf num">${factsHtml(q, w)}</span></button>`; }).join('') + (l.length < 6 ? '<button class="btn wide" data-a="all">Show all six</button>' : '') + (!sug && typeof Setup !== 'undefined' ? '<button class="btn wide" data-a="ask">Answer four questions instead</button>' : '');
 }
 /* the finished day: why, the day itself, and what was changed in it */
 function rDrawDay() {
@@ -87,16 +88,16 @@ function rDaySwap(i) { // another day of the same routine: each row glides to wh
 /* opens on the day in use, or on the list when there's none yet */
 function routineSheet(who = S.who) {
   RT.asked = !!who; RT.base = who || { ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: false }; RT.who = RT.base; RT.r = Routine.kindOf(RT.base); RT.day = 0; RT.all = false; RT.from = false; RT.map = null; rDrawPick(); if (who) rDrawDay(); else rDay.innerHTML = rFoot.innerHTML = '';
-  RT.p.set(who ? 1 : 0); rPick.scrollTop = rDay.scrollTop = 0; const on = rout.classList.contains('on'); rout.classList.add('on'); rout.inert = false; rRest(); if (!on) RT.y.set(1); if (calm()) mv(rout, [{ opacity: 0 }, { opacity: 1 }], 160, null); RT.y.go(0); rFlow();
+  RT.p.set(who ? 1 : 0); rDay.style.pointerEvents = who ? '' : 'none'; rPick.scrollTop = rDay.scrollTop = 0; const on = rout.classList.contains('on'); rout.classList.add('on'); rout.inert = false; rRest(); if (!on) RT.y.set(1); if (calm()) mv(rout, [{ opacity: 0 }, { opacity: 1 }], 160, null); RT.y.go(0); rFlow();
 }
 const closeRoutine = () => { rout.inert = true; RT.y.go(1); rFlow(); };
 rout.onclick = e => {
   const b = e.target.closest('[data-a]'), a = b?.dataset.a; if (!a) return; if (a === 'x') return closeRoutine(); if (a === 'd') return rDaySwap(+b.dataset.i);
   if (a === 'all') { const y = rPick.scrollTop, had = $$('.rc', rPick).map(n => n.dataset.r); RT.all = true; rDrawPick(); rPick.scrollTop = y; return appear($$('.rc', rPick).filter(n => !had.includes(n.dataset.r)), 40); }
-  if (a === 'r') { RT.r = +b.dataset.r; RT.who = S.who && RT.r === Routine.kindOf(S.who) ? S.who : whoFor(RT.r, RT.base); RT.day = 0; RT.from = true; rDrawDay(); rDay.scrollTop = 0; return rMorph(1); }
+  if (a === 'r') { const same = RT.map && RT.r === +b.dataset.r; if (same) return rMorph(1); if (RT.map) { RT.p.set(0); rRest(); } /* another card, tapped while one still folds */ RT.r = +b.dataset.r; RT.who = S.who && RT.r === Routine.kindOf(S.who) ? S.who : whoFor(RT.r, RT.base); RT.day = 0; RT.from = true; rDrawDay(); rDay.scrollTop = 0; return rMorph(1); }
   if (a === 'pick' || a === 'back') { RT.from = true; return rMorph(0); }
-  if (a === 'use') { const back = useRoutine(RT.who, TODAY, 28, true), n = Object.keys(S.plan).map(Number).filter(d => d >= TODAY && S.plan[d].some(x => x.role)).sort((x, y) => x - y)[0] ?? TODAY; closeRoutine(); S.day = n; S.at = S.plan[n].find(x => x.k !== 'pray')?.s ?? null; go('today', 'plan', true); toast(n === TODAY ? 'Your days are ready.' : `Ready from ${FULL[wd(n)]} ${dname(n)} on. Days you planned stay.`, () => { back(); S.day = TODAY; go('today', 'plan', true); }); }
-  if (a === 'undo') { closeRoutine(); suggested(); }
+  if (a === 'use') { closeSheet(); const back = useRoutine(RT.who, TODAY, 28, true), n = Object.keys(S.plan).map(Number).filter(d => d >= TODAY && S.plan[d].some(x => x.role)).sort((x, y) => x - y)[0] ?? TODAY; keepWho(); closeRoutine(); S.day = n; S.at = S.plan[n].find(x => x.k !== 'pray')?.s ?? null; go('today', 'plan', true); toast(n === TODAY ? 'Your days are ready.' : `Ready from ${FULL[wd(n)]} ${dname(n)} on. Days you planned stay.`, () => { back(); keepWho(); S.day = TODAY; go('today', 'plan', true); }); }
+  if (a === 'undo') { closeRoutine(); closeSheet(); suggested(); } if (a === 'ask') { closeRoutine(); closeSheet(); Setup.start(); }
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !rout.inert) closeRoutine(); });
 
@@ -105,16 +106,17 @@ const lower = s => s[0].toLowerCase() + s.slice(1), rName = role => Routine.buil
 const rMoved = (n, a) => a.off ? `${n} is left out` : [a.d && `${n} starts ${Rl(Math.abs(a.d))} ${a.d > 0 ? 'later' : 'earlier'}`, a.len && `${a.d ? 'it' : n} takes ${Rl(a.len)}`].filter(Boolean).join(', and ');
 const rChanges = () => [...Object.entries(S.who.adj || {}).map(([r, a]) => rMoved(rName(r), a) + '.'), ...(S.mine[TODAY] && S.plan[TODAY].some(b => b.role) ? ['Some boxes are different today only.'] : [])];
 function refill(who) { // every day to come that the person hasn't changed, and a way back
-  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; S.who = who; for (let n = TODAY; n < Math.min(366, TODAY + 28); n++) if (!planned(n) && S.plan[n].some(b => b.role)) dayAnew(n, who); routineSeen(); rShow(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; routineSeen(); rShow(); };
+  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; S.who = who; for (let n = TODAY; n < Math.min(366, TODAY + 28); n++) if (!planned(n) && S.plan[n].some(b => b.role)) dayAnew(n, who); keepWho(); routineSeen(); rShow(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; keepWho(); routineSeen(); rShow(); };
 }
+const keepWho = () => { if (typeof own === 'boolean' && own && S.who) store('dw-who', JSON.stringify(S.who)); }; // on the person's own days the answers are kept on the phone, never on the sample's
 const rShow = () => { if (S.tab === 'today' && S.sub.today === 'plan') page?.sync(); else go(S.tab, null, true); };
 function suggested() { const m = { ...S.mine }, back = (delete S.mine[TODAY], refill({ ...S.who, adj: {} })); toast('Back to the suggested day.', () => { back(); S.mine = m; }); }
 /* What each day looked like when the routine or the person last settled it. A box that differs afterwards was changed by hand,
    from the page, a sheet or the keyboard, and only then a question comes */
-let seenDays = new Map();
-function routineSeen(only) { if (!only || !S.who) seenDays = new Map(); if (!S.who) return; for (const n of only ? [only] : Array.from({ length: 28 }, (_, i) => TODAY + i)) if (S.plan[n]?.some(b => b.role)) seenDays.set(+n, new Map(S.plan[n].map(b => [b.id, { ...b }]))); else seenDays.delete(+n); }
+let seenDays = new Map(), seenPlan = null;
+function routineSeen(only) { seenPlan = S.plan; if (!only || !S.who) seenDays = new Map(); if (!S.who) return; for (const n of only ? [only] : Array.from({ length: 28 }, (_, i) => TODAY + i)) if (S.plan[n]?.some(b => b.role)) seenDays.set(+n, new Map(S.plan[n].map(b => [b.id, { ...b }]))); else seenDays.delete(+n); }
 function rWatch() {
-  if (!S.who || S.tour >= 0 || !rout.inert || sheetOpen()) return; const out = []; for (const [n, old] of seenDays) { const now = S.plan[n]; if (!now) continue; let same = now.length === old.size; const ids = new Set(now.map(b => b.id)); for (const b of now) { const o = old.get(b.id); if (!o || o.s !== b.s || o.e !== b.e || o.role !== b.role) { same = false; if (o?.role && b.role && b.k !== 'pray') out.push([n, b, o.e - o.s === b.e - b.s || Math.abs(o.e - o.s - b.e + b.s) < 1e-6 ? 'moved' : 'long', o]); } } for (const o of old.values()) if (!ids.has(o.id) && o.role && o.k !== 'pray' && !Object.values(S.plan).some(l => l.some(b => b.id === o.id))) out.push([n, o, 'off', o]); if (!same) { RT.first = !S.mine[n]; S.mine[n] = 1; routineSeen(n); } }
+  if (!S.who || S.tour >= 0 || !rout.inert || sheetOpen()) return; if (seenPlan !== S.plan) return routineSeen(); const out = []; for (const [n, old] of seenDays) { const now = S.plan[n]; if (!now) continue; let same = now.length === old.size; const ids = new Set(now.map(b => b.id)); for (const b of now) { const o = old.get(b.id); if (!o || o.s !== b.s || o.e !== b.e || o.role !== b.role) { same = false; if (o?.role && b.role && b.k !== 'pray') out.push([n, b, o.e - o.s === b.e - b.s || Math.abs(o.e - o.s - b.e + b.s) < 1e-6 ? 'moved' : 'long', o]); } } for (const o of old.values()) if (!ids.has(o.id) && o.role && o.k !== 'pray' && !Object.values(S.plan).some(l => l.some(b => b.id === o.id))) out.push([n, o, 'off', o]); if (!same) { RT.first = !S.mine[n]; S.mine[n] = 1; routineSeen(n); } }
   if (out.length === 1 && S.sub[S.tab] === 'plan') routineAsk(out[0][1], out[0][2], out[0][3], out[0][0]); // carried to another day, stopped early in Now, or several at once: it stays a change of that day
 }
 const rLater = () => setTimeout(rWatch, 40); app.addEventListener('click', rLater); app.addEventListener('pointerup', rLater); app.addEventListener('keyup', rLater);

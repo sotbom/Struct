@@ -17,7 +17,7 @@ const KIND = [{ w: 'free', p: 'home' }, { w: 'biz', p: 'site' }, { w: 'emp', p: 
   // every kind of person, with and without Salah: a finished day, a why, and no word about Salah for whoever didn't choose it
   for (const k of KIND) for (const salah of [false, true]) for (const job of k.w === 'emp' ? ['emp'] : ['free', 'biz']) {
     const o = { ...k, w: job, salah }, id = JSON.stringify(o), card = js(`dayCard(11, ${who(o)})`), why = js(`routineWhy(${who(o)})`);
-    if (!/rr deep/.test(card) || !why || /undefined|NaN|null/.test(card + why)) ok('a finished day for ' + id, false, why); if (SAL.test(card + why) !== salah) ok('Salah only when chosen ' + id, false);
+    if (!/bx deep/.test(card) || !why || /undefined|NaN|null/.test(card + why)) ok('a finished day for ' + id, false, why); if (SAL.test(card + why) !== salah) ok('Salah only when chosen ' + id, false);
   }
   js(`routineSheet(${home})`); await W(500); ok('opens on the finished day', $('#rout').classList.contains('on') && /Own hours, at home/.test(txt('.rd')) && /Use this day/.test(txt('#rfoot')), txt('.rd').slice(0, 160));
   await click('.rd [data-a=back]', 700); ok('three that fit, one suggested', $$('.rc').length === 3 && $$('.rc em').length === 1, $$('.rc .rt').map(n => n.textContent).join(' | '));
