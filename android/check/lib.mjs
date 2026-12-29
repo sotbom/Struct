@@ -29,7 +29,10 @@ export const send = (method, params = {}) => new Promise(r => { waiting.set(++id
 export const js = async f => { const r = await send('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
 let top = 0; export const setTop = v => { top = v; }; export const at = (x, y) => [Math.round(x * K), Math.round(y * K + top)];
 export const rect = s => js(`() => { const r = document.querySelector(${JSON.stringify(s)})?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height]; }`);
-export const touch = async s => { const r = await until(() => rect(s), 5000); if (!r) throw new Error('nothing at ' + s); sh(`input tap ${at(r[0] + r[2] / 2, r[1] + r[3] / 2).join(' ')}`); await wait(900); };
+/* a finger waits until a button has come to rest and nothing lies over it. A build machine is slow, so a fixed wait isn't enough */
+const settled = async s => { const now = () => js(`() => { const n = document.querySelector(${JSON.stringify(s)}), r = n?.getBoundingClientRect(); if (!r?.width) return null; const o = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); let v = 1; for (let p = n; p; p = p.parentElement) v *= getComputedStyle(p).opacity; return o && v > .95 && (n.contains(o) || o.contains(n)) ? [r.left, r.top, r.width, r.height] : null; }`);
+  const a = await now(); if (!a) return null; await wait(200); const b = await now(); return b && a.every((v, i) => Math.abs(v - b[i]) < 1) ? b : null; };
+export const touch = async s => { const r = await until(() => settled(s), 8000) ?? await rect(s); if (!r) throw new Error('nothing at ' + s); sh(`input tap ${at(r[0] + r[2] / 2, r[1] + r[3] / 2).join(' ')}`); await wait(900); };
 export const back = async () => { sh('input keyevent BACK'); await wait(900); };
 
 export const part = async (name, f) => { try { await f(); } catch (e) { check(name + ' ran to the end', false, String(e.stack).split('\n').slice(0, 3).join(' ')); try { shot('stopped-' + name); } catch {} } };
