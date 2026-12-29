@@ -72,7 +72,7 @@ function pageView(wrap) {
     for (let i = 0; i < 24; i++) { // a plain hour steps aside for a time that comes close
       const h = lines[i + 1] - lines[i], y = Math.max(0, lines[i] - 9), k = reach ? bell(y + 9) / reach : 0, r = 9 * (1 + .4 * k), o = Math.min(bell(y + 9 - r), bell(y + 9 + r)), n = lb[i];
       n.style.transform = `translate(${num(o)}px,${num(y)}px) scale(${(1 + .4 * k).toFixed(3)})`;
-      n.style.opacity = h < 8 || h < 22 && i % 2 && k < .5 || tags.some(t => Math.abs(t.c - y - 9) < t.r + r - 2) ? 0 : 1; n.classList.toggle('near', k > .55);
+      n.style.opacity = h < 8 || h < 22 && i % 2 && k < .5 || tags.some(t => t.live && t.v === i || Math.abs(t.c - y - 9) < t.r + r - 2) ? 0 : 1; n.classList.toggle('near', k > .55);
     }
     let p = `${M},0 `; if (amp > .004) for (let y = Math.max(0, fy - 170); y <= Math.min(T, fy + 170); y += 5) p += num(M + bell(y)) + ',' + num(y) + ' '; poly.setAttribute('points', p + `${M},${T}`);
     for (const b of S.boxes) { // the curve pushes a box right by its own height at the nearest point, so they never touch
@@ -111,12 +111,12 @@ function pageView(wrap) {
     const q = off || g?.stage === 'press' ? null : g ? g.sel() : st ? { ok: true, s: st.s, e: st.end() } : pend ? { ok: true, s: pend.s, e: r5(pend.s + .5) } : null;
     if (q?.ok) { if (q.pick) add(q.s, fy, 1, 'ls'); else { add(q.s, se[0], 1, 'ls'); add(q.e, se[1], 1, 'le'); } }
     for (const b of S.boxes) { const n = nodes.get(b.id), m = moving?.b === b; if (m && off) continue; add(b.s, n ? at(n._a.x) : at(b.s), m, b.id + 's'); add(b.e, n ? at(n._b.x) : at(b.e), m, b.id + 'e'); }
-    l.sort((a, b) => a.v - b.v); for (const t of l) { const k = reach ? bell(t.y) / reach : 0; t.k = k; t.r = 9 * (1 + .4 * k); t.c = Math.max(t.r, Math.min(T - t.r, t.y)); if (t.live && (g || st) && Math.abs(t.y - fy) < 40) t.c = Math.max(sc() + t.r + 2, Math.min(sc() + H - t.r - 4, t.c)); } // the time you pull stays on the screen
+    l.sort((a, b) => a.v - b.v); for (const t of l) { const k = reach ? bell(t.y) / reach : 0; t.k = k; t.r = 9 * (1 + .4 * k); t.c = Math.max(t.r, Math.min(T - t.r, t.y)); if (t.live && (g || st) && Math.abs(t.y - fy) < 40) { t.in = [sc() + t.r + 2, sc() + H - t.r - 4]; t.c = Math.max(t.in[0], Math.min(t.in[1], t.c)); } } // the time you pull stays on the screen
     if (small) for (let i = 1, p = l[0]; i < l.length; i++) { if (l[i].c - p.c < 13) l[i].off = 1; else p = l[i]; } // on the whole-day sheet a crowded time keeps only its mark
     const v = l.filter(t => !t.off); for (let n = 0; n < 4; n++) for (let i = 1; i < v.length; i++) { const a = v[i - 1], b = v[i], d = a.r + b.r - 3 - (b.c - a.c); if (d > 0) { const w = a.live === b.live ? .5 : a.live ? 0 : 1; a.c -= d * w; b.c += d * (1 - w); } } // very short gaps: the words part, the marks stay
     const used = new Set(); for (const t of l) { // each time belongs to one edge of one box, so it travels with it
       used.add(t.key); let n = tm.get(t.key); if (!n) { n = el('<span class="tm num"><i></i><b><span></span></b></span>'); n._d = new Spring(t.c - t.y, SP.snap); tms.append(n); tm.set(t.key, n); } clearTimeout(n._t); n._t = 0; n.hidden = false; const w = clock(t.v), [m, b] = n.children, c = 'tm num' + (t.live ? ' live' : '');
-      if (b.textContent !== w) { const up = n._v > t.v; b.firstChild.textContent = w; if (n._v !== undefined && !rigid) roll(b.firstChild, up ? -1 : 1); } n._v = t.v; if (n._c !== c) n.className = n._c = c; b.hidden = !!t.off; n._d.go(t.c - t.y); if (rigid) n._d.set(t.c - t.y); else if (n._d.step(step_)) slack = true; const C = t.y + n._d.x;
+      if (b.textContent !== w) { const up = n._v > t.v; b.firstChild.textContent = w; if (n._v !== undefined && !rigid) roll(b.firstChild, up ? -1 : 1); } n._v = t.v; if (n._c !== c) n.className = n._c = c; b.hidden = !!t.off; n._d.go(t.c - t.y); if (rigid) n._d.set(t.c - t.y); else if (n._d.step(step_)) slack = true; let C = t.y + n._d.x; if (t.in) C = Math.max(t.in[0], Math.min(t.in[1], C));
       m.style.transform = `translate(${num(bell(t.y))}px,${num(t.y)}px)`; b.style.transform = `translate(${num(Math.min(bell(C - t.r), bell(C + t.r)))}px,${num(C - 9)}px) scale(${(1 + .4 * t.k).toFixed(3)})`;
     }
     for (const [k, n] of tm) if (!used.has(k) && !n._t) { n.hidden = true; n._t = setTimeout(() => { n.remove(); tm.delete(k); }, 240); }
