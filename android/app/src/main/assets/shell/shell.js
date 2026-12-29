@@ -35,6 +35,8 @@
   addEventListener('DOMContentLoaded', () => {
     const app = $('#app'), look = () => Shell.look(getComputedStyle(app).backgroundColor), plan = () => Shell.planning(!!$('#pane .armed'));
     look(); plan();
+    // version 15 leaves the picture of a box you opened standing over the other screens once its sheet has closed. Goes when sheets.js hides it itself
+    const sheet = $('#sheet'), hero = $('#hero'); new MutationObserver(() => { if (!sheet.classList.contains('on')) hero.style.visibility = 'hidden'; }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(look).observe(document.documentElement, { attributes: true });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => requestAnimationFrame(look));
     new MutationObserver(plan).observe($('#pane'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });

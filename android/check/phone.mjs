@@ -11,7 +11,7 @@ sh('logcat -c');
 await part('design', async () => {
 /* ---------- the design ---------- */
 sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500);
-const top = await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136; setTop(top); note(`the page starts ${top}px down`);
+const place = async () => { const top = await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136; setTop(top); note(`the page starts ${top}px down`); }; await place();
 const first = Date.now(); await until(() => js(`() => { const n = document.querySelector('[data-w=setup]'); let v = n ? 1 : 0; for (let p = n; p; p = p.parentElement) v *= getComputedStyle(p).opacity; return v > .95; }`), 20000); note(`the first screen stood ${Date.now() - first + 1500} ms after the page opened`); await wait(1200);
 shot('welcome');
 check('its own font is there', await js(`() => document.fonts.check('16px Figtree') && [...document.fonts].some(f => f.status === 'loaded')`));
@@ -47,11 +47,11 @@ await back(); await wait(500); check('Back then leaves the app', !front().includ
 sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(900); check('the box is still there afterwards', await count() === before + 1);
 /* pinch can't be sent with adb. The page must at least never zoom by itself */
 check('the page is not zoomed', await js('() => visualViewport.scale') === 1);
-await js(`() => document.querySelector('#subs').children[2].click()`); await wait(900); await touch('#pane input'); await wait(1500);
+await js(`() => document.querySelector('#subs').children[2].click()`); await wait(600); check('nothing of the closed sheet stays on the screen', await js(`() => ![...document.querySelectorAll('#sheet, #sheet *')].some(n => getComputedStyle(n).visibility === 'visible')`)); await wait(900); await touch('#pane input'); await wait(1500);
 const box = await rect('#pane input'), high = await js('() => innerHeight'); check('the keyboard leaves the field in view', box[1] + box[3] <= high && high < 700, `page ${high} high, field ends at ${Math.round(box[1] + box[3])}`); shot('keyboard'); await back();
 sh('cmd uimode night yes'); await wait(1500); await touch('[data-t=today]'); await unhint(); shot('dark'); check('follows dark mode', await js(`() => getComputedStyle(document.querySelector('#app')).backgroundColor`) === 'rgb(16, 22, 23)'); sh('cmd uimode night no'); await wait(800);
 sh('cmd overlay disable com.android.internal.systemui.navbar.threebutton; cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural'); await wait(3500); sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(800);
-await attach(); await until(async () => await js('() => innerHeight') > tall, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > tall);
+await attach(); await until(async () => await js('() => innerHeight') > tall, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); await place(); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > tall);
 /* a prayer pause: nothing may ask anything before "I'm back" is tapped */
 const asks = () => js(`() => document.querySelector('#other').classList.contains('on')`), dotUp = () => js(`() => getComputedStyle(document.querySelector('#dot')).visibility === 'visible' && document.querySelector('#other').classList.contains('on')`);
 await touch('[data-m=menu]'); check('the adhaan can be tried', await js(`() => { const n = [...document.querySelectorAll('#sheet [data-a=try]')].find(n => /adhaan/.test(n.textContent)); n?.click(); return !!n; }`)); await wait(3000); shot('adhaan'); await touch('#card [data-a=ok]'); await wait(1200); shot('paused');
