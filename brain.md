@@ -2,7 +2,7 @@
 
 Every decision about the app, newest state first. "Yours" means you said it. "Suggested" means Claude proposed it and you haven't confirmed it yet. Working title only, since the app has no name yet.
 
-Last updated: 29 December 2026, 16:47 PKT
+Last updated: 30 December 2026, 00:11 PKT
 
 ## What we are building
 
@@ -14,9 +14,9 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 | --- | --- |
 | 1. Analyze the techniques | Done: 40 techniques |
 | 2. Plan the features | Written, waits for your read |
-| 2b. Design the look and motion | The day page is at its seventh version. Week is redesigned. The planning gesture has decisions 47 to 50, waiting for your try. The fluid motion, Month in blocks and the year view (57 to 65) and Analytics (66) are ready and wait for your try. Now, Journal and the to-dos (67) are ready too and wait for your try |
-| 2c. Routines and Salah times | Planned (67 to 75). Five choices wait for your answer before the screens get designed |
-| 3. Build | A first test app for your phone is being made (77). The finished app comes after it |
+| 2b. Design the look and motion | Version 14 joins the work of all eleven agents, and version 15 adds two fixes to Salah timing. It waits for your try |
+| 2c. Routines and Salah times | Planned and settled (67 to 75, 79 to 83), and in the prototype since version 14 |
+| 3. Build | The first test app for your phone is ready to try (77) and updates itself (85): [0.1.13](https://github.com/sotbom/struct/releases/tag/test-0.1.13). The finished app comes later |
 
 ## Decisions
 
@@ -100,6 +100,13 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 | 76 | 29 Dec 2026 | The project continues in your GitHub repo, named struct. (Public since 78.) | Yours |
 | 77 | 29 Dec 2026 | A test app for your phone is built through GitHub Actions and put in a pre-release. | Yours |
 | 78 | 29 Dec 2026 | The struct repo is public. No keys and no client details go in it. | Yours, the second part suggested |
+| 79 | 29 Dec 2026 | On short summer nights, dinner moves before Isha and a rest comes after Zuhr. | Suggested, you agreed |
+| 80 | 29 Dec 2026 | A new routine books two deep sessions, but at first only the first one counts toward the day's target. | Suggested, you agreed |
+| 81 | 29 Dec 2026 | Freelancers get two blocks a day for client messages, with no rule against looking in between. | Suggested, you agreed |
+| 82 | 29 Dec 2026 | The app keeps no record or score of prayers. | Suggested, you agreed |
+| 83 | 29 Dec 2026 | The first version has the first questions, the six routines, daily Salah and Fridays. Ramadan, travel and far-north places come right after. | Suggested, you agreed |
+| 84 | 29 Dec 2026 | One agent works on each feature in parallel, and one only on motion and fluidity. They look at real pictures of their work. | Yours |
+| 85 | 29 Dec 2026 | New releases reach the installed app by themselves, with no download from GitHub by hand. They come straight from struct's public releases on GitHub. | Yours |
 
 ## The eight core techniques in the first version
 
@@ -172,6 +179,16 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
   - The guide has eleven steps, with Show me and Skip.
 - Short breaks. Boxes go in steps of 30 minutes, but the feature plan has 10-minute breaks and lets you type exact minutes.
 - Whether the floating screen works reliably on a Redmi 13C. A tiny test app comes first in the build.
+
+- Small choices by the agents in version 14, listed in full in the look and motion Doc. Suggested:
+  - The guide is 5 steps, and 12 short lessons come when you first meet a screen.
+  - Prayers stay out of the Journal, and Next week books at most two deep sessions a day.
+  - Before dinner moves on short summer nights, the app asks once.
+- Small choices in version 15. Suggested:
+  - Without your mosque's time, the Jumu'ah congregation stands 40 minutes after Zuhr begins.
+  - From the adhaan until you tap I'm back, no check-in, dot, break card or to-do comes up.
+  - On Fridays, the At home routine shortens its summer rest when Asr comes early.
+  - In the Night owl routine with fixed hours, the deep session moves to where an hour is free.
 
 ## Documents
 

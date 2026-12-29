@@ -27,13 +27,15 @@ await answer('home'); await answer(0); await answer(1); shot('question-city'); a
 check('every question comes', new Set(asked).size === 7, asked.join(' > '));
 await touch('#welcome input[type=time]'); await wait(1200); shot('phone-clock'); check('a time opens the phone\'s own clock', !!find('Cancel') || !!find('CANCEL')); await back();
 await touch('[data-w=next]'); await wait(900); shot('day-ready'); await touch('[data-w=use]'); await wait(2500); shot('my-day');
-const mine = await js('() => __dw.S.boxes.length'); check('the ready day lands on the page', mine > 8, `${mine} boxes`); await unhint(); await tabsStay('my day'); await wait(3000);
+const mine = await js('() => __dw.S.boxes.length'); check('the ready day lands on the page', mine > 8, `${mine} boxes`); await unhint(); await tabsStay('mine'); await wait(3000);
 sh(`am force-stop ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); check('the answers and the day are still there after closing', await js(`() => !document.querySelector('#welcome').classList.contains('on') && __dw.S.boxes.length`) === mine);
 
 /* the sample day, for the gestures */
 sh(`pm clear ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(4500); shot('today'); await tabsStay('sample'); await unhint();
 sh('cmd vibrator_manager cancel || true');
-const count = () => js('() => __dw.S.boxes.length'), before = await count(), pg = await until(() => rect('#page'), 5000), [X, Y] = at(230, pg[1] + pg[3] * .8);
+const count = () => js('() => __dw.S.boxes.length'), before = await count(), ends = '() => Math.max(...[...document.querySelectorAll("#page .bx")].map(n => n.getBoundingClientRect().bottom))';
+await js(`() => { document.querySelector('#page').scrollTop += (${ends})() - document.querySelector('#page').getBoundingClientRect().top - 90; }`); await wait(600); // the evening, where nothing is planned
+const [X, Y] = at(230, await js(ends) + 100);
 sh(`input tap ${X} ${Y}; input tap ${X} ${Y}`); await wait(700);
 check('a double tap starts planning', await js(`() => !!document.querySelector('#pane .armed')`)); shot('planning');
 sh(`input swipe ${X} ${Y} ${X} ${Y + 60 * K} 1500`); await wait(1200); shot('box-made');
@@ -49,6 +51,12 @@ const box = await rect('#pane input'), high = await js('() => innerHeight'); che
 sh('cmd uimode night yes'); await wait(1500); await touch('[data-t=today]'); await unhint(); shot('dark'); check('follows dark mode', await js(`() => getComputedStyle(document.querySelector('#app')).backgroundColor`) === 'rgb(16, 22, 23)'); sh('cmd uimode night no'); await wait(800);
 sh('cmd overlay disable com.android.internal.systemui.navbar.threebutton; cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural'); await wait(3500); sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(800);
 await attach(); await until(async () => await js('() => innerHeight') > tall, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > tall);
+/* a prayer pause: nothing may ask anything before "I'm back" is tapped */
+const asks = () => js(`() => document.querySelector('#other').classList.contains('on')`), dotUp = () => js(`() => getComputedStyle(document.querySelector('#dot')).visibility === 'visible' && document.querySelector('#other').classList.contains('on')`);
+await touch('[data-m=menu]'); check('the adhaan can be tried', await js(`() => { const n = [...document.querySelectorAll('#sheet [data-a=try]')].find(n => /adhaan/.test(n.textContent)); n?.click(); return !!n; }`)); await wait(3000); shot('adhaan'); await touch('#card [data-a=ok]'); await wait(1200); shot('paused');
+const during = []; for (const later of [0, .4, 1]) for (const k of ['card', 'dot', 'free']) { await js(`() => { S.now = Math.max(S.now, 13.25 + ${later}); moment('${k}', S.now + .5); }`); await wait(1300); if (await asks()) during.push(`${k} at ${later}`); }
+check('nothing asks during a prayer pause, late ones included', !during.length && /Paused for prayer/.test(await js(`() => document.querySelector('#pane').textContent`)), during.join(', ')); shot('still-paused');
+await touch('#pane [data-o=back]'); await wait(700); await js(`() => document.querySelector('#sheet.on [data-a=rest]')?.click()`); await wait(1200); await js(`() => { moment('dot'); }`); await wait(1800); check('after "I\'m back" the dot comes again', await dotUp()); shot('back-from-prayer'); await back();
 check('the page itself has no way out to the internet', await js(`async () => { const no = p => Promise.race([p.then(() => false, () => true), new Promise(r => setTimeout(() => r(true), 4000))]);
   const socket = new Promise((r, j) => { try { const w = new WebSocket('wss://echo.websocket.org'); w.onopen = r; w.onerror = j; } catch (e) { j(e); } }), img = new Promise((r, j) => { const i = new Image(); i.onload = r; i.onerror = j; i.src = 'https://github.com/favicon.ico'; });
   return (await Promise.all([no(fetch('https://github.com/', { mode: 'no-cors' })), no(socket), no(img)])).every(Boolean); }`));
