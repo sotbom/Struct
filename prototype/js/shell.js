@@ -4,7 +4,7 @@ const WHEN = { today: () => `${FULL[wd(TODAY)]} ${dname(TODAY)}`, month: () => '
 const HELP = {}; // each feature adds its own ? help beside its screen: a title, short lines, and 1 when Show me has a demonstration
 const MOMENTS = []; // and its own entries for the menu's Try a moment: [name, what to do]
 function stepDay(d) { // the arrows: a day earlier or later, or a week
-  if (S.tab === 'stats') { if (S.sub.stats === 'weekly') { const w = S.rw + d * 7; if (w < weekOf(S.since) || w > TODAY) return; S.rw = w; } else { const m = S.rm + d; if (m1(m) + mLen(m) <= S.since || m1(m) > TODAY) return; S.rm = m; } return go('stats', S.sub.stats, true, d); }
+  if (S.tab === 'stats') return turnReport(d);
   if (S.tab === 'week') { const w = S.week + d * 7; if (w < 4 || w > 354) return; S.week = w; go('week', 'plan', true, d); } else if (S.tab === 'month') { const n = S.mon + d; if (n < 0 || n > 11) return; S.mon = n; go('month', 'plan', true, d); } else { const n = S.day + d; if (n < 1 || n > 365) return; S.day = n; go('today', 'plan', true, d); }
 }
 const pane = $('#pane'), V = {}; let offPage = null;
