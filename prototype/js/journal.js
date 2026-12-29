@@ -39,7 +39,7 @@ function jNow(A = S.acts) {
   return { say: 'A line about right now', at: S.now - le < 1 / 12 - 1e-6 ? mine(l) : make(r5(S.now - 1 / 12), { n: 'Note' }) };
 }
 V['today.journal'] = () => {
-  const past_ = S.day < TODAY, { A, L } = jDay(), B = sortB(), to = past_ ? 24 : S.now, planned = total(b => kind(b) === 'deep'), did = past_ ? [] : S.todos.filter(t => t.done != null && t.done < S.now + 1e-6);
+  const day = S.day, past_ = day < TODAY, { A, L } = jDay(), B = sortB(), to = past_ ? 24 : S.now, planned = total(b => kind(b) === 'deep'), did = past_ ? [] : S.todos.filter(t => t.done != null && t.done < S.now + 1e-6);
   A.sort((a, b) => a.s - b.s); A.forEach(a => { a.id ??= 'a' + ++uid; if (!a.t && a.n && !a.role) { const b = B.find(b => b.n === a.n); a.role = b?.role || 'x'; a.k = b?.k; a.c = b?.c || 'slate'; } }); // something without a task wears its box's color, or slate
   const pl = B.filter(b => b.s < to - 1e-6), some = A.length || pl.some(jCounts), t0 = some ? Math.floor(Math.min(A[0]?.s ?? 24, pl[0]?.s ?? 24) + 1e-6) : 0, t1 = past_ ? Math.max(A.at(-1)?.e ?? 0, pl.at(-1)?.e ?? 0) : Math.max(S.now, t0 + 1 / 12), hrs = some ? Array.from({ length: Math.floor(t1 + 1e-6) - t0 + 1 }, (_, i) => t0 + i) : [];
   const old = jWas && jWas.day === S.day && performance.now() - jWas.t < 80 && !calm() ? jWas : null; jWas = null; pane.className = 'jn';
@@ -77,11 +77,11 @@ V['today.journal'] = () => {
     if (document.fonts?.status === 'loading') document.fonts.ready.then(() => { if (jr.isConnected && !g) { words(); shape(); lay(); } });
   }
   const wl = $('#wl', pane), typing = () => { if (document.activeElement === wl) requestAnimationFrame(() => toEnd()); }; addEventListener('resize', typing); if (wl) { wl.onfocus = () => pane.classList.add('typing'); wl.onblur = () => pane.classList.remove('typing'); } // the keyboard leaves little room, so only the timeline stays
-  offPage = () => { removeEventListener('resize', typing); if (jr) jWas = { t: performance.now(), day: S.day, h: jh + 14, ticks: new Set(pl.filter(ticked).map(b => b.id)), m: Object.fromEntries([...st.m].filter(([n]) => n.dataset.q).map(([n, q]) => [n.dataset.q, [q.y.x, q.h?.x]])) }; };
+  offPage = () => { removeEventListener('resize', typing); if (jr) jWas = { t: performance.now(), day, h: jh + 14, ticks: new Set(pl.filter(ticked).map(b => b.id)), m: Object.fromEntries([...st.m].filter(([n]) => n.dataset.q).map(([n, q]) => [n.dataset.q, [q.y.x, q.h?.x]])) }; };
   if (!past_) $('#jadd', pane).onsubmit = e => {
     e.preventDefault(); const v = wl.value.trim(); if (!v) return wl.focus(); const from = wl.getBoundingClientRect(), end = !jr || pane.scrollTop + pane.clientHeight - $('#jadd', pane).offsetHeight >= jr.offsetTop - pane.offsetTop + jh - 40, a = jNow(A).at(); L[a.s] = (L[a.s] ? L[a.s] + '\n' : '') + v; hum(8); jFrom = { v, id: a.id, q: from, end }; wl.blur(); again();
   };
-  if (jFrom && jr) { const f = jFrom, a = A.at(-1); jFrom = null; wait(0).then(() => { if (!jr.isConnected) return; if (f.end) toEnd(true); jLand(f, Q(a.id), jr, sc.at(a.s) + 27); }); }
+  if (jFrom && jr) { const f = jFrom, a = A.at(-1); jFrom = null; Promise.resolve().then(() => { if (f.end) toEnd(true); jLand(f, Q(a.id), jr, sc.at(a.s) + 27); }); }
   const move = (i, e) => { const a = A[i], b = A[i + 1], join = b && Math.abs(b.s - a.e) < 1e-6; e = Math.max(a.s + 1 / 12, Math.min(join ? b.e - 1 / 12 : b ? b.s : past_ ? t1 : S.now, r5(e))); e = r5(e); if (Math.abs(e - a.e) < 1e-6) return false; a.e = e; if (join) { const l = L[b.s]; if (l != null) { delete L[b.s]; L[e] = l; } b.s = e; } return true; };
   const told = () => { const e = A[g.i].e; if (jt.hidden) st.m.delete(jt); jt.hidden = false; jt.textContent = clock(e); put(jt, sc.at(e) + g.lean - 9, null, true); };
   const settle = () => { g = null; jt.hidden = true; shape(); lay(); past_ && jKept(A); };
@@ -95,8 +95,8 @@ V['today.journal'] = () => {
 };
 /* the words go from the field into their box, which grows to take them in. to is where the box's line begins */
 function jLand(f, n, jr, to) {
-  const w = $('small', n), p = app.getBoundingClientRect(), wl = $('#wl', pane); if (calm() || !w || !wl) return; const c = el(`<p class="jfly" style="left:${f.q.left - p.left + 15}px;top:${f.q.top - p.top + 15}px;width:${w.offsetWidth || 160}px">${esc(f.v)}</p>`), aim = new Spring(0, SP.move, .004); app.append(c); const ch = c.offsetHeight, wh = Math.min(90, w.scrollHeight), x = n.offsetLeft + 11 + jr.getBoundingClientRect().left - f.q.left - 15; w.style.opacity = 0; wl.classList.add('fly'); c.style.color = getComputedStyle(w).color; aim.go(1);
-  flow(dt => { const m = aim.step(dt), y = jr.getBoundingClientRect().top + to + wh - ch - f.q.top - 15; if (m && n.isConnected) { c.style.transform = `translate(${(x * aim.x).toFixed(1)}px,${(y * aim.x).toFixed(1)}px)`; return true; } w.style.opacity = ''; c.remove(); wl.classList.remove('fly'); return false; });
+  const w = $('small', n), p = app.getBoundingClientRect(); if (calm() || !w) return; const c = el(`<p class="jfly" style="left:${f.q.left - p.left + 15}px;top:${f.q.top - p.top + 15}px;width:${w.offsetWidth || 160}px">${esc(f.v)}</p>`), aim = new Spring(0, SP.snap, .004); app.append(c); const ch = c.offsetHeight, wh = Math.min(90, w.scrollHeight), x = n.offsetLeft + 11 + jr.getBoundingClientRect().left - f.q.left - 15; w.style.opacity = 0; pane.classList.add('fly'); c.style.color = getComputedStyle(w).color; aim.go(1);
+  flow(dt => { const m = aim.step(dt), y = jr.getBoundingClientRect().top + to + wh - ch - f.q.top - 15; if (m && n.isConnected) { c.style.transform = `translate(${(x * aim.x).toFixed(1)}px,${(y * aim.x).toFixed(1)}px)`; return true; } w.style.opacity = ''; c.remove(); pane.classList.remove('fly'); return false; });
 }
 const jKept = (A, d = S.day) => { const o = S.done[d] = {}; for (const a of A) if (a.deep) { const c = task(a.t)?.c || 'slate'; o[c] = (o[c] || 0) + a.e - a.s; } }; // an earlier day's deep hours follow its journal
 /* one piece of the day: write a line, or say what it was. A gap becomes a piece only when it's filled in */
