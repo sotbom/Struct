@@ -7,7 +7,8 @@
      after a slip into another hour and back. Keep still on a quarter for DEEPER ms: it grows, and three 5-minute blocks open.
      A slight move right (STEP) uses them, a slight move left goes back to the quarter. It counts from where the finger is,
      not from a place on the page, and up and down never count as sideways. Letting go sets the start.
-     The blocks open where the thumb is not: to its left if there is room, else above it.
+     The blocks belong beside their quarter. While the thumb is in that place they wait above it, and come down beside the
+     quarter once the thumb has moved clear. The choice stays the same while they move.
      Then Stretch, a second glide, sets the length.
 
    A start can be on any 5 minutes. A length is always a multiple of 30 minutes. Boxes never overlap or pass midnight.
@@ -48,7 +49,7 @@ class Glide extends Lines {
     if (this.stage === 'press') { if (Math.hypot(x - this.x0, y - this.y0) <= this.SLOP) { if (t - this.still0 >= this.HOLD) this.quarters(t); return; } this.stage = 'glide'; this.xs = this.xo = x; this.ys = this.yo = y; this.still0 = t; }
     if (this.stage === 'glide') { this.stop = latch(this.stop, raw, this.lo, this.hi); this.y = y; this.v = Math.min(23.999, this.inv(y)); if (Math.floor(this.v) !== this.row) this.left_ = true; this.rest(x, y, t); return; }
     this.y = y; this.rest(x, y, t);
-    this.pick(t); this.tick(t);
+    this.pick(t); if (this.stage === 'fives') this.place(); this.tick(t);
   }
   rest(x, y, t) { // is the finger still? The point it rests on settles toward the middle of a shake, but only a few points, so a slow glide still counts as moving
     if (Math.hypot(x - this.xs, y - this.ys) > this.SLOP) { this.xs = this.xo = x; this.ys = this.yo = y; this.still0 = t; return; }
@@ -67,12 +68,16 @@ class Glide extends Lines {
     this.top = Math.max(this.view[0] + this.head, Math.min(this.view[1] - h, this.y - f * h)); this.pick(t);
   }
   fives(t) { // the quarter grows, its neighbours give way, and three blocks open beside it
-    this.stage = 'fives'; this.five = this.q; this.side = 0; this.k = 0; this.still0 = t; this.off = this.qo; this.fx = null; this.rx = this.x; this.ry = this.y;
+    this.stage = 'fives'; this.five = this.q; this.side = 0; this.k = 0; this.still0 = t; this.off = this.qo; this.fx = null; this.rx = this.x; this.ry = this.y; this.spot = null; this.place();
+  }
+  place() {
     const r = this.rows()[this.q], h = this.F * 3, mid = this.top + r.y + r.h / 2 - h / 2, edge = this.left + this.reach + this.BW * 2 + this.GAP;
-    this.ftop = clamp(mid, this.view[0] + this.head, this.view[1] - h);
-    if (this.x + this.STEP - edge >= 12) return; // the thumb is already to their right
-    if (this.y - 30 - h >= this.view[0] + 4) { this.ftop = this.y - 30 - h; this.off = this.y - this.ftop - h / 2; } // above the thumb, and it picks as if it were on them
-    else if (this.x + this.STEP + 28 + this.BW <= this.W) this.fx = this.x + this.STEP + 28; // near the top of the screen: to the right of the thumb
+    const home = clamp(mid, this.view[0] + this.head, this.view[1] - h), free = this.x + (this.side ? 0 : this.STEP) - edge >= (this.spot && this.spot !== 'beside' ? 20 : 12), was = this.spot, p = this.y - this.off - this.ftop;
+    if (free ? was === 'beside' : was && was !== 'beside') return; this.fx = null;
+    if (free) { this.spot = 'beside'; this.ftop = home; } // the thumb is to their right
+    else if (this.y - 30 - h >= this.view[0] + 4) { this.spot = 'above'; this.ftop = this.y - 30 - h; if (!was) this.off = this.y - this.ftop - h / 2; } // above the thumb, and it picks as if it were on them
+    else { this.spot = 'right'; this.ftop = home; if (this.x + this.STEP + 28 + this.BW <= this.W) this.fx = this.x + this.STEP + 28; } // near the top of the screen: to the right of the thumb
+    if (was) this.off = this.y - this.ftop - p;
   }
   turn() { // a slight move sideways. The reference goes along with the finger when it moves up, down or further the same way
     const dx = (this.x - this.rx) * (this.side ? -1 : 1), dy = Math.abs(this.y - this.ry), here = () => { this.rx = this.x; this.ry = this.y; };
