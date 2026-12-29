@@ -13,13 +13,13 @@ function pageView(wrap) {
   wrap.innerHTML = '<div id="page"><div id="day">' + Array.from({ length: 25 }, () => '<i class="ln"></i>').join('') + Array.from({ length: 24 }, (_, i) => `<b class="lb num" aria-hidden="true" style="font-weight:500"><span>${i}:00</span></b>`).join('')
     + [0, 1, 2, 3].map(i => `<i class="qb num" aria-hidden="true" style="--h:${35 + i * 25}"><span></span></i>`).join('') + [0, 1, 2].map(i => `<i class="qb fb num" aria-hidden="true" data-k="${i}"><span></span></i>`).join('') + '<i id="ring" aria-hidden="true"></i>'
     + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap to start planning</span></div><div id="nowl"><i></i><b>Now</b></div><div id="tms" aria-hidden="true"></div><div id="sel" class="num"><b></b></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><i id="wake"></i><div id="pend" hidden><p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30min</button></div></div><div id="note" role="status" hidden><p></p><button class="btn" data-pe="no">Back to scrolling</button></div>';
-  const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), note = $('#note', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P), tms = $('#tms', P), tm = new Map(), nowi = nowl.firstChild, ringEl = $('#ring', P), label = new Label(say);
+  const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), note = $('#note', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P), tms = $('#tms', P), tm = new Map(), nowi = nowl.firstChild, nowb = nowl.lastChild, ringEl = $('#ring', P), label = new Label(say);
   /* the box being drawn has four edges, each on its own spring. The quarters, the 5-minute blocks and the one outline are shapes that flow */
   const SL = { l: new Spring(0, SP.pop), r: new Spring(0, SP.pop), a: new Spring(0, SP.pop), b: new Spring(0, SP.pop), o: new Spring(0, SP.fade, .01) }, qs = [0, 1, 2, 3].map(() => new Shape()), fs = [0, 1, 2].map(() => new Shape()), ring = new Shape(), WP = [1, 2, 3].map(i => new Spring(i / 4, SP.snap, .0004)), LV = new Float64Array(25), zoomS = new Spring(0, [440, 42], .0006);
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
     fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, rigid = false, adopt = null, first_ = true, sr = [0, 0, 0, 0], roller = null, fake = null, nowOn = null;
   const nodes = new Map(), now = () => performance.now(), sc = () => fake ?? P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
-  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, busy: S.boxes.flatMap(b => b.e - b.s < 1 ? [Math.floor(b.s), Math.ceil(b.e) - 1] : []), tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
+  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, busy: S.boxes.flatMap(b => b.e - b.s < 1.01 ? [Math.floor(b.s), Math.ceil(b.e) - 1] : []), tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
   const settle = () => { idle = new Lines(geo()); };
   const at = v => { // in an open hour the held quarter is taller, so a time sits where its block sits
     const i = Math.min(23, Math.max(0, Math.floor(v + 1e-6))); let t = Math.max(0, v - i); if (open?.R === i) { const q = Math.min(3, Math.floor(t * 4 + 1e-6)), a = q ? WP[q - 1].x : 0, b = q < 3 ? WP[q].x : 1; t = a + (b - a) * (t * 4 - q); } return lines[i] + (lines[i + 1] - lines[i]) * t; };
@@ -33,7 +33,9 @@ function pageView(wrap) {
     const me = ++zooming; if (calm() || !globalThis.requestAnimationFrame) return setT(t, v, cy); arm(false); roller = null; zoomS.x = Math.log(T); zoomS.go(Math.log(t));
     flow(dt => { if (dead || me !== zooming) return false; const m = zoomS.step(dt); setT(m ? Math.exp(zoomS.x) : t, v, cy); return m; }); // caught half way, it turns round from where it is
   }
-  const look = v => { const w = whole(); v ??= S.day === TODAY ? S.now : (S.boxes[0]?.s ?? 9); if (w) zoomTo(big(), v, H * .3); else zoomTo(H, idle.inv(sc() + H / 2), H / 2); fire(w ? 'closer' : 'whole'); };
+  /* where an hour goes on the screen: a third of the way down, or a little lower, so the box at the top is whole and shows its name */
+  const place = v => { const r = big() / 24, t = v - H * .3 / r + .06, c = S.boxes.find(b => b.s < t && b.e > t); return c && (t - c.s) * r < ROW * 1.3 ? (v - c.s) * r + 12 : H * .3; };
+  const look = v => { const w = whole(); v ??= S.day === TODAY ? S.now : (S.boxes[0]?.s ?? 9); if (w) zoomTo(big(), v, place(v)); else zoomTo(H, idle.inv(sc() + H / 2), H / 2); fire(w ? 'closer' : 'whole'); };
 
   function sync() { // one button for each box
     if (pend && !new Lines(geo()).startAt(pend.s).ok) pend = null; let ref = $('#ghost', P);
@@ -56,7 +58,7 @@ function pageView(wrap) {
   /* armed, and the finger is gone: say so beside the line that was tapped. It stays until a glide or Back to scrolling, because the page can't scroll until then */
   const AWAKE = '<b>Now glide over the hours to add a time block.</b> Scrolling is paused.', GONE = '<b>Cancelled. Nothing was added.</b> You’re still planning, so you can glide again.';
   function tell(cy, words = AWAKE) {
-    if (!armed || pend || S.tour >= 0) return; const was_ = note.hidden; note.firstChild.innerHTML = words; note.hidden = false; const h = note.offsetHeight || 126, y = cy - h - 26; note.style.top = (y >= 4 ? y : Math.min(H - h - 4, cy + 34)) + 'px';
+    if (!armed || pend || S.tour >= 0) return; const was_ = note.hidden; note.firstChild.innerHTML = words; note.hidden = false; const h = note.offsetHeight || 126, y = cy - h - 26; note.style.top = (y >= 4 ? Math.min(H - h - 12, y) : Math.min(H - h - 12, cy + 34)) + 'px';
     if (!was_) roll(note.firstChild);
   }
   function arm(on) { if (on === armed) return; armed = on; if (!on) pend = null; ui(); run_(); }
@@ -88,8 +90,9 @@ function pageView(wrap) {
   /* now: a dot on the margin and a line across. The line steps aside for the name of the box it crosses */
   function nowLine() {
     const y = at(S.now), w = PW() - 50, b = S.boxes.find(q => S.now >= q.s && S.now < q.e), n = b && nodes.get(b.id), t = n?._t; nowl.style.transform = `translateY(${num(y)}px)`; let c = 'none', m = null;
-    if (t && t[3] > .4 && y > t[0] + t[1] - 1 && y < t[0] + t[1] + 19 * t[2] + 2) { n._nw ??= n.firstChild.scrollWidth || 0; const e = n.lastChild.textContent ? w - 64 : w, a = Math.min(e, L + n._x + 22 + n._nw * t[2] - 50); m = n; n.style.setProperty('--nw', num((w - 124 - (L + n._x - 36)) / t[2]) + 'px'); c = `translateX(${num(a)}px) scaleX(${((e - a) / w).toFixed(3)})`; }
+    if (t && t[3] > .4 && y > t[0] + t[1] - 1 && y < t[0] + t[1] + 19 * t[2] + 2) { n._nw ??= n.firstChild.scrollWidth || 0; const e = n.lastChild.textContent ? w - 64 - (kind(b) === 'none' ? 48 : 0) : w, a = Math.min(e, L + n._x + 22 + n._nw * t[2] - 50); m = n; n.style.setProperty('--nw', num(((e < w ? e : w - 64) - 60 - (L + n._x - 36)) / t[2]) + 'px'); c = `translateX(${num(a)}px) scaleX(${((e - a) / w).toFixed(3)})`; }
     if (nowOn !== m) { nowOn?.style.removeProperty('--nw'); nowOn = m; } // a long name ends before the word Now
+    const s = t && kind(b) === 'none' && Math.abs(y - t[0] - t[1] - 10) < 24 ? 'translateX(-48px)' : ''; if (nowb.style.transform !== s) nowb.style.transform = s; // clear of Tap to choose
     if (nowi._c !== c) nowi.style.transform = nowi._c = c;
   }
   /* the open hour. The hour's own row splits into four, a quarter's three blocks grow out of it, and folding back is the same way home */
@@ -108,7 +111,7 @@ function pageView(wrap) {
     const q = off || g?.stage === 'press' ? null : g ? g.sel() : st ? { ok: true, s: st.s, e: st.end() } : pend ? { ok: true, s: pend.s, e: r5(pend.s + .5) } : null;
     if (q?.ok) { if (q.pick) add(q.s, fy, 1, 'ls'); else { add(q.s, se[0], 1, 'ls'); add(q.e, se[1], 1, 'le'); } }
     for (const b of S.boxes) { const n = nodes.get(b.id), m = moving?.b === b; if (m && off) continue; add(b.s, n ? at(n._a.x) : at(b.s), m, b.id + 's'); add(b.e, n ? at(n._b.x) : at(b.e), m, b.id + 'e'); }
-    l.sort((a, b) => a.v - b.v); for (const t of l) { const k = reach ? bell(t.y) / reach : 0; t.k = k; t.r = 9 * (1 + .4 * k); t.c = Math.max(t.r, Math.min(T - t.r, t.y)); }
+    l.sort((a, b) => a.v - b.v); for (const t of l) { const k = reach ? bell(t.y) / reach : 0; t.k = k; t.r = 9 * (1 + .4 * k); t.c = Math.max(t.r, Math.min(T - t.r, t.y)); if (t.live && (g || st) && Math.abs(t.y - fy) < 40) t.c = Math.max(sc() + t.r + 2, Math.min(sc() + H - t.r - 4, t.c)); } // the time you pull stays on the screen
     if (small) for (let i = 1, p = l[0]; i < l.length; i++) { if (l[i].c - p.c < 13) l[i].off = 1; else p = l[i]; } // on the whole-day sheet a crowded time keeps only its mark
     const v = l.filter(t => !t.off); for (let n = 0; n < 4; n++) for (let i = 1; i < v.length; i++) { const a = v[i - 1], b = v[i], d = a.r + b.r - 3 - (b.c - a.c); if (d > 0) { const w = a.live === b.live ? .5 : a.live ? 0 : 1; a.c -= d * w; b.c += d * (1 - w); } } // very short gaps: the words part, the marks stay
     const used = new Set(); for (const t of l) { // each time belongs to one edge of one box, so it travels with it
@@ -242,8 +245,7 @@ function pageView(wrap) {
     if (d) { e.preventDefault(); const s = r5(e.shiftKey ? b.s : b.s + d / 12), t = r5(b.e + (e.shiftKey ? d / 2 : d / 12)); if (free(s, t, b)) { b.s = s; b.e = t; sync(); nodes.get(b.id).focus(); fire('moved'); } }
     if (e.key === 'Delete') removeBox(b);
   };
-  const first = S.at ?? (S.tour >= 0 ? 9.3 : S.day === TODAY ? S.now : Math.max(9, S.boxes[0]?.s ?? 9)); S.at = null; setT(S.whole ? H : big(), first, H * .3);
-  if (!whole() && S.tour < 0) { const c = S.boxes.find(b => at(b.s) < sc() + 4 && at(b.e) > sc() + 4), y = c && at(c.s); if (c && sc() - y < ROW * 1.3) P.scrollTop = y - 12; } // begin with a whole box at the top, so its name shows
+  const first = S.at ?? (S.tour >= 0 ? 9.3 : S.day === TODAY ? S.now : Math.max(9, S.boxes[0]?.s ?? 9)); S.at = null; setT(S.whole ? H : big(), first, S.tour < 0 ? place(first) : H * .3);
   if (S.arm) { S.arm = false; setTimeout(() => { if (!dead) { arm(true); tell(H * .3); } }, 60); }
   const ro = globalThis.ResizeObserver ? new ResizeObserver(() => { const h = P.clientHeight, w = P.clientWidth; if (!h || h === H && w === W || g || st || moving) return; const wh = whole(), v = idle.inv(sc()); H = h; W = w; setT(wh ? H : Math.max(T, H * 1.6), v, 0); }) : null; ro?.observe(P);
 
