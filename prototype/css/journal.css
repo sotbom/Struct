@@ -9,7 +9,7 @@
 .jp{left:46px;width:calc((100% - 46px)*.3);padding:7px 18px 0 7px;font-size:13px;overflow-wrap:break-word;hyphens:auto}
 #jr .jp.deep{font-weight:600;background:light-dark(color-mix(in srgb,var(--c) 26%,var(--bg)),color-mix(in srgb,var(--c) 52%,var(--bg)));color:var(--ink)}#jr .jp.shallow{background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cx) 60%,var(--bg))}
 #jr .jp.on{border-radius:9px 9px 0 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
-.ok{position:absolute;right:4px;top:7px;width:14px;height:14px}.ok svg{display:block;fill:none;stroke:currentColor}.ok path{stroke-dasharray:15;stroke-dashoffset:15;opacity:0;transition:stroke-dashoffset .3s,opacity .15s}.ticked .ok path{stroke-dashoffset:0;opacity:1}
+.ok{position:absolute;right:3px;top:8px;width:12px;height:12px}.ok svg{display:block;width:12px;height:12px;fill:none;stroke:currentColor}.ok path{stroke-dasharray:15;stroke-dashoffset:15;opacity:0;transition:stroke-dashoffset .3s,opacity .15s}.ticked .ok path{stroke-dashoffset:0;opacity:1}
 #jr .ja{left:calc(46px + (100% - 46px)*.3 + 6px);right:0;display:block;padding:0}.ja span,.ja small{position:absolute;left:11px;right:11px}
 .ja span{top:7px;font-size:15px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .2s var(--move)}.ja.slim span{transform:translateY(-1px)}
 .ja small{top:27px;font-size:14px;line-height:18px;font-weight:400;color:inherit;white-space:pre-line;overflow-wrap:break-word;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--l,4)}

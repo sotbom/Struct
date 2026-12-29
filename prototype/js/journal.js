@@ -31,6 +31,7 @@ class JScale {
   inv(y) { return this.go(this.y, this.h, y); }
 }
 let jWas = null, jFrom = null; const jDrafts = {}; // where everything stood a moment ago, and words that were typed but not saved
+MOMENTS.push(['A day with nothing noted yet', () => { reset(14.5); S.acts = []; S.lines = {}; go('today', 'journal'); }]);
 /* the piece a new line belongs to: what just ended, or the box you are in, up to now. at() is only called when there are words */
 function jNow(A = S.acts) {
   const l = A.at(-1), b = S.boxes.find(b => b.s < S.now - 1 / 24 && b.e > S.now - 1 / 24), le = l?.e ?? 0, make = (s, x) => () => { const a = { s, e: S.now, t: null, n: null, deep: 0, ...x }; A.push(a); return a; }, mine = a => () => { if (jGap(a)) a.n = 'Something else'; return a; };
