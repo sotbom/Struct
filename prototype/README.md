@@ -40,3 +40,4 @@ Every version is its own commit. The number opens the files as they were then. D
 | [13](https://github.com/sotbom/struct/tree/67175a98753a3570105e7a63e2e66e296fb2d2e2/prototype) | 29 Dec, 16:32 | Now, To-dos and Journal | 53, 54 and 67 |
 | [14](https://github.com/sotbom/struct/tree/79de6d1f0ec7c37b9173a61646ab1303d2e73949/prototype) | 29 Dec, 23:56 | First questions, six ready routines, Salah times, a shorter guide, and every screen improved by eleven agents, looked at in a real browser | 68 to 83 |
 | [15](https://github.com/sotbom/struct/tree/4732dedd7bfcde26c97bc0c0c0f0d3682472a840/prototype) | 30 Dec, 00:08 | Jumu'ah never comes before Zuhr begins, and nothing asks between an adhaan and the return | 69 |
+| [16](https://github.com/sotbom/struct/tree/31384dfc6d64063deb9afd9df13f1869f46c0465/prototype) | 30 Dec, 01:34 | A box you opened no longer stays over the other screens after its sheet closes | 69 |
