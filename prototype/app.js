@@ -51,7 +51,7 @@ const LINES = { 9: 'Pricing table still needs the shipping cost.', 11.5: 'A clie
 /* days are numbered through 2027: 1 is 1 January, a Friday, and 365 is 31 December. Every day has its own boxes. S.boxes is the
    day being looked at, and every screen but the page looks at today. S.done holds the deep hours of the days that have passed */
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ML = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], M0 = ML.map((_, i) => ML.slice(0, i).reduce((a, b) => a + b, 0));
-const doy = (m, d) => M0[m] + d, dm = n => { let m = 11; while (M0[m] >= n) m--; return [n - M0[m], m]; }, dnum = n => dm(n)[0], dname = n => `${dnum(n)} ${MN[dm(n)[1]]}`, wd = n => (n + 3) % 7, weekOf = n => n - wd(n), weekName = w => `${dm(w)[1] === dm(w + 6)[1] ? dnum(w) : dname(w)} to ${dname(w + 6)}`;
+const doy = (m, d) => M0[m] + d, dm = n => { if (n < 1) return n > -31 ? [n + 31, 11] : n > -61 ? [n + 61, 10] : [n + 92, 9]; let m = 11; while (M0[m] >= n) m--; return [n - M0[m], m]; }, dnum = n => dm(n)[0], dname = n => `${dnum(n)} ${MN[dm(n)[1]]}`, wd = n => ((n + 3) % 7 + 7) % 7, weekOf = n => n - wd(n), weekName = w => `${dm(w)[1] === dm(w + 6)[1] ? dnum(w) : dname(w)} to ${dname(w + 6)}`;
 let TODAY = 7; const LATER = doy(4, 27), AHEAD = [[0, 1, 2, 4], [0, 2, 3], [1, 3], [2]];
 const early = (i, j) => Object.assign(box(9, 10.5, (i + j) % 2 ? 'web' : 'prop', 1), { ahead: 1 });
 const offDay = n => FIXED.some(e => e[5] && n >= doy(e[2], e[3]) && n < doy(e[2], e[3]) + e[4]);
@@ -61,9 +61,10 @@ function month() {
 }
 function past() { // sample deep hours. The three days before today match the Hours screen
   const o = {}, w0 = weekOf(TODAY), free = offDay; for (let n = 4; n < w0; n++) { if (free(n)) continue; const q = (n * 37 + n % 5 * 3) % 11; if (wd(n) > 4) { if (n % 17 === 0) o[n] = { indigo: 1 }; continue; } if (q > 1) o[n] = { blue: q > 6 ? 1.5 : q > 3 ? 1 : .5, plum: q > 8 ? 1.5 : q > 4 ? .5 : 0, indigo: n % 6 === 0 ? .5 : 0 }; }
-  o[w0] = { blue: 1.5, plum: 1 }; o[w0 + 1] = { blue: 1.5 }; o[w0 + 2] = { blue: 2, plum: 1 }; return o;
+  for (let n = -60; n < 1; n++) { const q = (-n * 29 + (-n) % 6 * 5) % 11; if (n === -6 || n > -3 || wd(n) > 4) { if (wd(n) === 5 && -n % 3 === 0) o[n] = { indigo: 1 }; continue; } if (q > 2) o[n] = { blue: q > 6 ? 1.5 : 1, plum: q > 8 ? 1 : q > 4 ? .5 : 0, indigo: n % 7 === 0 ? .5 : 0 }; } // November and December before it, for the comparisons
+  Object.assign(o, { [-3]: { blue: 1.5 }, [-2]: { blue: 1.5, plum: .5 }, [-1]: { blue: 1.5, plum: 1 }, 0: { blue: 1, indigo: .5 } }); o[w0] = { blue: 1.5, plum: 1 }; o[w0 + 1] = { blue: 1.5 }; o[w0 + 2] = { blue: 2, plum: 1 }; return o;
 }
-const S = { day: TODAY, week: 4, mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: [], done: {}, at: null, arm: false, whole: false, plan: {}, threads: false, get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', goals: 'season' }, now: 14.5, acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1] };
+const S = { day: TODAY, week: 4, mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: [], done: {}, at: null, arm: false, whole: false, plan: {}, threads: false, get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', stats: 'compare', goals: 'season' }, cmp: 'week', rw: 4, rm: 0, since: -60, now: 14.5, acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1] };
 const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
 const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
 const free = (s, e, not) => s >= 0 && e <= 24 && e - s > .5 - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
@@ -71,8 +72,8 @@ const total = f => S.boxes.filter(f).reduce((a, b) => a + b.e - b.s, 0);
 const nameOf = b => task(b.t)?.n || 'No job yet';
 
 /* ---------- screens: four tabs, with small tabs inside each ---------- */
-const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', year: 'Year', events: 'Events', goals: 'Goals' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
-const WHEN = { today: () => `${FULL[wd(TODAY)]} ${dname(TODAY)}`, month: () => '2027', goals: () => 'This season' };
+const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', year: 'Year', events: 'Events' }], stats: ['Analytics', { compare: 'Compare', weekly: 'Weekly', monthly: 'Monthly' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
+const WHEN = { today: () => `${FULL[wd(TODAY)]} ${dname(TODAY)}`, month: () => '2027', stats: () => S.sub.stats === 'weekly' ? weekName(S.rw) : S.sub.stats === 'monthly' ? `${mName(S.rm)} ${S.rm < 0 ? 2026 : 2027}` : `${FULL[wd(TODAY)]} ${dname(TODAY)}`, goals: () => 'This season' };
 const HELP = {
   'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> anywhere to switch to planning. Then <b>glide</b> down for whole hours. The page scrolls again once the box is made, or when you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> where you begin. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open. Move right a little to use them, up or down to pick, and left a little to go back.', '<b>Changed your mind?</b> Slide down to <b>Let go here to cancel</b> before you lift. After that, tap the box and choose <b>Remove</b>.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up, then move it, or drop it on <b>Let go here to remove</b>. Solid is deep, an outline is shallow.']],
   'week.plan': ['Your week hangs from one line', ['The more work a day holds, the lower it hangs. Below the dashed line is more than a full day.', 'A solid date has deep work. A ring has only shallow work.', '<b>Keep still on a box</b> to pick it up, then carry it to another day. It finds the nearest free place, and the line moves with it.', '<b>Double tap</b> to switch to planning, then glide down a day to add whole hours. Keep still instead to go into that day for an exact start.', 'To cancel or remove a box, slide it down to the strip at the bottom and let go.', 'Glide across to look. Tap a day to open it.', 'The bar at the top shows your deep hours. Tap it to set your targets.'], 1],
@@ -82,19 +83,21 @@ const HELP = {
   'month.events': ['Your days and holidays', ['Add your own events, for one day or several.', 'Switch a set on or off. Everything is built into the app, so nothing goes online.', 'Dates that depend on the moon say <b>expected</b>. Tap one to move it by a day once the moon is sighted.']],
   'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
   'today.journal': ['What really happened', ['Each line is what you did, with the note you wrote when you switched.', 'Where it differs from the plan, the line says what was planned.', 'Plan match is the share of planned time that went as planned.']],
-  'week.hours': ['Your deep hours', ['Each column is a day, built from its deep boxes in their own colors.', 'The dashed outline is what you had planned. A short day resets nothing.']],
   'week.review': ['Ten quiet minutes a week', ['Look at the numbers, then write what helped and what got in the way.']],
   'week.next': ['Goals get time first', ['Share out next week’s deep hours between your goals. The app books them before anything else.']],
-  'month.goals': ['Are the big goals moving?', ['Each goal shows the steps you’ve ticked and its deep hours this month.']],
+  'stats.compare': ['Fair comparisons', ['The number on top is your deep work so far. Tap <b>Today</b>, <b>This week</b> or <b>This month</b> to change it.', 'A period that is still running is compared with the same part of the one before. On a Tuesday, that is last week up to Tuesday, at the same time of day.', 'Glide across the columns to read them. Dark is now, grey is before, and the outline is what still came after this point.']],
+  'stats.weekly': ['Your week in deep hours', ['The arrows at the top go to other weeks.', 'Your best hours are the two hours in a row that held the most deep work.', '<b>One change to try</b> is a simple rule: the workday with the least deep work, at your best hours, on the next day they are free.', 'Everything is counted on this phone.']],
+  'stats.monthly': ['Your month in deep hours', ['The arrows at the top go to other months.', 'The target is your weekly one, shared over the month’s workdays without the days off.']],
   'goals.season': ['Two or three goals', ['These lead everything else. Tick a step when it’s done.']],
   'goals.projects': ['Three at a time', ['Only three projects can be active. The rest wait, so nothing is forgotten and nothing piles up.']]
 };
 function stepDay(d) { // the arrows: a day earlier or later, or a week
+  if (S.tab === 'stats') { if (S.sub.stats === 'weekly') { const w = S.rw + d * 7; if (w < weekOf(S.since) || w > TODAY) return; S.rw = w; } else { const m = S.rm + d; if (m1(m) + mLen(m) <= S.since || m1(m) > TODAY) return; S.rm = m; } return go('stats', S.sub.stats, true, d); }
   if (S.tab === 'week') { const w = S.week + d * 7; if (w < 4 || w > 354) return; S.week = w; go('week', 'plan', true, d); } else if (S.tab === 'month') { const n = S.mon + d; if (n < 0 || n > 11) return; S.mon = n; go('month', 'plan', true, d); } else { const n = S.day + d; if (n < 1 || n > 365) return; S.day = n; go('today', 'plan', true, d); }
 }
 const pane = $('#pane'), V = {}; let offPage = null;
 const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const ORDER = ['today', 'week', 'month', 'goals'], place_ = () => ORDER.indexOf(S.tab) * 10 + Object.keys(NAV[S.tab][1]).indexOf(S.sub[S.tab]);
+const ORDER = ['today', 'week', 'month', 'stats', 'goals'], place_ = () => ORDER.indexOf(S.tab) * 10 + Object.keys(NAV[S.tab][1]).indexOf(S.sub[S.tab]);
 let touched = [50, 50]; app.addEventListener('pointerdown', e => { const q = pane.getBoundingClientRect(); if (q.width) touched = [(e.clientX - q.left) / q.width * 100, (e.clientY - q.top) / q.height * 100]; }, true);
 function depart() { // what was on the screen, kept for a moment so it can move away
   if (calm() || globalThis.__still || !pane.childElementCount) return null; $$('.leaving', pane.parentNode).forEach(n => n.remove()); const n = pane.cloneNode(true), a = $('#page', pane), b = $('#page', n); n.classList.add('leaving'); n.inert = true; Object.assign(n.style, { left: pane.offsetLeft + 'px', top: pane.offsetTop + 'px', width: pane.offsetWidth + 'px', height: pane.offsetHeight + 'px' }); pane.after(n); n.scrollTop = pane.scrollTop; if (a) b.scrollTop = a.scrollTop; return n;
@@ -107,11 +110,11 @@ function go(tab, sub, still, how) {
   const from = place_(), old = how !== undefined || !still ? depart() : null, title = $('#h').textContent;
   S.tab = tab; if (sub) S.sub[tab] = sub; const s = S.sub[tab], [t, subs] = NAV[tab], key = tab + '.' + s; if (key !== 'today.plan') S.day = TODAY; if (key !== 'week.plan') S.week = weekOf(TODAY); if (tab !== 'month') S.mon = dm(TODAY)[1];
   const other_ = S.day !== TODAY; const ev = tab === 'today' ? evNames(S.day) : ''; $('#h').textContent = other_ ? FULL[wd(S.day)] : key === 'month.plan' ? MN[S.mon] : key === 'month.year' ? '2027' : t; $('#hs').textContent = (other_ ? dname(S.day) : tab === 'week' ? weekName(S.week) : key === 'month.year' ? 'The whole year' : WHEN[tab]()) + (ev ? ', ' + ev : '');
-  $$('.head [data-m=prev],.head [data-m=next]').forEach(b => { b.hidden = !['today.plan', 'week.plan', 'month.plan'].includes(key); });
+  $$('.head [data-m=prev],.head [data-m=next]').forEach(b => { b.hidden = !['today.plan', 'week.plan', 'month.plan', 'stats.weekly', 'stats.monthly'].includes(key); });
   $('#subs').innerHTML = Object.entries(subs).map(([k, n]) => `<button role="tab" data-u="${k}" aria-selected="${k === s}">${n}</button>`).join('');
   $$('#tabs button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   offPage?.(); offPage = null; pane.className = ''; pane.scrollTop = 0; pane.onclick = null; V[tab + '.' + s]();
-  for (const [n, i, c] of [[$('#subs'), Object.keys(subs).indexOf(s), Object.keys(subs).length], [$('#tabs'), ORDER.indexOf(tab), 4]]) { n.style.setProperty('--i', i); n.style.setProperty('--n', c); }
+  for (const [n, i, c] of [[$('#subs'), Object.keys(subs).indexOf(s), Object.keys(subs).length], [$('#tabs'), ORDER.indexOf(tab), 5]]) { n.style.setProperty('--i', i); n.style.setProperty('--n', c); }
   if (title && title !== $('#h').textContent) roll($('#h').parentNode, Math.sign(place_() - from) || 1); if (how !== undefined || !still) arrive(old, how ?? (place_() - from || 1));
 }
 const items = () => [...pane.children].map(n => ({ n, k: n.dataset.e || (n.querySelector('b,h2,h3,.f') || n).textContent, y: n.offsetTop - pane.scrollTop, h: n.offsetHeight, w: n.offsetWidth, x: n.offsetLeft }));
@@ -583,7 +586,7 @@ async function fold(eve) { // the day's boxes gather into one line: once a day, 
   f.innerHTML = S.boxes.map(b => `<i class="bx ${kind(b)}" style="--c:${hue(task(b.t))};height:${(b.e - b.s) * k - 3}px"></i>`).join('') + `<div style="position:relative"><h2 style="font-size:28px">Shutdown complete</h2><p class="big num" style="margin-top:22px">${dur(d)}</p><small>deep, of ${dur(p)} planned</small><p style="margin-top:12px">${m}% plan match. ${label}</p><p class="s" style="margin-top:12px">${eve.length ? 'Tonight: ' + esc(eve.join(' and ').toLowerCase()) + '. ' : ''}No questions until 9:00.</p><button class="btn" style="margin-top:24px" data-x>See the week</button></div>`;
   f.classList.add('on'); f.inert = false; const bars = $$('i', f), msg = f.lastElementChild; msg.style.opacity = 0; ask.classList.remove('on'); ask.inert = true;
   if (!calm() && f.animate) await Promise.all(bars.map((n, i) => { const b = S.boxes[i], y = H * .1 + (b.s - 9) * k, h = (b.e - b.s) * k; return n.animate([{ transform: `translateY(${y}px)`, opacity: 1 }, { transform: `translateY(${H / 2 - h / 2}px) scaleY(${3 / h})`, opacity: 1, offset: .8 }, { transform: `translateY(${H / 2 - h / 2}px) scale(0,${3 / h})`, opacity: 0 }], { duration: 1200, delay: 250, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' }).finished.catch(() => {}); }));
-  bars.forEach(n => n.remove()); msg.style.opacity = ''; appear([...msg.children], 60); f.onclick = e => { if (e.target.closest('[data-x]')) { go('week', 'hours', true); f.inert = true; mv(f, [{ opacity: 1 }, { opacity: 0 }], 260, null).then(() => f.classList.remove('on')); } };
+  bars.forEach(n => n.remove()); msg.style.opacity = ''; appear([...msg.children], 60); f.onclick = e => { if (e.target.closest('[data-x]')) { go('stats', 'compare', true); f.inert = true; mv(f, [{ opacity: 1 }, { opacity: 0 }], 260, null).then(() => f.classList.remove('on')); } };
 }
 
 /* ---------- the same page from further away: a week and a month on one sheet each ---------- */
@@ -722,13 +725,6 @@ function targets() { // the two numbers behind the line and the bar
 const GOALS = [{ n: 'Two steady clients', c: 'blue', t: 'prop', why: 'Income I don’t have to chase every month', ms: ['Write the proposal', 'Send it to three firms', 'Hold two calls', 'Agree on terms', 'Sign one client'], done: 2, h: 14, last: 'today' },
   { n: 'New website live', c: 'plum', t: 'web', why: 'People can find me and see the work', ms: ['Plan the pages', 'Write the text', 'Build it', 'Put it online'], done: 1, h: 8, last: 'today' },
   { n: 'Read six hard books', c: 'indigo', t: 'read', why: 'My focus gets stronger', ms: ['Book 1', 'Book 2', 'Book 3', 'Book 4', 'Book 5', 'Book 6'], done: 1, h: 2, last: '16 days ago' }];
-V['week.hours'] = () => {
-  const t = { blue: 0, plum: 0 }; S.acts.forEach(a => { if (a.deep) { const c = task(a.t)?.c || 'slate'; t[c] = (t[c] || 0) + a.e - a.s; } });
-  const days = [{ blue: 1.5, plum: 1 }, { blue: 1.5 }, { blue: 2, plum: 1 }, t, {}, {}, {}], plan = [2.5, 2.5, 2.5, 3, 2.5, 0, 0], sum = o => Object.values(o).reduce((a, b) => a + b, 0), all = days.reduce((a, d) => a + sum(d), 0), K = 175 / 4;
-  pane.innerHTML = `<p class="big num">${dur(all)}</p><small>of deep work, against a target of ${dur(FULL_.deep)}</small><div id="bars" role="img" aria-label="${days.map((d, i) => DN[i] + ' ' + dur(sum(d))).join(', ')}">${days.map((d, i) => `<div>${plan[i] ? `<span class="goalp" style="height:${plan[i] * K + 4}px"></span>` : ''}${Object.entries(d).filter(x => x[1]).map(([c, h]) => `<i style="--c:${HUES[c]};height:${h * K - 2}px"></i>`).join('')}</div>`).join('')}</div><div class="dn">${DN.map((d, i) => `<span>${i === 3 ? `<b>${d}</b>` : d}<br><span class="num">${sum(days[i]) ? sum(days[i]).toFixed(1).replace('.0', '') + 'hr' : ''}</span></span>`).join('')}</div>`
-    + [['Client proposal', 'blue'], ['Website plan', 'plum']].map(([n, c]) => { const h = days.reduce((a, d) => a + (d[c] || 0), 0); return `<div class="item row"><i class="sw" style="--c:${HUES[c]}"></i><span class="f">${n}</span><b class="num">${dur(h)}</b></div>`; }).join('') + '<p class="s" style="margin-top:8px">Dashed lines show what you had planned.</p>';
-  $$('#bars i').forEach((n, i) => mv(n, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, '--move', i * 45));
-};
 V['week.review'] = () => {
   pane.innerHTML = '<h2>How did the week go?</h2><p style="margin:8px 0 20px">You followed 84% of your plan. Most time slipped between 11:00 and 12:00.</p><div class="stack"><label for="r1">What helped?</label><input class="in" id="r1" placeholder="Starting before opening messages" autocomplete="off"><label for="r2" style="margin-top:10px">What got in the way?</label><input class="in" id="r2" placeholder="Tuesday’s site visit" autocomplete="off"></div><button class="btn go wide" style="margin-top:22px" data-k>Save, then plan next week</button>';
   pane.onclick = e => { if (e.target.closest('[data-k]')) go('week', 'next'); };
@@ -739,7 +735,95 @@ V['week.next'] = () => {
   pane.onclick = e => { const b = e.target.closest('[data-j]'); if (b) { const j = +b.dataset.j, n = S.share[j] + +b.dataset.d; if (n < 0 || sum + +b.dataset.d > 10) return; S.share[j] = n; const y = pane.scrollTop; again(); pane.scrollTop = y; $(`[data-j="${j}"][data-d="${b.dataset.d}"]`).focus({ preventScroll: true }); } if (e.target.closest('[data-k]')) toast('Booked at 9:00, on the days with the most room.'); };
 };
 const dots = (g, on = g.done) => `<div class="ms" style="--c:${HUES[g.c]}" role="img" aria-label="${on} of ${g.ms.length} steps">${g.ms.map((_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
-V['month.goals'] = () => { pane.innerHTML = GOALS.map(g => `<div class="item"><div class="row sp"><h3>${g.n}</h3><b class="num">${g.h}hr</b></div>${dots(g)}<small style="display:block;margin-top:8px">${g.last === 'today' ? 'Last worked on today' : `Quiet for ${g.last.replace(' ago', '')}. Want to book it some time?`}</small></div>`).join('') + '<p class="s">Hours are deep work this month.</p>'; };
+/* ---------- Analytics: deep hours counted on the phone, in plain columns. Dark is the period you look at, grey the one before ---------- */
+/* where a day's deep hours stood, as stretches of the clock. Today comes from the journal, and days before 2027 are 0 and below */
+function stretches(n) {
+  if (n === TODAY) return S.acts.filter(a => a.deep).map(a => ({ s: a.s, e: a.e, c: task(a.t)?.c || 'slate' }));
+  const o = n > TODAY ? {} : S.done[n] || {}, l = [], k = ((n * 5) % 3 + 3) % 3; let s = 9 + k / 2; if (o.blue) { l.push({ s, e: s + o.blue, c: 'blue' }); s += o.blue; } if (o.plum) { s = n % 4 === 0 ? 15 : Math.max(s + (n % 2 ? .5 : 0), 10); l.push({ s, e: s + o.plum, c: 'plum' }); } if (o.indigo) l.push({ s: 20, e: 20 + o.indigo, c: 'indigo' }); return l;
+}
+const deepIn = (n, a = 0, z = 24) => stretches(n).reduce((t, q) => t + Math.max(0, Math.min(q.e, z) - Math.max(q.s, a)), 0), range_ = (a, z) => Array.from({ length: Math.max(0, z - a + 1) }, (_, i) => a + i), sumOf = (l, z) => l.reduce((t, n) => t + deepIn(n, 0, z), 0);
+/* months count on from January 2027: -1 is December 2026 */
+const m1 = m => m >= 0 ? doy(m, 1) : m === -1 ? -30 : m === -2 ? -60 : -91, mLen = m => m >= 0 ? ML[m] : m === -2 ? 30 : 31, mName = m => MN[(m + 12) % 12];
+const PARTS = [[0, 9, 'to 9'], [9, 12, '9 to 12'], [12, 15, '12 to 15'], [15, 18, '15 to 18'], [18, 24, 'after 18']], WKS = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 31]];
+/* a period, and the same part of the one before. What is still to come in the earlier one is kept apart, so a running week never looks like a bad one */
+function period(kind_) {
+  const T = TODAY, now = S.now, cut = (n, last) => n < last ? deepIn(n) : n === last ? deepIn(n, 0, now) : 0;
+  if (kind_ === 'day') { const by = PARTS.map(([a, z, l]) => { const b = Math.min(z, Math.max(a, now)); return { l, name: `${a ? clock(a) : 'Before 9:00'}${a ? z === 24 ? ' and later' : ` to ${clock(z)}` : ''}`, cur: deepIn(T, a, b), prev: deepIn(T - 1, a, b), rest: deepIn(T - 1, b, z) }; }); return { by, cur: deepIn(T, 0, now), prev: deepIn(T - 1, 0, now), from: T - 1, title: 'today', was: 'yesterday', when: `today, by ${clock(now)}` }; }
+  if (kind_ === 'week') { const w = weekOf(T), by = DN.map((l, i) => { const a = w + i, b = a - 7, c = cut(b, T - 7); return { l, name: `${FULL[i]}`, cur: a <= T ? deepIn(a, 0, a === T ? now : 24) : 0, prev: c, rest: deepIn(b) - c }; }); return { by, cur: by.reduce((t, q) => t + q.cur, 0), prev: by.reduce((t, q) => t + q.prev, 0), from: w - 7, title: 'this week', was: 'last week', when: `this week, by ${clock(now)} on ${FULL[wd(T)]}` }; }
+  const [d, m] = dm(T), A = m1(m), B = m1(m - 1), last = Math.min(d, mLen(m - 1)), by = WKS.filter(([a]) => a <= Math.max(mLen(m), mLen(m - 1))).map(([a, z]) => { const C = range_(a, Math.min(z, mLen(m))), P = range_(a, Math.min(z, mLen(m - 1))), c = P.reduce((t, i) => t + cut(B + i - 1, d > mLen(m - 1) ? B + 40 : B + last - 1), 0); return { l: a === 29 ? '29 on' : `${a} to ${z}`, name: a === 29 ? 'From the 29th' : `Days ${a} to ${z}`, cur: C.reduce((t, i) => t + (i <= d ? deepIn(A + i - 1, 0, i === d ? now : 24) : 0), 0), prev: c, rest: sumOf(P.map(i => B + i - 1)) - c }; });
+  return { by, cur: by.reduce((t, q) => t + q.cur, 0), prev: by.reduce((t, q) => t + q.prev, 0), from: B, title: 'this month', was: mName(m - 1), when: `in ${mName(m)}, by ${clock(now)} on the ${d}${d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th'}` };
+}
+/* the comparison in words. It states what happened, up or down, and gives no percent where a percent would mean nothing */
+function versus({ cur, prev, from, was, by_ = ' by this time' }) {
+  if (from < S.since) return { short: 'nothing to compare yet', text: `There’s nothing to compare with yet. Your records start on ${dname(S.since)}.` };
+  const d = cur - prev, m = Math.round(d * 60), p = prev >= .5 && d / prev <= 3 ? Math.round(d / prev * 100) : null, pc = p === null || !m ? '' : `, ${m > 0 ? 'up' : 'down'} ${Math.abs(p) || 'under 1'}%`, cap = was[0].toUpperCase() + was.slice(1);
+  if (!m) return cur ? { short: `the same as ${was}`, text: `The same as ${was}${by_}.` } : { short: 'none in either', text: `None${by_ ? ' so far' : ''}. ${cap} had none${by_} either.` };
+  if (prev < 1 / 120) return { short: `${was} had none`, text: `${cap} had none${by_}.` };
+  return { short: `${m > 0 ? '+' : '−'}${dur(Math.abs(d))} on ${was}${pc}`, text: `${dur(Math.abs(d))} ${m > 0 ? 'more' : 'less'} than ${was}${by_}${pc}.` };
+}
+/* columns that keep their identity: when the numbers change, the same columns move and stretch to their new place. Glide across to read them */
+function columns(box, read, { h = 176, one = false } = {}) {
+  box.className = 'cols' + (one ? ' one' : ''); box.style.height = h + 'px'; box.innerHTML = '<div class="cgrid"></div><div class="cbars"></div>'; const grid = $('.cgrid', box), bars = $('.cbars', box), P = []; let G = [], v = 0, dead = false, going = false, on = -1, W = box.clientWidth || 320, f = null; const base = h - 22, X0 = 38, tick = t => t < 1 ? t * 60 + 'min' : t + 'hr';
+  const mk = c => { const n = el(`<i class="${c}"></i>`); bars.append(n); return { n, s: new Shape(SP.move) }; }, geo = i => { const g = (W - X0) / G.length, x = X0 + g * i, gap = Math.min(10, g * .22), w = one ? g - gap : (g - gap - 2) / 2; return { g, x, a: x + gap / 2, w, b: x + gap / 2 + w + 2 }; };
+  function place() {
+    const top = Math.max(.5, ...G.map(q => Math.max(q.cur, (q.prev || 0) + (q.rest || 0)))), step = [.25, .5, 1, 2, 3, 5, 10, 20, 40].find(s => top / s <= 3) || 60, k = (base - 12) / (Math.ceil(top / step - 1e-6) * step), lines = range_(1, Math.ceil(top / step - 1e-6)).map(i => i * step), sig = lines.join();
+    if (grid._s !== sig) { const had = grid._s; grid._s = sig; grid.innerHTML = lines.map(t => `<b class="num" style="top:${(base - t * k).toFixed(1)}px"><span>${tick(t)}</span></b>`).join('') + `<b class="zero" style="top:${base}px"></b>`; if (had) mv(grid, [{ opacity: .2 }, { opacity: 1 }], 260, null); }
+    while (P.length < G.length) { const p = { r: mk('rest_'), p: mk('prev'), c: mk('cur'), t: el('<span class="num"></span>') }; bars.append(p.t); P.push(p); for (const q of [p.r, p.p, p.c]) q.s.put(W, base, 4, 0, 'new'); }
+    v++; P.forEach((p, i) => { const q = G[i]; if (!q) { p.gone = [p.c.s.x, p.p.s.x]; p.t.textContent = ''; return; } const z = geo(i); p.gone = null; if (p.t.textContent !== q.l) p.t.textContent = q.l; p.t.hidden = q.l === ''; p.t.style.transform = `translateX(${(z.x + z.g / 2 - 30).toFixed(1)}px)`; p.c.n.className = 'cur' + (q.dim ? ' dim' : ''); p.to = { c: [z.a, q.cur * k, z.w], p: [z.b, (q.prev || 0) * k, z.w], r: [z.b, (q.rest || 0) * k, z.w, (q.prev || 0) * k] }; });
+    run_();
+  }
+  function run_() { if (!going) { going = true; flow(dt => { if (dead) return false; let m = false; P.forEach(p => { for (const [k, q] of [['c', p.c], ['p', p.p], ['r', p.r]]) { const [x, hh, w, up = 0] = p.gone ? [q.s.x, 0, q.s.w] : p.to[k]; q.s.at(v, x, base - up - hh, Math.max(1, w), Math.max(.01, hh)); m = q.s.step(dt) || m; const H = q.s.h, s = q.n.style; s.visibility = H > 1.2 ? 'visible' : 'hidden'; s.transform = `translate(${q.s.x.toFixed(1)}px,${(q.s.y).toFixed(1)}px)`; s.width = q.s.w.toFixed(1) + 'px'; s.height = H.toFixed(1) + 'px'; } }); if (!m) going = false; return m; }); } }
+  const point = i => { if (i === on) return; on = i; box.classList.toggle('peeking', i >= 0); P.forEach((p, j) => { for (const n of [p.c.n, p.p.n, p.r.n, p.t]) n.classList.toggle('on', j === i); }); read(i < 0 ? null : G[i]); if (i >= 0) try { navigator.vibrate?.(4); } catch {} }, at = e => Math.max(0, Math.min(G.length - 1, Math.floor((e.clientX - box.getBoundingClientRect().left - X0) / ((W - X0) / G.length))));
+  box.onpointerdown = e => { f = { id: e.pointerId, was: on, x: e.clientX }; point(at(e)); }; box.onpointermove = e => { if (f?.id === e.pointerId) { if (Math.abs(e.clientX - f.x) > 6) f.go = true; point(at(e)); } }; box.onpointerup = () => { if (f && !f.go && f.was === on) point(-1); f = null; }; box.onpointercancel = () => { f = null; }; // a tap keeps a column read, a second tap lets it go
+  const ro = globalThis.ResizeObserver ? new ResizeObserver(() => { const w = box.clientWidth; if (w && w !== W) { W = w; if (G.length) place(); } }) : null; ro?.observe(box);
+  return { set(g, label) { G = g; on = -1; box.classList.remove('peeking'); P.forEach(p => [p.c.n, p.p.n, p.r.n, p.t].forEach(n => n.classList.remove('on'))); box.setAttribute('role', 'img'); box.setAttribute('aria-label', label); place(); }, kill() { dead = true; ro?.disconnect(); }, shapes: P };
+}
+const tableSheet = (t, head, rows) => openSheet(top_(t) + `<table class="tbl num"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('')}</table>`), hr0 = h => h > 1 / 120 ? dur(h) : 'none', words = (n, t) => { if (n.innerHTML === t) return; const had = n.innerHTML; n.innerHTML = t; if (had) roll(n); };
+const CMP = [['day', 'Today'], ['week', 'This week'], ['month', 'This month']];
+V['stats.compare'] = () => {
+  pane.innerHTML = `<p class="s" id="an"></p><p class="big num" id="av"></p><p id="ad"></p><p class="s key2" id="ar"></p><div id="ac"></div><div id="cmp"><i id="cmpi"></i>${CMP.map(([k, n]) => `<button class="cmp" data-c="${k}"><b>${n}</b><span class="num"></span><small class="num"></small></button>`).join('')}</div><button class="link" data-tb>See it as a table</button>`;
+  const P = Object.fromEntries(CMP.map(([k]) => [k, period(k)])), rows = $$('.cmp', pane), ch = columns($('#ac'), q => readout(q)); let k = S.cmp;
+  const readout = q => { const p = P[k], ok = p.from >= S.since; words($('#ar'), q ? `<b>${q.name}:</b> ${hr0(q.cur)}${ok ? `. ${p.was[0].toUpperCase() + p.was.slice(1)}: ${hr0(q.prev + q.rest)}${q.rest > 1 / 120 ? `, ${hr0(q.prev)} by this time` : ''}` : ''}` : `<span><i class="k1"></i>${p.title[0].toUpperCase() + p.title.slice(1)}</span>${ok ? `<span><i class="k2"></i>${p.was[0].toUpperCase() + p.was.slice(1)}, by now</span><span><i class="k3"></i>the rest of it</span>` : ''}`); };
+  const show = first => { const p = P[k], i = CMP.findIndex(q => q[0] === k), t = versus(p); S.cmp = k; words($('#an'), `Deep work ${p.when}`); words($('#av'), dur(p.cur)); words($('#ad'), t.text); readout(null); ch.set(p.from >= S.since ? p.by : p.by.map(q => ({ ...q, prev: 0, rest: 0 })), `Deep work ${p.when}: ${p.by.map(q => `${q.name} ${hr0(q.cur)}`).join(', ')}. ${t.text}`); rows.forEach((r, j) => r.setAttribute('aria-pressed', i === j)); $('#cmpi').style.transform = `translateY(${i * 100}%)`; };
+  rows.forEach(r => { const p = P[r.dataset.c]; $('span', r).textContent = dur(p.cur); $('small', r).textContent = versus(p).short; });
+  pane.onclick = e => { const c = e.target.closest('[data-c]'); if (c && c.dataset.c !== k) { k = c.dataset.c; pane.scrollTo?.({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); show(); } if (e.target.closest('[data-tb]')) { const p = P[k], ok = p.from >= S.since; tableSheet(`Deep work, ${p.title}`, ['', 'Now', ...(ok ? ['Before, by now', 'Before, all'] : [])], p.by.map(q => [q.name, hr0(q.cur), ...(ok ? [hr0(q.prev), hr0(q.prev + q.rest)] : [])])); } };
+  offPage = () => ch.kill(); statsView = { P, ch }; show();
+};
+let statsView = null;
+/* a report: one week or one month, in the same order every time */
+const bestTwo = by => { const top = by.reduce((a, q, i) => { const v = q + (by[i + 1] || 0); return v > a[1] + 1e-6 ? [i, v] : a; }, [0, 0]); return by.reduce((a, b) => a + b, 0) >= 3 ? top[0] : null; };
+const dayFree = (n, a, z) => n > TODAY && n <= 365 && wd(n) < 5 && !dayOff(n) && !S.plan[n].some(b => a < b.e - 1e-6 && z > b.s + 1e-6);
+function oneChange(best, last) { // a rule, not a guess: the workday with the least deep work in the last four full weeks, at the hours that work best
+  const w = weekOf(last), weeks = range_(1, 4).map(i => w + 7 - 7 * i).filter(q => q >= S.since && q + 6 < TODAY); if (best === null || weeks.length < 2) return null;
+  const by = range_(0, 4).map(i => { const l = weeks.map(q => q + i).filter(n => !(n > 0 && dayOff(n))); return { i, v: l.length ? sumOf(l) / l.length : 99 }; }).sort((a, b) => a.v - b.v || a.i - b.i);
+  for (const { i, v } of by) { const n = range_(1, 14).map(q => TODAY + q).find(q => wd(q) === i && dayFree(q, best, best + 1.5)); if (n) return { n, i, v, weeks: weeks.length }; } return null;
+}
+function report(kind_) {
+  const wk_ = kind_ === 'week', T = TODAY, a = wk_ ? S.rw : m1(S.rm), z = wk_ ? a + 6 : a + mLen(S.rm) - 1, run = T <= z, end = Math.min(z, T), all = range_(a, end), sum = all.reduce((t, n) => t + deepIn(n, 0, n === T ? S.now : 24), 0), was = wk_ ? 'the week before' : mName(S.rm - 1), pa = wk_ ? a - 7 : m1(S.rm - 1), pl = wk_ ? 7 : mLen(S.rm - 1);
+  const prev = run ? range_(0, Math.min(end - a, pl - 1)).reduce((t, i) => t + deepIn(pa + i, 0, i === T - a ? S.now : 24), 0) : sumOf(range_(pa, pa + pl - 1)), vs = versus({ cur: sum, prev, from: pa, was, by_: run ? ' by this time' : '' }), work_ = all.filter(n => wd(n) < 5 && !(n > 0 && dayOff(n)) && n >= S.since && (n !== T || deepIn(n) >= dayAim() - 1e-6)), offs = wk_ && range_(a, z).some(n => n > 0 && wd(n) < 5 && dayOff(n)), met = work_.filter(n => deepIn(n) >= dayAim() - 1e-6).length, aim = wk_ && !offs ? FULL_.deep : FULL_.deep / 5 * range_(a, z).filter(n => wd(n) < 5 && !(n > 0 && dayOff(n))).length;
+  const by = wk_ ? DN.map((l, i) => ({ l, name: `${FULL[i]} ${dname(a + i)}`, cur: a + i <= T ? deepIn(a + i, 0, a + i === T ? S.now : 24) : 0 })) : WKS.filter(([s]) => s <= mLen(S.rm)).map(([s, e]) => ({ l: s === 29 ? '29 on' : `${s} to ${e}`, name: s === 29 ? 'From the 29th' : `Days ${s} to ${e}`, cur: range_(s, Math.min(e, mLen(S.rm))).reduce((t, i) => t + (a + i - 1 <= T ? deepIn(a + i - 1, 0, a + i - 1 === T ? S.now : 24) : 0), 0) }));
+  const hrs = range_(0, 23).map(h => all.reduce((t, n) => t + deepIn(n, h, n === T ? Math.max(h, Math.min(h + 1, S.now)) : h + 1), 0)), best = bestTwo(hrs), hb = range_(6, 21).map(h => ({ l: h % 3 === 0 ? String(h) : '', name: `${clock(h)} to ${clock(h + 1)}`, cur: hrs[h], dim: best !== null && h !== best && h !== best + 1 })), per = {}; all.forEach(n => stretches(n).forEach(q => { per[q.c] = (per[q.c] || 0) + (n === T ? Math.max(0, Math.min(q.e, S.now) - q.s) : q.e - q.s); }));
+  const goals = GOALS.map(g => ({ n: g.n, c: g.c, v: per[g.c] || 0 })), other = sum - goals.reduce((t, g) => t + g.v, 0); if (other > .01) goals.push({ n: 'Other deep work', c: 'slate', v: other }); goals.sort((x, y) => y.v - x.v); const most = Math.max(.1, ...goals.map(g => g.v)), longest = Math.max(0, ...all.flatMap(n => stretches(n).map(q => q.e - q.s))), ch1 = run ? oneChange(best, T) : a === weekOf(T) - 7 || !wk_ && S.rm === dm(T)[1] - 1 ? oneChange(best, T) : null;
+  return { a, z, offs, run, sum, prev, vs, met, days: work_.length, aim, by, hrs, best, hb, goals, most, longest, change: ch1, empty: end < S.since };
+}
+function reportView(kind_) {
+  const r = report(kind_), wk_ = kind_ === 'week'; statsView = { r }; if (r.empty) { pane.innerHTML = `<h2>No records yet</h2><p style="margin-top:8px">Your records start on ${dname(S.since)}. The first report fills in from there.</p>`; return; }
+  const c = r.change, kills = [];
+  pane.innerHTML = `<p class="s">${r.run ? 'Deep work so far' : 'Deep work'}</p><p class="big num">${dur(r.sum)}</p><p>${r.vs.text}</p>
+    <div class="aim"><i style="width:${Math.min(100, r.sum / r.aim * 100).toFixed(1)}%"></i></div><p class="s num">${Math.round(r.sum / r.aim * 100)}% of ${wk_ && !r.offs ? 'your weekly target' : 'the target for its workdays'}, ${dur(r.aim)}</p>
+    <h3 class="rh">${wk_ ? 'Day by day' : 'Week by week'}</h3><p class="s key2" id="r1"></p><div id="c1"></div>
+    <h3 class="rh">Your best hours</h3><p id="r2"></p><div id="c2"></div>
+    <h3 class="rh">Time for each goal</h3>${r.goals.map(g => `<div class="gb"><span>${esc(g.n)}</span><b class="num">${hr0(g.v)}</b><i style="--c:${HUES[g.c]};width:${(g.v / r.most * 100).toFixed(1)}%"></i></div>`).join('')}
+    <h3 class="rh">In numbers</h3><div class="item row sp"><span>Workdays that met the goal of ${dur(dayAim())}</span><b class="num">${r.met} of ${r.days}</b></div><div class="item row sp"><span>Longest deep stretch</span><b class="num">${hr0(r.longest)}</b></div>
+    ${c ? `<div class="chg"><h3>One change to try</h3><p>${FULL[c.i]}s get the least deep work, ${c.v < 1 / 120 ? 'none' : dur(c.v) + ' on average'} over the last ${c.weeks} weeks. Your best hours are free on ${FULL[c.i]} ${dname(c.n)}.</p><button class="btn go wide" data-ch="${c.n}">Plan ${FULL[c.i]} at ${clock(r.best)}</button></div>` : ''}
+    <button class="link" data-tb>See it as a table</button>`;
+  const R1 = $('#r1'), base1 = r.by.some(q => q.cur) ? 'Glide across to read each one.' : 'No deep work recorded.', C1 = columns($('#c1'), q => words(R1, q ? `<b>${q.name}:</b> ${hr0(q.cur)}` : base1), { h: 150, one: true }), R2 = $('#r2'), base2 = r.best === null ? 'There isn’t enough deep work here yet to tell.' : `<b>${clock(r.best)} to ${clock(r.best + 2)}</b> held the most, ${dur(r.hrs[r.best] + r.hrs[r.best + 1])} in all.`, C2 = columns($('#c2'), q => words(R2, q ? `<b>${q.name}:</b> ${hr0(q.cur)}` : base2), { h: 130, one: true });
+  words(R1, base1); words(R2, base2); C1.set(r.by, `Deep work: ${r.by.map(q => `${q.name} ${hr0(q.cur)}`).join(', ')}`); C2.set(r.hb, `Deep work by hour of the day. ${r.best === null ? '' : `Most from ${clock(r.best)} to ${clock(r.best + 2)}`}`); kills.push(C1, C2);
+  $$('.gb i', pane).forEach((n, i) => mv(n, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 460, '--settle', i * 40)); mv($('.aim i', pane), [{ transform: 'scaleX(0)' }, { transform: 'none' }], 520, '--settle');
+  pane.onclick = e => { const b = e.target.closest('[data-ch]'); if (b) { S.arm = true; openDay(+b.dataset.ch, r.best, 1); } if (e.target.closest('[data-tb]')) tableSheet('This report as a table', ['', 'Deep work'], [...r.by.map(q => [q.name, hr0(q.cur)]), ...r.goals.map(g => [esc(g.n), hr0(g.v)]), ...r.hb.filter(q => q.cur).map(q => [q.name, hr0(q.cur)])]); };
+  offPage = () => kills.forEach(k => k.kill());
+}
+V['stats.weekly'] = () => reportView('week'); V['stats.monthly'] = () => reportView('month');
 /* ---------- the calendar's own days: holidays, moon dates and the person's events ---------- */
 const SETS = { pk: ['Pakistan', 'National holidays and days'], is: ['Islamic dates', 'Expected, until the moon is sighted'], in: ['International', 'Days marked around the world'] };
 /* name, short name, month, day, length, day off, set, moon. Moon dates are the ones published as expected for 2027 */
@@ -949,7 +1033,7 @@ const STEPS = [
   { enter: () => go('today', 'journal', true), t: 'Plan, and what happened', p: () => 'The Journal keeps what you really did, next to what you planned. That gap teaches you how long things take.', next: 1 },
   { on: 'carried', enter: () => { S.boxes = sample(); go('week', 'plan', true); }, t: 'Your week on one line', p: () => 'The more work a day holds, the lower it hangs. <b>Keep still on a box</b>, carry it to a lighter day, and watch the line. Past days stay as they are.', show: () => page?.demo?.(), next: 1 },
   { on: 'looked', enter: () => { S.threads = false; go('month', 'plan', true); }, t: 'Your month in boxes', p: () => 'Every day shows its boxes, as in Week. <b>Glide</b> over the days to read them. Tap a day to open it, or double tap to plan it.', show: () => page?.demo?.(), next: 1 },
-  { enter: () => go('today', 'plan', true), t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> seven days on one line, your hours and a short review.<br><b>Month:</b> your days in boxes, the whole year, and your events.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
+  { enter: () => go('today', 'plan', true), t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> seven days on one line, and a short review.<br><b>Month:</b> your days in boxes, the whole year, and your events.<br><b>Analytics:</b> your deep hours, compared and in reports.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
 function fire(ev, d) {
   if (S.tour < 0) return; const s = STEPS[S.tour];
   if (ev === 'start') held = true;
@@ -984,8 +1068,8 @@ function hello() {
 }
 
 /* ---------- menu, help, settings ---------- */
-function reset(now, today = TODAY) { TODAY = today; S.now = now; S.day = TODAY; S.week = weekOf(TODAY); S.mon = dm(TODAY)[1]; S.whole = false; S.plan = month(); S.done = past(); S.events = calendar(); S.acts = history(now); S.lines = { ...LINES }; go('today', 'plan', true); }
-const TRY = [[() => TODAY === LATER ? 'Back to January' : 'See Month after four months of use', () => { reset(14.5, TODAY === LATER ? 7 : LATER); go('month', 'plan'); toast(`Sample days up to ${dname(TODAY)}.`); }], ['A check-in arrives', () => { reset(14.5); S.acts = history(14); moment('card'); }], ['The dot in deep work', () => { reset(9.5); S.acts = []; S.lines = {}; moment('dot'); }], ['A box ends', () => { reset(10.9); S.acts = history(10.5); boxEnd(S.boxes[0]); }], ['Running over', () => { reset(14.5); go('today', 'now'); over(cur()); }], ['Close the day', () => { reset(17); shutdown(); }]];
+function reset(now, today = TODAY) { TODAY = today; S.now = now; S.day = TODAY; S.week = weekOf(TODAY); S.mon = dm(TODAY)[1]; S.whole = false; S.plan = month(); S.done = past(); S.since = -60; S.rw = weekOf(TODAY) - 7; S.rm = dm(TODAY)[1]; S.cmp = 'week'; S.events = calendar(); S.acts = history(now); S.lines = { ...LINES }; go('today', 'plan', true); }
+const TRY = [[() => TODAY === LATER ? 'Back to January' : 'See the app after four months of use', () => { reset(14.5, TODAY === LATER ? 7 : LATER); go('month', 'plan'); toast(`Sample days up to ${dname(TODAY)}.`); }], ['Analytics in your first week', () => { reset(14.5, 7); S.since = 4; S.rw = 4; for (const n in S.done) if (n < 4) delete S.done[n]; go('stats', 'compare'); }], ['A check-in arrives', () => { reset(14.5); S.acts = history(14); moment('card'); }], ['The dot in deep work', () => { reset(9.5); S.acts = []; S.lines = {}; moment('dot'); }], ['A box ends', () => { reset(10.9); S.acts = history(10.5); boxEnd(S.boxes[0]); }], ['Running over', () => { reset(14.5); go('today', 'now'); over(cur()); }], ['Close the day', () => { reset(17); shutdown(); }]];
 function menu() {
   const lk = root.dataset.look || '';
   openSheet(top_('Menu') + `<button class="opt" data-a="tour">Start the guide again</button><p class="s" style="margin:16px 0 8px">Try a moment</p><div class="stack">${TRY.map((t, i) => `<button class="opt" style="min-height:50px" data-a="try" data-i="${i}">${typeof t[0] === 'function' ? t[0]() : t[0]}</button>`).join('')}</div>
@@ -1006,5 +1090,5 @@ app.addEventListener('click', e => {
 look(store('dw-look') || ''); { const c = store('dw-calm'); if (c) calmSet = c === '1'; } S.threads = store('dw-threads') === '1'; setCalm(); osCalm.addEventListener?.('change', setCalm);
 [sheet, card, other, ask, $('#fold'), welcome].forEach(x => x.inert = true);
 reset(14.5); if (!store('dw-tour')) hello();
-globalThis.__dw = { S, page: () => page };
+globalThis.__dw = { S, page: () => page, stats: () => statsView, versus };
 }
