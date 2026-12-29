@@ -25,7 +25,7 @@ function hideSheet(sh) {
 let opened = 0;
 const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
 function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
-function closeSheet() { scrim.classList.remove('on'); return hideSheet(sheet); }
+function closeSheet() { const bye = onSheet.bye; onSheet.bye = null; bye?.(); scrim.classList.remove('on'); return hideSheet(sheet); }
 scrim.onclick = () => { if (S.tour < 0 && performance.now() - opened > 350) closeSheet(); };
 sheet.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onSheet[b.dataset.a]?.(b); };
 card.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onCard[b.dataset.a]?.(b); };

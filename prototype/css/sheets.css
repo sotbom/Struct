@@ -2,7 +2,7 @@
 #hero{position:absolute;left:0;top:0;z-index:19;contain:strict;overflow:hidden;background:var(--raise);visibility:hidden;pointer-events:none}#hero i{position:absolute;inset:0;border-radius:inherit}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:var(--raise);border-radius:24px 24px 0 0;padding:18px 18px 20px;box-shadow:0 -8px 30px -10px rgb(0 0 0/.25);visibility:hidden}
 .sheet::after{content:"";position:absolute;left:0;right:0;top:99%;height:400px;background:var(--raise)}
-.sheet.on{visibility:visible}.sheet .body{overflow-y:auto;max-height:calc(var(--vh,700px)*.74)}
+.sheet{--soft:light-dark(#f0f3f3,#27343a)}.sheet.on{visibility:visible}.sheet .body{overflow-y:auto;max-height:calc(var(--vh,700px)*.74)}
 .touring .sheet .body{max-height:calc(var(--vh,700px) - var(--ch,200px) - 54px)}.touring #card .body{max-height:calc(var(--vh,700px) - var(--ch,200px) - 60px)}
 #scrim{position:absolute;inset:0;z-index:15;background:rgb(4 16 18/.4);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 #scrim.on{opacity:1;visibility:visible;transition-delay:0s}

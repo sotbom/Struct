@@ -1,6 +1,9 @@
 .nk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);font-weight:500}.nk i{width:16px;height:16px;border-radius:5px}
+.nh{font-size:28px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.nh.long{font-size:23px}.nl{margin-top:6px}.nl .big{margin-left:-3px}.nl .s{font-size:16px}
+/* what you can do now stays where the thumb is, also when a long name or a waiting box pushes it down */
+.acts{position:sticky;bottom:0;z-index:4;margin:6px 0 0;padding:8px 0;background:var(--bg)}
 #ng{position:relative;margin-top:12px;overflow:clip;transition:height .32s var(--move);user-select:none;-webkit-user-select:none}
-#ng::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+#ng::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(transparent,var(--bg));pointer-events:none;opacity:0;transition:opacity .2s}#ng.more::after{opacity:1}
 #ng>.bx{position:absolute;left:50px;right:0;top:0;border-radius:12px;overflow:hidden;contain:strict;display:flex;justify-content:space-between;gap:8px;padding:8px 14px;font-size:16px;line-height:1.2}#ng>.bx small{color:inherit;opacity:.85}#ng>.bx.tiny{padding-top:0;padding-bottom:0;align-items:center;font-size:13px}
 #ng>.shallow.cur{background:color-mix(in srgb,var(--cx) 26%,var(--bg))}#ng>.rest.cur{background:var(--line)}
 #ng u{position:absolute;left:0;right:0;top:0;background:color-mix(in srgb,var(--bg) 66%,transparent)}
