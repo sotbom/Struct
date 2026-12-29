@@ -1,0 +1,1 @@
+{ "name": "struct-look", "private": true, "description": "Takes pictures of the prototype and records its motion", "dependencies": { "playwright-core": "1.66.1", "pngjs": "7.0.0" } }

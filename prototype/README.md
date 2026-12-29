@@ -2,12 +2,22 @@
 
 Try it on your phone: [the latest version](https://claude.ai/artifact/RbTC3pMVvbmVWAUPShcjCM). It runs on made-up sample data. The link opens only for people the owner has shared it with, but you can run the files here yourself.
 
-- `index.html` is the page and its styles.
-- `app.js` holds the screens.
-- `glide.js` holds the rules for the finger glide, and `motion.js` the springs behind the movement.
-- `tests/` holds the checks that were run on each version. The number in a name is the version it was written for, and `v3.js` and `rules.js` belong to version 3. They are kept as they were, so most of them expect the jsdom package in a temporary folder.
+- `index.html` loads the styles in `css/` and the scripts in `js/`, one file per feature and in a fixed order. There is no build step.
+- `js/glide.js` holds the rules for the finger glide, `js/motion.js` the springs behind the movement, `js/routine.js` the prayer times and the six ready routines, and `js/shell.js` the tabs and the way from one screen to the next.
+- `tests/` holds the checks. `bash tests/all.sh` runs them all in a pretend page, and needs the jsdom package.
+- `look/` opens the prototype in a real browser at a phone's size, on GitHub's own machines. It takes a picture of every screen in light and dark, records the movement and measures late frames. A push to a `design/` branch starts it, and the pictures land on `look/` branches.
 
-To run a copy from here, keep the files together in one folder and open `index.html` in a browser.
+To run a copy from here, keep the folders together and open `index.html` in a browser.
+
+## How things move
+
+Springs are in `js/motion.js`, as stiffness and damping: `snap` follows a finger or a choice, `move` is for sheets and rows, `pop` for taking hold, `fly` for a box between two screens, `page` for the next day, week or month, `fade` and `gone` for coming and going.
+
+- `slide(node, { x, y, k, o })` moves, scales or fades one thing, and `slide(node)` brings it home. Called again half way, it turns round with the speed it has.
+- `turn(node, change, dir, side)` changes a title or a whole step: the old one leaves while the new one comes.
+- `roll(node)` is for a few changed words, `mv(node, frames, ms, ease)` for a short movement that nobody catches.
+- A thing that stands on two screens carries `data-b="box id"` or `data-same="any name"` on both. `go()` then flies it from one to the other.
+- Every button gives way under the finger by itself. `data-own` switches that off.
 
 ## Versions
 
@@ -28,3 +38,4 @@ Every version is its own commit. The number opens the files as they were then. D
 | [11](https://github.com/sotbom/struct/tree/e41d465a6d8f68ebd818dcf863dff6f474fb0f26/prototype) | 29 Dec, 13:30 | Fluid motion, and Month in plain blocks | 57 to 65 |
 | [12](https://github.com/sotbom/struct/tree/954721199ecf732727f9c520e57182a69a2cacb3/prototype) | 29 Dec, 13:37 | Analytics | 66 |
 | [13](https://github.com/sotbom/struct/tree/67175a98753a3570105e7a63e2e66e296fb2d2e2/prototype) | 29 Dec, 16:32 | Now, To-dos and Journal | 53, 54 and 67 |
+| 14 | 29 Dec | First questions, six ready routines, Salah times, a shorter guide, and every screen improved by eleven agents, looked at in a real browser | 68 to 83 |

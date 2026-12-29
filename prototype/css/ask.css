@@ -1,0 +1,18 @@
+/* one question at a time */
+.full{position:absolute;inset:0;z-index:40;background:var(--bg);visibility:hidden;display:flex;flex-direction:column}
+.full.on{visibility:visible}
+.touring #ask{top:var(--ch,0)}
+#ask .q{position:relative;flex:1;min-height:0;overflow:hidden auto;padding:8px 20px 24px;display:flex;flex-direction:column}
+#ask .q>div{margin-top:auto;padding:12px 0 0}#ask .q>.bye{position:absolute;margin:0;pointer-events:none}
+.bar{flex:none;padding:4px 14px 0}.bar .row{justify-content:space-between}.bar .link[disabled]{opacity:0}.bar .link{transition:opacity .2s}
+.bar .meter{margin:4px 6px 0;height:5px}.bar .meter i{transition:transform .47s var(--settle)}
+.pieces{display:grid;gap:4px;margin:16px 0}
+.pieces button{height:66px;border-radius:12px;font-size:13px;line-height:1.25;text-align:center;padding:2px;transition:background-color .2s,color .2s,box-shadow .2s,transform .16s}.pieces button:active{transform:scale(.96)}
+.tick{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--mute);display:grid;place-items:center}
+.tick svg{fill:none;stroke:var(--bg);opacity:0}
+[aria-pressed=true]>.tick{background:var(--ink);border-color:var(--ink)}[aria-pressed=true]>.tick svg{opacity:1}
+.mile{display:flex;gap:12px;align-items:center;min-height:52px;width:100%}
+/* closing the day: the boxes fold into one line */
+#fold{z-index:60;padding:24px 18px 20px;text-align:center}.fin{margin:auto 0;width:100%}
+#fold>i{position:absolute;left:0;top:0;border-radius:6px;transform-origin:0 0;will-change:transform}#fold i{background:var(--c)}#fold i.shallow{background:color-mix(in srgb,var(--cx) 42%,var(--bg));box-shadow:none}#fold i.rest,#fold i.none,#fold i.pray{background:var(--line);box-shadow:none}
+.rib{display:flex;gap:2px;height:8px;margin:0 0 30px}.rib i{border-radius:2px}.rib i:first-child{border-radius:4px 2px 2px 4px}.rib i:last-child{border-radius:2px 4px 4px 2px}

@@ -1,0 +1,7 @@
+// film frames, laid side by side: read left to right, top to bottom. Each has its time in milliseconds of real speed as ticks at the top: one short tick is 100 ms
+const fs = require('fs'), { PNG } = require('pngjs');
+exports.sheet = (frames, slow, base, step) => {
+  if (!frames.length) return 0; const t0 = frames[0][0], pick = []; let next = 0, lastD = null; for (const [t, d] of frames) { const r = (t - t0) / slow; if (r >= next && d !== lastD) { pick.push([r, d]); lastD = d; next = r + step - 2; } } const l = pick.map(([r, d]) => [r, PNG.sync.read(Buffer.from(d, 'base64'))]), COL = 8, ROW = 3, G = 6, w = l[0][1].width, h = l[0][1].height; let n = 0;
+  for (let i = 0; i < l.length; i += COL * ROW) { const part = l.slice(i, i + COL * ROW), rows = Math.ceil(part.length / COL), o = new PNG({ width: COL * (w + G) + G, height: rows * (h + G + 8) + G }); for (let k = 0; k < o.data.length; k += 4) { o.data[k] = o.data[k + 1] = o.data[k + 2] = 120; o.data[k + 3] = 255; } part.forEach(([r, q], j) => { const x = G + (j % COL) * (w + G), y = G + 8 + Math.floor(j / COL) * (h + G + 8); PNG.bitblt(q, o, 0, 0, Math.min(w, q.width), Math.min(h, q.height), x, y); for (let u = 0; u < Math.floor(r / 100) && u * 6 < w; u++) for (let a = 0; a < 4; a++) for (let b = 0; b < 6; b++) { const k = ((y - 7 + b) * o.width + x + u * 6 + a) * 4; o.data[k] = u % 10 === 9 ? 255 : 20; o.data[k + 1] = o.data[k + 2] = 20; } }); fs.writeFileSync(`${base}-${++n}.png`, PNG.sync.write(o)); }
+  return l.length;
+};

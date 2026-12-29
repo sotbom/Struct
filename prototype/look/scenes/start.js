@@ -1,0 +1,39 @@
+// the first-time user: the welcome, every question, the day unfolding, the guide on their own day, lessons, hints and the menu
+const T = p => v => p.tap(`#welcome .w-ans [data-v="${v}"]`), pause = (p, ms = 560) => p.wait(ms), who = o => `{ ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: false, ...${JSON.stringify(o)} }`;
+const ask = (l, more) => async p => { await pause(p, 700); await p.tap('[data-w=setup]'); await pause(p, 650); for (const v of l) { if (v === '>') await p.tap('[data-w=next]'); else await T(p)(v); await pause(p, 1050); } await more?.(p); };
+const own = (o, more) => async p => { await p.js(s => { quiet(); store('dw-start', '1'); firstTime(true); ownDay(s ? eval('(' + s + ')') : null); }, o && who(o)); await pause(p, 300); await more?.(p); };
+const salah = ['free', 'home', 0, 1, 'Lahore', 'h'], step = i => p => p.js(i => { startTour(); if (i) { const b = Object.assign(box(slot[1], slot[1] + 2, 'read'), {}); S.boxes.push(b); made = b; page.sync(); if (i === 1) { b.t = null; chooseTask(b, true); } if (i === 2) depth(b, true); S.tour = i; step(i); } }, i).then(() => pause(p, 1500));
+const lesson = i => p => p.js(i => startLesson(LFLAT[i]), i).then(() => pause(p, 900));
+const late = o => async p => { await p.page.setViewportSize({ width: 360, height: 600 }); await o(p); };
+module.exports = [
+  { name: 'Welcome', go: p => pause(p, 500), film: async p => { await p.tap('[data-w=setup]'); await p.wait(700); } },
+  { name: 'Q1 work', go: ask([]), film: async p => { await T(p)('free'); await p.wait(1000); } },
+  { name: 'Q2 place', go: ask(['emp']), film: async p => { await T(p)('site'); await p.wait(1000); } },
+  { name: 'Q2 hours, employed at home', go: ask(['emp', 'home']) }, { name: 'Q2 hours, on site', go: ask(['biz', 'site']), film: async p => { for (let i = 0; i < 3; i++) { await p.tap('[data-k=trip][data-v="1"]'); await p.wait(120); } await p.tap('[data-k=o1][data-v="1"]'); await p.wait(400); } }, { name: 'Q2 hours, both', go: ask(['emp', 'both']) },
+  { name: 'Q3 owl', go: ask(['free', 'home']), film: async p => { await T(p)(1); await p.wait(1000); } },
+  { name: 'Q4 salah', go: ask(['free', 'home', 0]), film: async p => { await T(p)(1); await p.wait(1000); } },
+  { name: 'Q4 city', go: ask(salah.slice(0, 4)) }, { name: 'Q4 asr', go: ask(salah.slice(0, 5)) }, { name: 'Q4 mosque', go: ask(salah) },
+  { name: 'The day, no Salah', go: ask(['free', 'home', 0, 0]) }, { name: 'The day, with Salah', go: ask([...salah, '>']) }, { name: 'The day, night owl', go: ask(['biz', 'home', 1, 0]), dark: false }, { name: 'The day, both places', go: ask(['emp', 'both', '>', 0, 0]) }, { name: 'The day, on site with Salah', go: ask(['emp', 'site', '>', 0, 1, 'Karachi', 's', '>']), dark: false },
+  { name: 'The bar unfolds', dark: false, go: ask(['free', 'home', 0]), film: async p => { await T(p)(0); await p.wait(1500); } },
+  { name: 'The bar unfolds, Salah', dark: false, go: ask(salah), film: async p => { await p.tap('[data-w=next]'); await p.wait(1100); } },
+  { name: 'Use this day', dark: false, go: ask(['free', 'home', 0, 0]), film: async p => { await p.tap('[data-w=use]'); await p.wait(1500); } },
+  { name: 'Use this day, Salah', dark: false, go: ask([...salah, '>']), film: async p => { await p.tap('[data-w=use]'); await p.wait(1500); } },
+  { name: 'Start empty', dark: false, go: ask(['free', 'home', 0, 0]), film: async p => { await p.tap('[data-w=empty]'); await p.wait(1500); } },
+  { name: 'Change something', go: ask(['free', 'home', 0, 0], async p => { await p.tap('[data-w=change]'); await pause(p, 700); }), film: async p => { await p.tap('[data-w=day]'); await p.wait(900); } },
+  { name: 'Going back', dark: false, go: ask(['free', 'home', 1]), film: async p => { await p.tap('[data-w=back]'); await p.wait(700); await T(p)(0); await p.wait(900); } },
+  { name: 'Back after stopping half way', dark: false, go: ask(['free', 'home'], async p => { await p.js(() => Setup.hello()); await pause(p, 500); }) },
+  { name: 'After the day is used', go: ask(['free', 'home', 0, 0], async p => { await p.tap('[data-w=use]'); await pause(p, 1500); }), film: async p => { await p.tap('#hint [data-n=go]'); await p.wait(1500); } },
+  { name: 'After an empty start', go: ask(['free', 'home', 0, 0], async p => { await p.tap('[data-w=empty]'); await pause(p, 1500); }) },
+  ...['make', 'job', 'depth', 'dot', 'line'].map((n, i) => ({ name: `Guide ${i + 1} ${n}`, go: own({}, step(i)) })),
+  { name: 'Guide 1, on a Saturday with Salah', dark: false, go: own({ salah: true }, step(0)) },
+  { name: 'The guide as it zooms in', dark: false, go: ask(['free', 'home', 0, 0], async p => { await p.tap('[data-w=use]'); await pause(p, 1500); }), film: async p => { await p.tap('#hint [data-n=no]'); await p.wait(900); } }, { name: 'Guide 2, short screen', dark: false, go: late(own({}, step(1))) },
+  { name: 'The whole guide, shown', dark: false, step: 100, go: own({}, step(0)), film: async p => { await p.tap('[data-c=show]'); await p.wait(3600); await p.tap('[data-c=show]'); await p.wait(900); await p.tap('[data-c=show]'); await p.wait(2600); } },
+  { name: 'After the guide', go: own({}, async p => { await step(0)(p); await p.tap('[data-c=skip]'); await pause(p, 900); }) },
+  { name: 'Lesson, exact time', go: own({}, lesson(1)) }, { name: 'Lesson, longer work', dark: false, go: own({}, lesson(6)), film: async p => { await p.tap('[data-c=show]'); await p.wait(1700); } }, { name: 'Lesson, journal', dark: false, go: own({}, lesson(8)), film: async p => { await p.tap('[data-c=show]'); await p.wait(1700); } }, { name: 'Lesson, compare', dark: false, go: own({}, lesson(11)), film: async p => { await p.tap('[data-c=show]'); await p.wait(2300); } }, { name: 'Lesson, week', dark: false, go: own({}, lesson(9)) }, { name: 'Lesson, the end', go: own({}, async p => { await lesson(2)(p); await p.tap('[data-c=next]'); await pause(p, 600); }) },
+  ...[['week', 'plan'], ['month', 'plan'], ['today', 'todo'], ['today', 'journal'], ['stats', 'compare']].map(([t, s]) => ({ name: `First time in ${s === 'plan' ? t : s}`, dark: t === 'week', go: own({}, async p => { if (t === 'today') await p.tap(`#subs [data-u=${s}]`); else await p.tap(`#tabs [data-t=${t}]`); await pause(p, 1300); }) })),
+  { name: 'Hint for an exact time', dark: false, go: own({}, async p => { await p.js(() => { hinted = []; lastHint = false; meet('exact'); }); await pause(p, 700); }) },
+  { name: 'Menu, own day', go: own({}, async p => { await p.tap('[data-m=menu]'); await pause(p, 600); }) }, { name: 'Menu, sample day', go: async p => { await p.open(14.5); await p.tap('[data-m=menu]'); await pause(p, 600); } }, { name: 'Menu, further down', dark: false, go: async p => { await p.open(14.5); await p.tap('[data-m=menu]'); await pause(p, 500); await p.js(() => { $('#sheet .body').scrollTop = 9999; }); await pause(p, 200); }, film: async p => { await p.tap('#sheet [data-a=more]'); await p.wait(700); } },
+  { name: 'Lessons', go: async p => { await p.open(14.5); await p.js(() => lessons()); await pause(p, 600); } }, { name: 'Help', go: async p => { await p.open(14.5); await p.tab('today', 'plan'); await p.tap('[data-m=help]'); await pause(p, 500); } },
+  { name: 'Reduced motion, the day', dark: false, go: async p => { await p.js(() => { calmSet = true; setCalm(); }); await ask(salah)(p); await p.tap('[data-w=next]'); await pause(p, 500); } },
+  { name: 'A short screen, welcome', dark: false, go: async p => { await p.page.setViewportSize({ width: 360, height: 600 }); await pause(p, 700); } }, { name: 'A short screen, the day', dark: false, go: async p => { await p.page.setViewportSize({ width: 360, height: 600 }); await ask([...salah, '>'])(p); } }, { name: 'A short screen, the mosque', dark: false, go: async p => { await p.page.setViewportSize({ width: 360, height: 600 }); await ask(salah)(p); } }
+];

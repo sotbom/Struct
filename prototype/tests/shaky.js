@@ -1,5 +1,5 @@
 // node tests/shaky.js : a shaky finger in the 5-minute blocks, many times
-const src = process.argv[2] || '../glide.js'; require(src); const ROW = 76, P = 24 * ROW, out = {};
+const src = process.argv[2] || '../js/glide.js'; require(src); const ROW = 76, P = 24 * ROW, out = {};
 const N = 3000; for (const shake of [3, 5, 7, 9, 11]) { let early = 0, fell = 0, wrong = 0; for (let n = 0; n < N; n++) {
   const x0 = 70 + Math.random() * 260, v = 16.5, y0 = v * ROW, t0 = y0 - 200, g = new Glide({ P, W: 340, view: [t0 + 6, t0 + 514] }); let t = 0, x = x0, y = y0; const j = () => (Math.random() - .5) * shake, st = () => { t += 11; g.move(x + j(), y + j(), t); g.tick(t); };
   g.down(x, y, 0); const wait = ms => { for (const e = t + ms; t < e;) st(); }, go = (dx, dy, k) => { const a = x, b = y; for (let i = 1; i <= k; i++) { x = a + dx * i / k; y = b + dy * i / k; st(); } };
