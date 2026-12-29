@@ -3,13 +3,22 @@
 .spool{--cx:light-dark(var(--c),color-mix(in oklab,var(--c) 42%,white));display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px;border-radius:14px;background:var(--soft);font-size:13px;line-height:1.15;font-weight:600;transition:transform .16s,background-color .2s,color .2s}
 .spool i{flex:none;width:14px;height:22px;border-radius:4px;background:repeating-linear-gradient(0deg,var(--cx) 0 3px,color-mix(in srgb,var(--cx) 55%,var(--bg)) 3px 4px)}
 .spool[aria-pressed=true]{background:var(--c);color:#fff;transform:translateY(-3px)}.spool[aria-pressed=true] i{background:repeating-linear-gradient(0deg,#fff 0 3px,color-mix(in srgb,#fff 50%,var(--c)) 3px 4px)}
-#mtip{justify-content:space-between;gap:10px}#mtip .s{font-size:14px;line-height:1.3}#mtip .pill{min-height:44px;background:var(--ink);color:var(--bg)}
-#mo{border-radius:12px;transition:background-color .25s}#mo.inhand{background:color-mix(in srgb,var(--c) 8%,var(--bg))}
-.mday{position:absolute;contain:strict;border-radius:10px;background:var(--soft);z-index:1;text-align:center}
-.mday>b{display:block;width:26px;height:20px;margin:3px auto 0;border-radius:10px;font-size:14px;line-height:20px;font-weight:600}.mday.past>b{color:var(--mute);font-weight:500}
-.mday.hol>b{background:var(--hol)}.mday.now>b{background:var(--now);color:var(--onnow);font-weight:700}
-.mday em{display:block;font-style:normal;font-size:12px;line-height:15px;height:15px;margin-top:1px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden}.mday.hol em{color:var(--ink);background:var(--hol)}.mday em.me{color:var(--ink);box-shadow:inset 0 0 0 1px var(--mute)}
-.mday>span{position:absolute;left:5px;right:5px;top:26px;bottom:5px}.mday.ev>span{top:42px}.mday.past>span{opacity:.6}.mday .bx{position:absolute;left:0;right:0;border-radius:3px;overflow:hidden}.mday .shallow{box-shadow:inset 0 0 0 1.5px var(--cx)}.mday .rest{background:var(--line)}
-#spools~#mo .mday>span{opacity:.38}#spools~#mo #mth{z-index:2}
-#mcur{position:absolute;left:0;top:0;border-radius:10px;background:var(--soft);visibility:hidden}#mth{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#mtip{height:50px;justify-content:space-between;gap:10px}#mtip .s{font-size:14px;line-height:1.3}#mtip .pill{min-height:44px;background:var(--ink);color:var(--bg)}
+#mtip .s{transition:opacity .16s}.hush .s{opacity:0}
+#mview{margin:0 4px 8px}#mview #mo,#mview .gone{position:absolute;inset:0}
+#mo{transition:background-color .25s}#mo.inhand{background:color-mix(in srgb,var(--c) 8%,var(--bg))}
+/* a day: its date on top, then rows. Weeks are ruled like a page, and every cell is solid so it can lift over its neighbors */
+.mday{position:absolute;contain:strict;display:flex;flex-direction:column;align-items:center;background:var(--bg);border-top:1px solid var(--line);z-index:1;transition:box-shadow .2s,border-radius .2s}
+.mday.up{border-radius:9px;box-shadow:0 0 0 1px var(--line),0 6px 20px rgb(0 0 0/.18)}
+.mday>b{flex:none;min-width:26px;height:20px;margin-top:2px;border-radius:10px;font-size:14px;line-height:20px;font-weight:600;text-align:center}.mday.past>b{color:var(--mute);font-weight:500}
+.mday.hol{background:color-mix(in srgb,var(--hol) 38%,var(--bg))}.mday.now{background:color-mix(in srgb,var(--now) 11%,var(--bg))}.mday.now>b{background:var(--now);color:var(--onnow);font-weight:700}
+.mday .bx,.mday em,.mday small{position:absolute;left:1px;right:1px;font-size:12px;letter-spacing:-.02em;text-align:left;white-space:nowrap;overflow:hidden;font-style:normal}
+.mday .bx{padding-left:2.5px;border-radius:4px;font-weight:600}.mday .shallow,.mday .none{box-shadow:inset 0 0 0 1px var(--cx,var(--mute));font-weight:500}.mday .cut{-webkit-mask:linear-gradient(90deg,#000 74%,transparent);mask:linear-gradient(90deg,#000 74%,transparent)}
+.mday small{padding-left:3px;color:var(--mute);font-weight:500}
+.mday em{left:0;right:0;font-weight:500;color:var(--mute)}.mday em.a{left:1px;border-radius:4px 0 0 4px}.mday em.z{right:1px;border-radius:0 4px 4px 0}.mday em.a.z{border-radius:4px}
+.mday em u{position:absolute;top:0;padding:0 0 0 3px;text-decoration:none;overflow:hidden}.mday em.a u{margin-left:-1px}.mday em.two u{position:static;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;width:auto!important;padding:2px 0 0 2px;margin:0;white-space:normal;overflow-wrap:anywhere;hyphens:manual}
+.mday em.off{background:var(--hol);color:var(--ink);font-weight:600}.mday em.me{background:color-mix(in srgb,var(--ink) 13%,var(--bg));color:var(--ink);font-weight:600}
+.mday.past .bx,.mday.past em.off,.mday.past em.me{opacity:.5}
+#spools~#mo #mth{z-index:2}
+#mcur{position:absolute;left:0;top:0;border-radius:9px;box-shadow:inset 0 0 0 2px var(--ink);z-index:2;visibility:hidden}#mth{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .th,.kn{--cx:light-dark(var(--c),color-mix(in oklab,var(--c) 42%,white))}.th{fill:none;stroke:var(--cx);stroke-width:2.5;stroke-linecap:round;transition:opacity .2s}.kn{fill:var(--cx);stroke:var(--bg);stroke-width:1.5}.dim{opacity:.22}
