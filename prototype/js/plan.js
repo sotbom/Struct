@@ -68,10 +68,10 @@ function pageView(wrap) {
     for (const b of S.boxes) { const n = nodes.get(b.id); if (!n) continue; n._a.go(b.s); n._b.go(b.e); n._l.go(moving?.b === b ? 1 : 0); if (rigid) { n._a.set(b.s); n._b.set(b.e); } else if (n._a.step(step_) | n._b.step(step_) | n._l.step(step_)) slack = true; }
     const tags = times();
     for (let i = 0; i < 24; i++) { // a plain hour steps aside for a time that comes close
-      const h = lines[i + 1] - lines[i]; let y = mix((lines[i] + lines[i + 1]) / 2 - 9, lines[i], (h - 28) / 22); if (O && i === 24 - O && h > 40 && tags.some(t => Math.abs(t.c - y - 9) < t.r + 7)) y += 21; // the day's name steps below a time that stands there
+      const h = lines[i + 1] - lines[i]; let y = mix((lines[i] + lines[i + 1]) / 2 - 9, lines[i], (h - 28) / 22); const day_ = O ? i + O - 24 : 99; if (!day_) for (const t of tags) if (Math.abs(t.c - y - 9) < t.r + 7) y = t.c + t.r - 1; // the day's name steps below a time that stands there
       const k = reach ? bell(y + 9) / reach : 0, r = 9 * (1 + .4 * k), o = Math.min(bell(y + 9 - r), bell(y + 9 + r)), n = lb[i];
       n.style.transform = `translate(${num(o)}px,${num(y)}px) scale(${(1 + .4 * k).toFixed(3)})`;
-      n.style.opacity = h < (i + O === 24 ? 5 : 8) || h < 14 && (i + O) % 2 && k < .5 || tags.some(t => Math.abs(t.c - y - 9) < t.r + r - 2) ? 0 : 1; n.classList.toggle('near', k > .55);
+      n.style.opacity = day_ && (h < 8 || h < 14 && Math.abs(day_) < 3) || h < 14 && (i + O) % 2 && k < .5 || tags.some(t => Math.abs(t.c - y - 9) < t.r + r - 2) ? 0 : 1; n.classList.toggle('near', k > .55);
     }
     let p = `${M},0 `; if (amp > .004) for (let y = Math.max(0, fy - 170); y <= Math.min(T, fy + 170); y += 9) p += num(M + bell(y)) + ',' + num(y) + ' '; poly.setAttribute('points', p + `${M},${T}`);
     for (const b of S.boxes) { // the curve pushes a box right by its own height at the nearest point, so they never touch
