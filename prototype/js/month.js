@@ -26,9 +26,9 @@ function dress(m, rowsN, R, cw, bare) {
   for (let q = 0; q < rowsN; q++) {
     const a = Math.max(n0, w0 + q * 7), z = Math.min(z0, w0 + q * 7 + 6); for (let n = a; n <= z; n++) out[n - n0] = { ev: [], used: [], hid: 0, work: bare ? [] : worksOn(n) };
     for (const e of shown().filter(e => e.d <= z && e.d + e.len > a).sort((x, y) => y.len - x.len || y.off - x.off || x.d - y.d)) {
-      const s = Math.max(a, e.d), t = Math.min(z, e.d + e.len - 1), days = out.slice(s - n0, t - n0 + 1), len = days.length, w = len * cw - 5, name = [e.n, e.k].find(k => wide(k) <= w), cap = R - (days.some(d => d.work.length) ? 1 : 0);
+      const s = Math.max(a, e.d), t = Math.min(z, e.d + e.len - 1), days = out.slice(s - n0, t - n0 + 1), len = days.length, plain = !e.off && e.set !== 'me', w = len * cw - (plain ? 2 : 5), size = k => wide(k) - (plain ? k.length * .24 : 0), name = [e.n, e.k].find(k => size(k) <= w), cap = R - (days.some(d => d.work.length) ? 1 : 0);
       let h = name || len > 1 || R < 2 || !/[\s\u00AD]/.test(e.k) ? 1 : 2, r = -1; for (; h && r < 0; h--) for (let i = 0; i + h <= cap; i++) if (days.every(d => !d.used[i] && (h < 2 || !d.used[i + 1]))) { r = i; h++; break; }
-      if (r < 0) { days.forEach(d => d.hid++); continue; } days.forEach((d, i) => { for (let k = 0; k < h; k++) d.used[r + k] = 1; d.ev.push({ e, r, h, i, len, t: name || (h > 1 ? e.k : firstWords(e.k, w)), cut: !name && (h > 1 ? longest(e.k) : wide(firstWords(e.k, w))) > w, from: s + i === e.d, to: s + i === e.d + e.len - 1 }); });
+      if (r < 0) { days.forEach(d => d.hid++); continue; } days.forEach((d, i) => { for (let k = 0; k < h; k++) d.used[r + k] = 1; d.ev.push({ e, r, h, i, len, t: name || (h > 1 || bare ? e.k : firstWords(e.k, w)), cut: !name && (h > 1 ? longest(e.k) : size(bare ? e.k : firstWords(e.k, w))) > w, from: s + i === e.d, to: s + i === e.d + e.len - 1 }); });
     }
   }
   for (const d of out) { const room = R - d.used.length, all = d.work.length + d.hid; let l = d.work; d.at = d.used.length; if (all > room || d.hid) { const keep = Math.max(0, room - 1), by = [...l].sort((x, y) => (kind(y) === 'deep') - (kind(x) === 'deep') || x.s - y.s).slice(0, keep); l = l.filter(b => by.includes(b)); } d.show = l; d.more = bare || room < 1 ? 0 : all - l.length; }
