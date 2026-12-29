@@ -9,7 +9,8 @@
 .w-ticks{position:relative;height:18px;margin-top:3px;font-size:12px;color:var(--mute)}.w-ticks span{position:absolute;top:0;transform:translateX(-50%)}
 .w-cap{display:flex;gap:4px 14px;font-size:14px;min-height:24px;align-items:center;margin-top:4px;color:var(--ink);white-space:nowrap}.w-cap span{display:flex;align-items:center;gap:6px}.w-cap i{flex:none;width:14px;height:14px;border-radius:4px;--c:#1f65a8}.w-cap i.shallow{--c:#8a5a00}.w-cap i.rest{background:var(--line)}
 .w-ans{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 8px}.w-foot{flex:none;padding:8px 18px 18px;min-height:76px}.w-foot .row{margin-top:8px}.w-foot .row .btn{padding:0 8px}
-/* the pieces of the day. In the bar they are only shapes, on a page or in the list they carry their name and time */
+.w-top,.w-head,.w-ans,.w-foot,.w-ticks,.w-cap{position:relative;z-index:1}
+/* the pieces of the day, which pass behind the words. In the bar they are only shapes, on a page or in the list they carry their name and time */
 .w-boxes{position:absolute;pointer-events:none;overflow:visible}
 .w-boxes .bx{position:absolute;left:0;top:0;border-radius:5px;contain:layout;transition:background-color .3s,color .3s,box-shadow .3s,border-radius .3s}
 .w-boxes .bx>*{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;opacity:0;transition:opacity .12s}

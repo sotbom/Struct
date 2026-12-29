@@ -17,7 +17,7 @@ const workBox = () => { // the box the dot and the last step are about
 const click = s => () => $(s)?.click(), inTour = id => S.tour >= 0 && LIST[S.tour].id === id, dayWord = n => FULL[wd(n)];
 async function demoTodo() { const t = openT().find(q => qOf(q) !== 0), n = t && $(`[data-td="${t.id}"]`, pane); if (!n || lift) return; n.scrollIntoView?.({ block: 'center' }); const q = n.getBoundingClientRect(), a = pane.getBoundingClientRect(), x0 = q.left + 90, y0 = q.top + 20, l = lift = liftUp(t, n, x0, y0); await wait(calm() ? 50 : 700); const x1 = a.left + a.width * .25, y1 = a.top + a.height * .25; for (let i = 1; i <= 20 && lift === l; i++) { l.move(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20); await wait(calm() ? 1 : 28); } await wait(calm() ? 50 : 500); if (lift === l) { l.drop(x1, y1); lift = null; } }
 async function press_(n, dx, dy, ms = 900, up = true) { // the guide's own finger on a handle or a chart, so a lesson shows the real thing moving
-  if (!n) return; n.scrollIntoView?.({ block: 'center' }); await wait(60); const q = n.getBoundingClientRect(), a = app.getBoundingClientRect(), x = q.left + (dx ? 50 : q.width / 2), y = q.top + q.height / 2, G = el('<i class="g-finger" aria-hidden="true"></i>'), E_ = globalThis.PointerEvent || MouseEvent, t0 = performance.now(), me = S.tour; app.append(G);
+  if (!n) return; n.scrollIntoView?.({ block: 'nearest' }); await wait(60); const q = n.getBoundingClientRect(), a = app.getBoundingClientRect(), x = q.left + (dx ? 50 : q.width / 2), y = q.top + q.height / 2, G = el('<i class="g-finger" aria-hidden="true"></i>'), E_ = globalThis.PointerEvent || MouseEvent, t0 = performance.now(), me = S.tour; app.append(G);
   const send = (type, k) => { const px = x + dx * k, py = y + dy * k; G.style.transform = `translate(${px - a.left}px,${py - a.top}px)`; const e = new E_(type, { bubbles: true, clientX: px, clientY: py, button: 0, pointerId: 77 }); if (n.isConnected) n.dispatchEvent(e); }; send('pointerdown', 0); await mv(G, [{ opacity: 0 }, { opacity: 1 }], 220, null);
   await new Promise(res => { const T = calm() ? 1 : ms, s = () => { const u = Math.min(1, (performance.now() - t0 - 220) / T), v = Math.max(0, u); send('pointermove', v * v * (3 - 2 * v)); u < 1 && n.isConnected && S.tour === me ? requestAnimationFrame(s) : res(); }; requestAnimationFrame(s); }); await wait(calm() ? 20 : 350); send(up ? 'pointerup' : 'pointercancel', 1); G.remove();
 }
@@ -105,10 +105,12 @@ function unhint() { if (hintBox.hidden || hintBox.inert) return; hintBox.inert =
 function meet(k) { // true when a hint came
   if (!hinting || S.tour >= 0 || welcome.classList.contains('on')) return false; if (lastHint) { lastHint = false; return false; } if (hinted.includes(k) || !HINTS[k]) return false; hinted.push(k); store('dw-seen', hinted.join()); const [t, l] = HINTS[k]; hint(t, ['Show me', () => startLesson(lessonOf(l))]); return true;
 }
-app.addEventListener('click', e => {
-  const nav = e.target.closest('#tabs button,#subs button'); if (nav) { const k = S.tab + '.' + S.sub[S.tab]; unhint(); if (stash && S.tour < 0) { if (!stash.told) { stash.told = true; hint('<b>This is sample data.</b> Your own day is kept as you left it.', ['Back to my day', comeHome], 'Stay here'); } return; } later_(() => { if (S.tab + '.' + S.sub[S.tab] === k) meet(k); }); }
+app.addEventListener('click', e => { // caught on the way down, because a small tab is drawn anew once it's pressed
+  if (e.target.closest('#tabs button,#subs button')) { unhint(); setTimeout(() => {
+    const k = S.tab + '.' + S.sub[S.tab]; if (stash && S.tour < 0) { if (!stash.told) { stash.told = true; hint('<b>This is sample data.</b> Your own day is kept as you left it.', ['Back to my day', comeHome], 'Stay here'); } return; }
+    later_(() => { if (S.tab + '.' + S.sub[S.tab] === k) meet(k); }); }); }
   if (e.target.closest('#sheet [data-a=s]')) wantsExact = true; if (wantsExact && e.target.closest('#sheet [data-a=ok],#scrim')) { wantsExact = false; later_(() => { if (!sheetOpen() && S.tab === 'today') meet('exact'); }); }
-});
+}, true);
 const later_ = fn => setTimeout(fn, calm() ? 30 : 620);
 pane.addEventListener('pointerdown', () => hintBox.classList.add('away')); for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => hintBox.classList.remove('away')); // it never covers what the finger is doing
 /* every lesson, to pick from */
