@@ -19,7 +19,9 @@ check("Android 11 to 15", re.search(r"inSdkVersion:'30'", badging, re.I) and "ta
 check("not debuggable", "application-debuggable" not in badging)
 check("signed", "v2 scheme (APK Signature Scheme v2): true" in signed, re.search(r"certificate SHA-256 digest: (\w+)", signed)[1])
 z = zipfile.ZipFile(apk)
-for f in ["index.html", "app.js", "glide.js", "motion.js"]:
-    same = hashlib.sha256(z.read(f"assets/prototype/{f}")).digest() == hashlib.sha256((root / "prototype" / f).read_bytes()).digest()
-    check(f"current design, {f}", same)
+for p in sorted((root / "prototype").rglob("*")):
+    f = p.relative_to(root / "prototype")
+    if p.is_file() and f.parts[0] != "tests" and p.suffix != ".md" and not p.name.startswith("."):
+        name = f"assets/prototype/{f.as_posix()}"
+        check(f"current design, {f}", name in z.namelist() and hashlib.sha256(z.read(name)).digest() == hashlib.sha256(p.read_bytes()).digest())
 sys.exit(f"{len(bad)} failed" if bad else 0)

@@ -38,7 +38,7 @@ android {
 
 // The design comes from the repo's own prototype folder, so a new version of it only needs a new build
 val prototype = tasks.register<Copy>("copyPrototype") {
-    from(rootProject.file("../prototype")) { include("index.html", "*.js", "*.css") }
+    from(rootProject.file("../prototype")) { exclude("tests/**", "**/*.md", "**/.*") }
     into(layout.buildDirectory.dir("prototype/prototype"))
     doFirst { require(rootProject.file("../prototype/index.html").exists()) { "prototype/index.html is missing" } }
 }
