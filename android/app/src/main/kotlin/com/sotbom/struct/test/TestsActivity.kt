@@ -37,7 +37,6 @@ class TestsActivity : Activity() {
             val i = all.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); v.setPadding(i.left, i.top, i.right, i.bottom); WindowInsets.CONSUMED
         }
         window.setDecorFitsSystemWindows(false)
-        window.isNavigationBarContrastEnforced = false
         setContentView(frame)
         val both = APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (look.isDark) 0 else both, both)
