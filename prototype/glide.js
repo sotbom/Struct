@@ -40,15 +40,19 @@ class Glide extends Lines {
   }
   down(x, y, t) {
     y = clamp(y, 0, this.P); const v = Math.min(23.999, this.inv(y)), g = this.gap(v); if (!g) return false;
-    Object.assign(this, { on: true, x, y, v, g, row: Math.floor(v), stage: 'press', x0: x, y0: y, still0: t, xs: x, ys: y, stop: 0, left_: false });
+    Object.assign(this, { on: true, x, y, v, g, row: Math.floor(v), stage: 'press', x0: x, y0: y, still0: t, xs: x, ys: y, xo: x, yo: y, stop: 0, left_: false });
     this.lo = Math.min(y, this.pos(this.whole(0).s)); this.hi = Math.max(y, this.pos(this.whole(23).e)); return true;
   }
   move(x, y, t) {
     if (!this.on) return; const raw = y; y = clamp(y, 0, this.P); this.x = x;
-    if (this.stage === 'press') { if (Math.hypot(x - this.x0, y - this.y0) <= this.SLOP) { if (t - this.still0 >= this.HOLD) this.quarters(t); return; } this.stage = 'glide'; this.xs = x; this.ys = y; this.still0 = t; }
-    if (this.stage === 'glide') { this.stop = latch(this.stop, raw, this.lo, this.hi); this.y = y; this.v = Math.min(23.999, this.inv(y)); if (Math.floor(this.v) !== this.row) this.left_ = true; if (Math.hypot(x - this.xs, y - this.ys) > this.SLOP) { this.xs = x; this.ys = y; this.still0 = t; } return; }
-    this.y = y; if (Math.hypot(x - this.xs, y - this.ys) > this.SLOP) { this.xs = x; this.ys = y; this.still0 = t; }
+    if (this.stage === 'press') { if (Math.hypot(x - this.x0, y - this.y0) <= this.SLOP) { if (t - this.still0 >= this.HOLD) this.quarters(t); return; } this.stage = 'glide'; this.xs = this.xo = x; this.ys = this.yo = y; this.still0 = t; }
+    if (this.stage === 'glide') { this.stop = latch(this.stop, raw, this.lo, this.hi); this.y = y; this.v = Math.min(23.999, this.inv(y)); if (Math.floor(this.v) !== this.row) this.left_ = true; this.rest(x, y, t); return; }
+    this.y = y; this.rest(x, y, t);
     this.pick(t); this.tick(t);
+  }
+  rest(x, y, t) { // is the finger still? The point it rests on settles toward the middle of a shake, but only a few points, so a slow glide still counts as moving
+    if (Math.hypot(x - this.xs, y - this.ys) > this.SLOP) { this.xs = this.xo = x; this.ys = this.yo = y; this.still0 = t; return; }
+    this.xs = clamp(this.xs + (x - this.xs) * .12, this.xo - 5, this.xo + 5); this.ys = clamp(this.ys + (y - this.ys) * .12, this.yo - 5, this.yo + 5);
   }
   tick(t) {
     if (!this.on) return;
@@ -59,7 +63,7 @@ class Glide extends Lines {
   get py() { return this.stage === 'press' || this.stage === 'glide' ? clamp(this.y, this.lo, this.hi) : this.y; }
   /* the open hour: four quarters under each other, always 4Q tall */
   quarters(t) {
-    const f = this.v - this.row, h = this.Q * 4; this.R = this.row; this.stage = 'quarters'; this.side = 0; this.k = 0; this.stop = 0; this.qo = 0; this.still0 = t; this.xs = this.x; this.ys = this.y;
+    const f = this.v - this.row, h = this.Q * 4; this.R = this.row; this.stage = 'quarters'; this.side = 0; this.k = 0; this.stop = 0; this.qo = 0; this.still0 = t; this.xs = this.xo = this.x; this.ys = this.yo = this.y;
     this.top = Math.max(this.view[0] + this.head, Math.min(this.view[1] - h, this.y - f * h)); this.pick(t);
   }
   fives(t) { // the quarter grows, its neighbours give way, and three blocks open beside it
