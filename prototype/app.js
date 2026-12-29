@@ -38,18 +38,27 @@ const sample = () => [box(9, 11, 'prop'), box(11, 11.5, 'break'), box(11.5, 12, 
 const FIN = 17.5, WORK = [9, 18];
 const HIST = [[9, 11, 'prop'], [11, 11.5, 'break'], [11.5, 12, null, 'Urgent request'], [12, 13, 'web'], [13, 14, 'lunch'], [14, 15, 'calls'], [15, 16, 'form'], [16, 16.5, null, ''], [16.5, 17, 'inv']];
 const LINES = { 9: 'Pricing table still needs the shipping cost.', 11.5: 'A client needed a quote today.', 12: 'Page list is settled. The home page text comes next.', 15: 'Works on the phone. Check it on the PC.' };
-const S = { tab: 'today', sub: { today: 'plan', week: 'hours', month: 'goals', goals: 'season' }, now: 14.5, boxes: sample(), acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1], ahead: [[0, 1, 2, 4], [0, 2, 3], [1, 3], []] };
+/* every day of January has its own boxes. S.boxes is the day being looked at, and every screen but the page looks at today */
+const TODAY = 7, AHEAD = [[0, 1, 2, 4], [0, 2, 3], [1, 3], []];
+const early = (i, j) => Object.assign(box(9, 10.5, (i + j) % 2 ? 'web' : 'prop', 1), { ahead: 1 });
+function month() {
+  const m = {}; for (let d = 1; d <= 31; d++) { const w = (d + 3) % 7; m[d] = w > 4 || d === 1 || d > 10 ? [] : [box(9, 10.5, 'prop'), box(10.5, 11.5, 'web'), box(11.5, 12, 'small'), box(13, 14, 'lunch'), box(14, 15 + w % 2, w % 2 ? 'form' : 'calls'), ...(w % 3 ? [] : [box(16 + 1 / 12, 16 + 7 / 12, 'inv')])]; }
+  m[TODAY] = sample(); m[9] = [box(10, 11, 'small')]; AHEAD.slice(0, 3).forEach((a, i) => a.forEach(j => m[11 + i * 7 + j].push(early(i, j)))); m[12].push(box(14 + 35 / 60, 16 + 5 / 60, 'calls')); m[13].push(box(11, 12, 'form')); return m;
+}
+const S = { day: TODAY, week: 4, at: null, whole: false, plan: month(), get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', goals: 'season' }, now: 14.5, acts: [], lines: { ...LINES }, notes: ['Ask about the hosting bill', 'Try a one-page price table'], tour: -1, share: [3, 2, 1], ahead: AHEAD.map(a => [...a]) };
 const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
 const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
 const free = (s, e, not) => s >= 0 && e <= 24 && e - s > .5 - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
 const total = f => S.boxes.filter(f).reduce((a, b) => a + b.e - b.s, 0);
 const nameOf = b => task(b.t)?.n || 'No job yet';
 
-/* ---------- screens: four tabs, and at most three small tabs inside each ---------- */
-const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { goals: 'Goals', ahead: 'Four weeks' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
+/* ---------- screens: four tabs, with small tabs inside each ---------- */
+const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', goals: 'Goals', ahead: 'Four weeks' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
 const WHEN = { today: 'Thursday 7 January', week: '4 to 10 January', month: 'January', goals: 'January to March' };
 const HELP = {
-  'today.plan': ['The page is your day', ['<b>Glide</b> down the lines for whole hours, then give the box a task.', '<b>Keep still</b> on a line for an exact start. It opens into quarters. Slide to one and keep still again for 5-minute steps, then lift.', '<b>Glide again</b> to set how long. Each step adds 30 minutes.', 'A box stops at the next task. The pointer stops with it, and the phone buzzes once.', 'Solid boxes are deep work. Outlined ones are shallow.', 'Tap a box to change its start, length or task. Drag it to move it.']],
+  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, then glide right to a 5-minute block and lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
+  'week.plan': ['Your week on one sheet', ['Glide across the days. The one under your finger opens up and tells you what’s there.', 'Tap a day to open it at that hour, and plan it there.', 'The arrows at the top go to other weeks.']],
+  'month.plan': ['Your month on one sheet', ['Each square is a day, with its boxes from morning to evening.', 'Glide over the days to look. Tap one to open it.']],
   'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
   'today.journal': ['What really happened', ['Each line is what you did, with the note you wrote when you switched.', 'Where it differs from the plan, the line says what was planned.', 'Plan match is the share of planned time that went as planned.']],
   'week.hours': ['Your deep hours', ['Each column is a day, built from its deep boxes in their own colors.', 'The dashed outline is what you had planned. A short day resets nothing.']],
@@ -60,95 +69,127 @@ const HELP = {
   'goals.season': ['Two or three goals', ['These lead everything else. Tick a step when it’s done.']],
   'goals.projects': ['Three at a time', ['Only three projects can be active. The rest wait, so nothing is forgotten and nothing piles up.']]
 };
+function stepDay(d) { // the arrows: a day earlier or later, or a week
+  if (S.tab === 'week') { const w = S.week + d * 7; if (w < 4 || w > 25) return; S.week = w; const v = S.week; go('week', 'plan', true); S.week = v; } else { const n = S.day + d; if (n < 1 || n > 31) return; S.day = n; go('today', 'plan', true); }
+  mv(pane, [{ opacity: 0, transform: `translateX(${d * 36}px)` }, { opacity: 1, transform: 'none' }], 320);
+}
 const pane = $('#pane'), V = {}; let offPage = null;
+const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 function go(tab, sub, still) {
-  S.tab = tab; if (sub) S.sub[tab] = sub; const s = S.sub[tab], [t, subs] = NAV[tab];
-  $('#h').textContent = t; $('#hs').textContent = WHEN[tab];
+  S.tab = tab; if (sub) S.sub[tab] = sub; const s = S.sub[tab], [t, subs] = NAV[tab], key = tab + '.' + s; if (key !== 'today.plan') S.day = TODAY; if (key !== 'week.plan') S.week = 4;
+  const other_ = S.day !== TODAY; $('#h').textContent = other_ ? FULL[(S.day + 3) % 7] : t; $('#hs').textContent = other_ ? S.day + ' January' : tab === 'week' ? `${S.week} to ${S.week + 6} January` : WHEN[tab];
+  $$('.head [data-m=prev],.head [data-m=next]').forEach(b => { b.hidden = key !== 'today.plan' && key !== 'week.plan'; });
   $('#subs').innerHTML = Object.entries(subs).map(([k, n]) => `<button role="tab" data-u="${k}" aria-selected="${k === s}">${n}</button>`).join('');
   $$('#tabs button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   offPage?.(); offPage = null; pane.className = ''; pane.scrollTop = 0; pane.onclick = null; V[tab + '.' + s]();
   if (!still) mv(pane, [{ opacity: 0 }, { opacity: 1 }], 200, null);
 }
 const again = () => go(S.tab, null, true);
-$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { closeSheet(); go(b.dataset.t); } };
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { closeSheet(); S.day = TODAY; go(b.dataset.t); } };
 $('#subs').onclick = e => { const b = e.target.closest('button'); if (b) go(S.tab, b.dataset.u); };
 
 /* ---------- Plan: the notebook page ---------- */
 const M = 44, L = 56; // the margin line, and where boxes begin
 V['today.plan'] = () => {
   pane.className = 'page';
-  pane.innerHTML = '<div id="sum"><span class="s num" id="sums"></span><button class="pill" data-m="add">Add by hand</button></div><div id="page"></div>'; pageView($('#page'));
+  pane.innerHTML = '<div id="sum"><span class="s num" id="sums"></span><span class="row"><button class="pill" data-m="add">Add by hand</button><button class="pill" id="zoom" data-m="zoom">Whole day</button></span></div><div id="pagew"></div>'; pageView($('#pagew'));
 };
 let page = null;
-function pageView(P) {
-  /* one finger does three things here: g is the first touch (a glide or a hold), st is the second glide, moving drags a box.
-     pend is a start that waits for its length */
-  let H = P.clientHeight || 520, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], hold = null, moving = null, dead = false, oh = -1, mk = [], stage = null, bumped = 0;
-  const nodes = new Map(), now = () => performance.now(), even = Array.from({ length: 13 }, (_, i) => i / 12);
-  const geo = () => ({ P: H, boxes: S.boxes, ...(pend ? Stretch.look(pend.s) : { work: WORK }) });
+const ROW = 76; // an hour is this tall when you plan. The whole-day sheet squeezes all 24 onto the screen
+const hint = { armed: '<p>Glide down for whole hours, or keep still for an exact start.</p><button class="btn" data-pe="no">Cancel</button>', pend: '<p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30 min</button></div>' };
+function pageView(wrap) {
+  /* The page scrolls until a double tap arms it. Then one finger draws: g is the first touch (a glide or a hold), st is the
+     second glide, pend is a start that waits for its length. moving drags a box that was picked up with a hold. */
+  wrap.innerHTML = '<div id="page"><div id="day">' + Array.from({ length: 25 }, () => '<i class="ln"></i>').join('') + Array.from({ length: 24 }, (_, i) => `<b class="lb num" aria-hidden="true" style="font-weight:500"><span>${i}:00</span></b>`).join('')
+    + [0, 1, 2, 3].map(i => `<i class="qb num" aria-hidden="true" style="--h:${35 + i * 25}"></i>`).join('') + [0, 1, 2].map(i => `<i class="qb fb num" aria-hidden="true" data-k="${i}"></i>`).join('')
+    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap, then glide down</span></div><div id="nowl"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><div id="pend" hidden></div>';
+  const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P);
+  let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
+    armed = false, arming = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0;
+  const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
+  const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WORK, tall: 1.6 - .6 * t, low: .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L }; };
   const settle = () => { idle = new Lines(geo()); };
-  P.innerHTML = Array.from({ length: 25 }, () => '<i class="ln"></i>').join('') + Array.from({ length: 24 }, (_, i) => `<b class="lb num" aria-hidden="true" style="font-weight:500"><span>${i}:00</span></b>`).join('') + even.slice(1).map(() => '<i class="ce num" aria-hidden="true"><b></b></i>').join('')
-    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Press on an hour and glide down</span></div><div id="nowl"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="pend" hidden><p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30 min</button></div></div><div id="ghost"></div>';
-  const ln = $$('.ln', P), lb = $$('.lb', P), ce = $$('.ce', P), ct = ce.map(n => n.firstChild), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), bar = $('#pend', P), nowl = $('#nowl', P), empty = $('#empty', P);
-  const at = v => { const i = Math.min(23, Math.max(0, Math.floor(v + 1e-6))); let f = Math.max(0, v - i); if (i === oh) { const a = Math.min(11, Math.floor(f * 12 + 1e-6)); f = mk[a] + (mk[a + 1] - mk[a]) * (f * 12 - a); } return lines[i] + (lines[i + 1] - lines[i]) * f; };
-  const bell = y => amp < .004 ? 0 : amp * reach * Math.exp(-(((y - fy) / 46) ** 2));
+  const at = v => { const i = Math.min(23, Math.max(0, Math.floor(v + 1e-6))); return lines[i] + (lines[i + 1] - lines[i]) * Math.max(0, v - i); };
+  const bell = y => amp < .004 ? 0 : amp * reach * Math.exp(-(((y - fy) / 52) ** 2));
   const buzz = ms => { try { if (hold) navigator.vibrate?.(ms); } catch {} };
-  settle(); lines = [...idle.b]; mk = [...even];
+  const picking = () => g && (g.stage === 'quarters' || g.stage === 'fives');
+
+  /* how close you look: one page, any height between the whole day and tall hours */
+  function setT(t, v, cy) { T = t; day.style.height = T + 'px'; settle(); lines = [...idle.b]; P.scrollTop = Math.max(0, idle.pos(v) - cy); wrap.classList.toggle('whole', whole()); const z = $('#zoom'); if (z) z.textContent = whole() ? 'Hours' : 'Whole day'; ui(); draw(); }
+  function zoomTo(t, v, cy) {
+    const from = T, t0 = now(), me = ++zooming; if (calm() || !globalThis.requestAnimationFrame) return setT(t, v, cy); arm(false);
+    const f = () => { if (dead || me !== zooming) return; const q = Math.min(1, (now() - t0) / 420), k = 1 - (1 - q) ** 3; setT(from * (t / from) ** k, v, cy); if (q < 1) requestAnimationFrame(f); }; f();
+  }
+  const look = v => { const w = whole(); v ??= S.day === TODAY ? S.now : (S.boxes[0]?.s ?? 9); if (w) zoomTo(big(), v, H * .3); else zoomTo(H, idle.inv(sc() + H / 2), H / 2); fire(w ? 'closer' : 'whole'); };
 
   function sync() { // one button for each box
     if (pend && !new Lines(geo()).startAt(pend.s).ok) pend = null;
     const keep = new Set(S.boxes.map(b => b.id));
     for (const [id, n] of nodes) if (!keep.has(id)) { nodes.delete(id); mv(n, [{ opacity: 1 }, { opacity: 0 }], 160, null).then(() => n.remove()); }
     for (const b of sortB()) {
-      let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; nodes.set(b.id, n); }
+      let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; n._x = 0; nodes.set(b.id, n); }
       const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n.style.setProperty('--c', hue(task(b.t)));
       n.innerHTML = `<span>${esc(nm)}</span><small>${k === 'deep' ? 'Deep' : k === 'none' ? 'Tap to choose' : ''}</small>`;
-      n.setAttribute('aria-label', `${nm}, ${clock(b.s)} to ${clock(b.e)}${k === 'deep' || k === 'shallow' ? ', ' + k : ''}. Arrow keys move it by 5 minutes.`); P.append(n);
+      n.setAttribute('aria-label', `${nm}, ${clock(b.s)} to ${clock(b.e)}${k === 'deep' || k === 'shallow' ? ', ' + k : ''}. Arrow keys move it by 5 minutes.`); day.append(n);
     }
-    const d = total(b => kind(b) === 'deep'), s = total(b => kind(b) === 'shallow'); $('#sums').textContent = S.boxes.length ? `Deep ${dur(d)}, shallow ${dur(s)}` : 'Nothing planned yet';
-    nowl.hidden = S.tour >= 0 || S.now >= 24; wait_(); run_(); draw();
+    const d = total(b => kind(b) === 'deep'), s = total(b => kind(b) === 'shallow'); $('#sums').innerHTML = S.boxes.length ? `Deep ${dur(d)}<br>Shallow ${dur(s)}` : 'Nothing<br>planned yet';
+    nowl.hidden = S.day !== TODAY || S.tour >= 0 || S.now >= 24; ui(); run_(); draw();
   }
-  function wait_() { // show or hide the start that waits for its length
-    settle(); bar.hidden = !pend; empty.hidden = !!S.boxes.length || !!pend || S.tour >= 0; if (hold || g || st) return;
-    sel.style.visibility = pend ? 'visible' : 'hidden'; sel.className = 'num'; sel.innerHTML = pend ? `<b>${clock(pend.s)} to ${clock(pend.s + .5)}</b>` : '';
-    if (pend) { const y = idle.pos(pend.s); bar.style.transform = `translateY(${y > H * .45 ? 4 : H - 116}px)`; se = [at(pend.s) + 1, at(pend.s + .5) - 1]; }
+  let mode = '';
+  function ui() { // what the page says it is waiting for
+    settle(); const m = pend ? 'pend' : armed ? 'armed' : ''; if (m !== mode) { mode = m; if (m) bar.innerHTML = hint[m]; } bar.hidden = !m; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
+    if (hold || g || st) return; sel.style.visibility = pend ? 'visible' : 'hidden'; sel.className = 'num'; sel.innerHTML = pend ? `<b>${clock(pend.s)} to ${clock(pend.s + .5)}</b>` : ''; if (pend) se = [at(pend.s) + 1, at(pend.s + .5) - 1];
   }
+  function arm(on) { if (on === armed) return; armed = on; if (!on) pend = null; ui(); run_(); }
   function draw() {
+    const top = sc(), end = top + H;
     for (let i = 0; i < 25; i++) ln[i].style.transform = `translate(${bell(lines[i]).toFixed(1)}px,${lines[i].toFixed(1)}px)`;
     for (let i = 0; i < 24; i++) {
-      const h = lines[i + 1] - lines[i], y = (lines[i] + lines[i + 1]) / 2, o = bell(y), k = reach ? o / reach : 0, n = lb[i];
-      n.style.transform = `translate(${o.toFixed(1)}px,${(y - 9).toFixed(1)}px) scale(${(1 + .4 * k).toFixed(3)})`;
+      const h = lines[i + 1] - lines[i], tall = h > 40, y = tall ? lines[i] : (lines[i] + lines[i + 1]) / 2 - 9, o = bell(y + 9), k = reach ? o / reach : 0, n = lb[i];
+      n.style.transform = `translate(${o.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + .4 * k).toFixed(3)})`;
       n.style.opacity = h < 8 ? 0 : h < 14 && i % 2 && k < .5 ? 0 : 1; n.classList.toggle('near', k > .55);
     }
-    let p = ''; for (let y = 0; y <= H + 1; y += H / 48) p += (M + bell(y)).toFixed(1) + ',' + y.toFixed(1) + ' '; poly.setAttribute('points', p);
-    for (const b of S.boxes) { const n = nodes.get(b.id); if (!n) continue; const y = at(b.s) + 1, h = Math.max(3, at(b.e) - at(b.s) - 2); n.style.transform = `translateY(${y.toFixed(1)}px)`; n.style.height = h.toFixed(1) + 'px'; const c = n._k + (h < 13 ? ' xs' : h < 24 ? ' sm' : '') + (moving?.b === b && moving.on ? ' held' : ''); if (n._c !== c) n.className = n._c = c; }
-    nowl.style.transform = `translateY(${at(S.now).toFixed(1)}px)`; empty.style.transform = `translateY(${at(12).toFixed(1)}px)`;
-    if (oh >= 0) for (let i = 0; i < 12; i++) { const y = lines[oh] + mk[i] * (lines[oh + 1] - lines[oh]); ce[i].style.transform = `translateY(${y.toFixed(1)}px)`; }
-    if (g || st || pend) { sel.style.transform = `translateY(${se[0].toFixed(1)}px)`; sel.style.height = Math.max(4, se[1] - se[0]).toFixed(1) + 'px'; }
-    if (say.style.visibility === 'visible') { // above the finger, or clear of the whole open hour
-      const open = g && oh >= 0, a = open ? lines[oh] - 72 : fy - 92, b = open ? lines[oh + 1] + 10 : fy + 56; say.style.transform = `translate(-50%,${Math.max(0, Math.min(H - 60, a < 0 ? b : a)).toFixed(1)}px)`;
+    let p = `${M},0 `; if (amp > .004) for (let y = Math.max(0, fy - 170); y <= Math.min(T, fy + 170); y += 9) p += (M + bell(y)).toFixed(1) + ',' + y.toFixed(1) + ' '; poly.setAttribute('points', p + `${M},${T}`);
+    for (const b of S.boxes) { // the curve pushes a box right by its own height at the nearest point, so they never touch
+      const n = nodes.get(b.id); if (!n) continue; const y = at(b.s) + 1, z = at(b.e) - 1, h = Math.max(3, z - y), want = bell(Math.max(y, Math.min(z, fy))); n._x = calm() ? 0 : want >= n._x ? want : n._x + (want - n._x) * .16; if (want < .1 && n._x < .4) n._x = 0; else if (n._x > want + .1) slack = true;
+      n.style.transform = `translate(${n._x.toFixed(1)}px,${y.toFixed(1)}px)`; n.style.height = h.toFixed(1) + 'px'; n.lastChild.style.transform = n._x ? `translateX(${(-n._x).toFixed(1)}px)` : '';
+      const c = n._k + (h < 13 ? ' xs' : h < 24 ? ' sm' : h > 60 ? ' lg' : '') + (moving?.b === b ? ' held' : ''); if (n._c !== c) n.className = n._c = c;
+    }
+    nowl.style.transform = `translateY(${at(S.now).toFixed(1)}px)`; empty.style.transform = `translateY(${at(9.5).toFixed(1)}px)`;
+    if (g || st || pend) { sel.style.transform = `translate(${bell(Math.max(se[0], Math.min(se[1], fy))).toFixed(1)}px,${se[0].toFixed(1)}px)`; sel.style.height = Math.max(4, se[1] - se[0]).toFixed(1) + 'px'; }
+    if (open) { // the colored quarters, and the 5-minute blocks to their right
+      const x0 = L + bell(fy), five = g?.stage === 'fives', bx = Math.min(g?.bx ?? W, W - 74); open.w += ((five ? bx - 6 - x0 : W - x0) - open.w) * (calm() ? 1 : .3); if (Math.abs((five ? bx - 6 - x0 : W - x0) - open.w) > .3) slack = true;
+      open.r.forEach((r, i) => { const n = qb[i]; n.style.transform = `translate(${x0.toFixed(1)}px,${(lines[open.R] + r.y).toFixed(1)}px)`; n.style.width = Math.max(40, open.w).toFixed(1) + 'px'; n.style.height = (r.h - 4).toFixed(1) + 'px'; });
+      if (five) fb.forEach((n, k) => { n.style.transform = `translate(${bx}px,${(g.ftop + k * g.F).toFixed(1)}px)`; n.style.width = W - bx + 'px'; n.style.height = g.F - 4 + 'px'; });
+    }
+    if (say.style.visibility === 'visible') { // above the finger, or clear of the open hour, and always on screen
+      const o = open && picking(), hi = o ? Math.min(g.top, g.stage === 'fives' ? g.ftop : 1e9) - 74 : fy - 96, lo = o ? Math.max(g.top + g.Q * 4, g.stage === 'fives' ? g.ftop + g.F * 3 : 0) + 10 : fy + 60; say.style.transform = `translate(-50%,${Math.max(top + 4, Math.min(end - 64, hi < top + 2 ? lo : hi)).toFixed(1)}px)`;
     }
   }
-  const picking = () => g && (g.stage === 'quarters' || g.stage === 'fives');
-  function cells() { // the labels inside the open hour
-    const on = picking(), five = on && g.stage === 'fives', k = on ? g.q * 3 + (five ? g.k : 0) : -1;
-    ce.forEach((n, i) => { const c = 'ce num' + (i % 3 ? '' : ' q') + (on && (i % 3 === 0 || five && Math.floor(i / 3) === g.q) ? ' on' : '') + (i === k ? ' me' : ''); if (n._c !== c) n.className = n._c = c; });
-    if (on) { const h = g.height(), N = g.N; ct.forEach((b, i) => { const t = clock(oh + i / 12); if (b.textContent !== t) b.textContent = t; b.style.top = ((five ? Math.floor(i / 3) === g.q ? g.F : N : h / 4) - 15) / 2 + 'px'; }); }
+  function blocks() { // colors, names and which one is picked
+    const on = picking(), five = on && g.stage === 'fives'; if (on && !open) open = { R: g.R, r: g.rows(), w: W - L - bell(fy) }; if (on) open.R = g.R;
+    qb.forEach((n, i) => { const c = 'qb num' + (on ? ' on' : '') + (on && i === (five ? g.five : g.q) ? five && g.side ? ' from' : ' me' : '') + (on && !g.startAt(r5(g.R + i / 4)).ok ? ' no' : ''); if (n._c !== c) n.className = n._c = c; if (on) { const t = clock(g.R + i / 4); if (n.textContent !== t) n.textContent = t; } });
+    fb.forEach((n, k) => { const c = 'qb fb num' + (five ? ' on' : '') + (five && g.side && k === g.k ? ' me' : '') + (five && !g.startAt(r5(g.R + g.five / 4 + k / 12)).ok ? ' no' : ''); if (n._c !== c) n.className = n._c = c; if (five) { n.style.setProperty('--h', 35 + g.five * 25); const t = clock(g.R + g.five / 4 + k / 12); if (n.textContent !== t) n.textContent = t; } });
   }
+  let slack = false;
   function frame(ts) {
-    raf = 0; if (dead) return; const dt = Math.min(50, ts - (last || ts - 16)); last = ts;
-    if (g) g.tick(now()); if (st?.held(now())) again_();
-    if (picking() && g.R !== oh) { oh = g.R; mk = [...even]; }
-    const open = picking(), goal = open ? g.lines() : idle.b, gm = open ? g.marks() : even, k = calm() ? 1 : 1 - Math.exp(-dt / 48), k2 = calm() ? 1 : 1 - Math.exp(-dt / 38); let still = true;
+    raf = 0; if (dead) return; const dt = Math.min(50, ts - (last || ts - 16)); last = ts; slack = false;
+    if (g) g.tick(now()); if (st?.held(now())) again_(); edge(dt);
+    const goal = picking() ? g.lines() : idle.b, k = calm() ? 1 : 1 - Math.exp(-dt / 48), k2 = calm() ? 1 : 1 - Math.exp(-dt / 38); let still = true;
     for (let i = 0; i < 25; i++) { const d = goal[i] - lines[i]; lines[i] += d * k; if (Math.abs(d) > .2) still = false; else lines[i] = goal[i]; }
-    if (oh >= 0) for (let i = 0; i < 13; i++) { const d = gm[i] - mk[i]; mk[i] += d * k; if (Math.abs(d) > .002) still = false; else mk[i] = gm[i]; }
-    const want = (g || st || moving?.on) && !calm() ? 1 : 0; amp += (want - amp) * (1 - Math.exp(-dt / 70)); if (Math.abs(want - amp) > .004) still = false; else amp = want;
-    if (g || st) fy = (g || st).py; else if (moving?.on) { const d = moving.py - fy; fy += d * k2; if (Math.abs(d) > .2) still = false; }
+    if (picking()) { const r = g.rows(); if (open) open.r.forEach((o, i) => { o.y += (r[i].y - o.y) * k; o.h += (r[i].h - o.h) * k; }); }
+    const want = (g || st || moving) && !calm() ? 1 : 0; amp += (want - amp) * (1 - Math.exp(-dt / 70)); if (Math.abs(want - amp) > .004) still = false; else amp = want;
+    if (g || st) fy = (g || st).py; else if (moving) { const d = moving.py - fy; fy += d * k2; if (Math.abs(d) > .2) still = false; }
     const r = g ? range(g.sel()) : st ? [st.s, st.end()] : pend ? [pend.s, pend.s + .5] : null;
     if (r) { const y = [at(r[0]) + 1, at(r[1]) - 1]; se = se.map((v, i) => { const d = y[i] - v; if (Math.abs(d) > .2) still = false; return v + d * k2; }); if (g || st) read(); }
-    draw(); if (g || st || moving?.on || !still) raf = requestAnimationFrame(frame); else { last = 0; oh = -1; }
+    draw(); if (g || st || moving || !still || slack) raf = requestAnimationFrame(frame); else last = 0;
   }
   const run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  /* near the top or bottom of the screen the page rolls on, unless the box has to stop */
+  function edge(dt) {
+    if (!(g?.stage === 'glide' || st?.moved || moving)) return; const E = 60, d = fin.cy < E ? fin.cy - E : fin.cy > H - E ? fin.cy - (H - E) : 0, dir = Math.sign(d); if (!d || dir !== Math.sign(fin.cy - fin.cy0) || dir === ((g || st)?.stop || bumped)) return;
+    const s = sc(); P.scrollTop = s + dir * Math.min(1, Math.abs(d) / E) ** 2 * .4 * dt; // up to five hours a second if (sc() !== s) follow();
+  }
   const range = q => q.pick ? [q.s, q.s + q.pick / 60] : [q.s, q.e];
   let said = '';
   /* the box can't go further: one buzz, a nudge on the box in the way, and the words why */
@@ -157,80 +198,100 @@ function pageView(P) {
   const reason = q => q.why === 'taken' ? ['A box is already there', ''] : q.why === 'midnight' ? ['Too close to midnight', 'A box needs 30 minutes'] : [`Only ${q.left} min free here`, 'A box needs 30 minutes'];
   function read() {
     let t, n = '', no = false; const d = (g || st).stop, e = d && (g ? g.sel() : { s: st.s, e: st.end() }), w = d && inWay(d > 0 ? e.e : e.s, d < 0);
-    if (g) { const q = g.sel(); if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) { t = 'Starts at ' + clock(q.s); n = q.pick === 15 ? 'Keep still for 5-minute steps' : 'Lift to set it'; } else t = `${clock(q.s)} to ${clock(q.e)}, ${dur(q.e - q.s)}`; }
-    else { t = `${clock(st.s)} to ${clock(st.end())}, ${dur(st.n / 2)}`; }
+    if (g) { const q = g.sel(); if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) { t = 'Starts at ' + clock(q.s); n = q.pick === 5 ? 'Lift to set it' : g.stage === 'fives' ? 'Glide right for 5-minute steps' : 'Keep still for 5-minute steps'; } else t = `${clock(q.s)} to ${clock(q.e)}, ${dur(q.e - q.s)}`; }
+    else t = `${clock(st.s)} to ${clock(st.end())}, ${dur(st.n / 2)}`;
     if (d) n = !w ? 'The day ends here' : d > 0 ? `${nameOf(w)} starts at ${clock(w.s)}` : `${nameOf(w)} ends at ${clock(w.e)}`; bump(d, w);
-    sel.classList.toggle('no', no); if (t + n !== said) { said = t + n; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); buzz(4); }
-    if (g && g.stage !== stage) { if (picking()) buzz(12); stage = g.stage; } cells();
+    sel.classList.toggle('no', no); sel.style.visibility = picking() ? 'hidden' : 'visible'; if (t + n !== said) { said = t + n; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); buzz(4); }
+    if (g && g.stage !== stage) { if (picking()) buzz(12); stage = g.stage; } blocks();
   }
 
-  /* one finger: on paper it draws, on a box it moves the box */
-  const press = (y, x) => {
-    const t = now(); if (pend) { st = new Stretch({ P: H, boxes: S.boxes, s: pend.s }); st.down(y, t); } else { const n = new Glide(geo()); if (!n.down(y, t)) return false; g = n; }
-    fy = y; reach = Math.max(18, Math.min(52, (x ?? 190) - M - 30)); if (g) { const q = range(g.sel()); se = [at(q[0]) + 1, at(q[1]) - 1]; } sel.innerHTML = ''; said = ''; stage = null; bump(0); sel.style.visibility = say.style.visibility = 'visible'; P.classList.add('touch'); read(); run_(); return true;
+  /* drawing, once the page is armed */
+  const press = (x, cy) => {
+    const t = now(), y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); if (pend) { st = new Stretch({ ...geo(), s: pend.s }); st.down(x, y, t); } else { const n = new Glide(geo()); if (!n.down(x, y, t)) return false; g = n; }
+    fy = y; reach = Math.max(18, Math.min(52, x - M - 30)); if (g) { const q = range(g.sel()); se = [at(q[0]) + 1, at(q[1]) - 1]; } sel.innerHTML = ''; said = ''; stage = null; bump(0); say.style.visibility = 'visible'; wrap.classList.add('touch'); read(); run_(); return true;
   };
   function again_() { // held still while a start waits: pick another one
-    const n = new Glide(geo()), t = now(); if (!n.down(st.y, t - n.HOLD)) { st.t0 = Infinity; return; } g = n; g.tick(t); was = pend; pend = null; st = null;
+    const n = new Glide(geo()), t = now(); if (!n.down(st.x, st.y, t - n.HOLD)) { st.t0 = Infinity; return; } g = n; g.tick(t); was = pend; pend = null; st = null;
   }
-  const slide = y => { if (g) g.move(y, now()); else st?.move(y); run_(); };
+  const follow = () => { const y = fin.cy + sc(); if (g) g.move(fin.x, y, now()); else if (st) st.move(fin.x, y); else if (moving) carry(y); };
+  const slide = (x, cy) => { fin.x = x; fin.cy = cy; follow(); run_(); };
+  const calmDown = () => { hold = null; own = false; bump(0); say.style.visibility = 'hidden'; wrap.classList.remove('touch'); };
   const lift = keep => {
-    const q = g?.up(), z = st; g = st = null; hold = null; bump(0); say.style.visibility = 'hidden'; P.classList.remove('touch'); cells(); run_();
-    if (z) { if (keep && (z.moved || Math.abs(z.y - (at(z.s) + at(z.s + .5)) / 2) < Math.max(24, (at(z.s + .5) - at(z.s)) / 2))) return commit(z.s, z.end()); return wait_(); }
-    if (!keep || q.kind === 'none') { pend = was; was = null; wait_(); if (keep) toast(reason(q).filter(Boolean).join('. ') + '.'); return; }
+    const q = g?.up(), z = st, first = arming; g = st = null; arming = false; calmDown(); blocks(); open = null; run_();
+    if (z) { if (keep && (z.moved || z.y > at(z.s) - 6 && z.y < at(z.s + .5) + 6)) return commit(z.s, z.end()); return ui(); }
+    if (!keep || q.kind === 'none') { pend = was; was = null; ui(); if (keep) toast(reason(q).filter(Boolean).join('. ') + '.'); return; }
+    if (first && q.tap) return ui(); // the double tap itself makes nothing
     was = null; if (q.kind === 'box') return commit(q.s, q.e);
-    pend = { s: q.s }; wait_(); fire('start');
+    pend = { s: q.s }; ui(); P.scrollTo?.({ top: Math.max(0, idle.pos(q.s) - H * .25), behavior: calm() ? 'auto' : 'smooth' }); fire('start');
   };
-  function commit(s, e) { pend = null; wait_(); if (!free(s, e)) return; const n = box(s, e, null, 0); S.boxes.push(n); sync(); fire('made', n); chooseTask(n, true); }
-  function drop() { if (!pend || g || st) return; pend = null; wait_(); run_(); fire('cancel'); }
-  const Yof = e => e.clientY - P.getBoundingClientRect().top;
+  function commit(s, e) { arm(false); if (!free(s, e)) return; const n = box(s, e, null, 0); S.boxes.push(n); sync(); fire('made', n); chooseTask(n, true); }
+  function drop() { if (g || st || !armed) return; arm(false); fire('cancel'); }
+
+  /* moving a box that was picked up */
+  function pickUp(b, x, cy) { const y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); moving = { b, py: y, off: idle.inv(y) - b.s, was: [b.s, b.e] }; own = true; hold = true; buzz(18); fy = y; reach = 40; say.textContent = `${clock(b.s)} to ${clock(b.e)}`; say.style.visibility = 'visible'; wrap.classList.add('touch'); run_(); }
+  function carry(y) {
+    const b = moving.b, len = b.e - b.s, s = r5(moving.was[0] + Math.round((idle.inv(y) - moving.off - moving.was[0]) * 2) / 2), ok = free(s, s + len, b); if (ok) { b.s = s; b.e = r5(s + len); }
+    moving.py = Math.max(0, Math.min(T, ok ? y : idle.pos(Math.min(24, Math.max(0, b.s + moving.off))))); const d = ok ? 0 : s > b.s ? 1 : -1, w = d && S.boxes.find(q => q !== b && s < q.e - 1e-6 && s + len > q.s + 1e-6); if (d && !bumped) bump(d, w); else if (!d) bump(0);
+    say.textContent = `${clock(b.s)} to ${clock(b.e)}`;
+  }
+  function putDown(keep) { const m = moving; moving = null; calmDown(); run_(); if (!keep) { [m.b.s, m.b.e] = m.was; return; } sync(); if (m.was[0] !== m.b.s) { fire('moved'); if (S.tour < 0) toast('Moved to ' + clock(m.b.s), () => { [m.b.s, m.b.e] = m.was; page?.sync(); }); } }
+
+  /* one finger. Unarmed it scrolls, taps a box, or picks one up with a hold */
+  const XY = e => { const r = P.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const forget = () => { clearTimeout(tap?.timer); tap = null; };
   P.onpointerdown = e => {
-    if (hold || moving || g || st || e.button > 0 || e.target.closest?.('#pend')) return; const y = Yof(e), hit = !pend && e.target.closest?.('.bx');
-    if (hit) { const b = S.boxes.find(q => q.id === hit.dataset.b); if (!b) return; moving = { b, id: e.pointerId, y0: y, py: y, on: false, off: idle.inv(y) - b.s, was: [b.s, b.e] }; }
-    else if (press(y, e.clientX - P.getBoundingClientRect().left)) hold = { id: e.pointerId };
-    try { P.setPointerCapture(e.pointerId); } catch {}
+    if (hold || moving || g || st || tap || pinch || e.button > 0) return; const [x, cy] = XY(e), id = e.pointerId, t = now(), hit = e.target.closest?.('.bx'), b = hit && S.boxes.find(q => q.id === hit.dataset.b); clearTimeout(hintT);
+    const grab = () => { try { P.setPointerCapture(id); } catch {} };
+    if (armed) { own = true; hold = { id }; if (!press(x, cy)) { hold = null; own = false; toast('That time is taken. Start on an empty line.'); } else grab(); return; }
+    if (!whole() && !b && lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, cy - lastTap.cy) < 44) { lastTap = null; own = arming = true; hold = { id }; arm(true); if (!press(x, cy)) { hold = null; own = arming = false; arm(false); } else { buzz(12); grab(); } return; }
+    tap = { id, x, cy, t, b, mouse: e.pointerType === 'mouse' }; if (b && !whole()) tap.timer = setTimeout(() => { if (tap?.id !== id) return; const p = tap; tap = null; hold = { id }; grab(); pickUp(b, p.x, p.cy); hold = { id }; }, 450);
   };
   P.onpointermove = e => {
-    const y = Yof(e);
-    if (hold?.id === e.pointerId) slide(y);
-    if (moving?.id === e.pointerId) {
-      if (!moving.on) { if (Math.abs(y - moving.y0) < 7) return; moving.on = true; P.classList.add('touch'); say.style.visibility = 'visible'; reach = 40; fy = y; }
-      const b = moving.b, len = b.e - b.s, s = r5(moving.was[0] + Math.round((idle.inv(y) - moving.off - moving.was[0]) * 2) / 2); ok = free(s, s + len, b); if (ok) { b.s = s; b.e = r5(s + len); }
-      moving.py = Math.max(0, Math.min(H, ok ? y : idle.pos(Math.min(24, Math.max(0, b.s + moving.off))))); const d = ok ? 0 : s > b.s ? 1 : -1, w = d && S.boxes.find(q => q !== b && s < q.e - 1e-6 && s + len > q.s + 1e-6); if (d && !bumped) { hold = {}; bump(d, w); hold = null; } else if (!d) bump(0);
-      say.textContent = `${clock(b.s)} to ${clock(b.e)}`; run_();
-    }
+    const [x, cy] = XY(e); if (hold?.id === e.pointerId) return slide(x, cy);
+    if (tap?.id === e.pointerId && Math.hypot(x - tap.x, cy - tap.cy) > 8) { const p = tap; forget(); if (p.mouse && p.b && !whole()) { pickUp(p.b, p.x, p.cy); hold = { id: e.pointerId }; try { P.setPointerCapture(e.pointerId); } catch {} } }
   };
   P.onpointerup = e => {
-    if (hold?.id === e.pointerId) return lift(true);
-    if (moving?.id !== e.pointerId) return; const m = moving; moving = null; bump(0); say.style.visibility = 'hidden'; P.classList.remove('touch'); run_();
-    if (!m.on) editBox(m.b); else { sync(); if (m.was[0] !== m.b.s) { fire('moved'); if (S.tour < 0) toast('Moved to ' + clock(m.b.s), () => { [m.b.s, m.b.e] = m.was; sync(); }); } }
+    if (hold?.id === e.pointerId) return moving ? putDown(true) : lift(true);
+    if (tap?.id !== e.pointerId) return; const p = tap; forget(); if (now() - p.t > 600) return;
+    if (whole()) return look(idle.inv(p.cy + sc())); if (p.b) return editBox(p.b);
+    lastTap = { x: p.x, cy: p.cy, t: now() }; hintT = setTimeout(() => { if (!armed && !dead && page) toast('Double tap a line, then glide to make a box.'); }, 420);
   };
-  P.onpointercancel = e => { if (hold?.id === e.pointerId) lift(false); if (moving?.id === e.pointerId) { [moving.b.s, moving.b.e] = moving.was; moving = null; say.style.visibility = 'hidden'; P.classList.remove('touch'); run_(); } };
+  P.onpointercancel = e => { if (tap?.id === e.pointerId) forget(); if (hold?.id === e.pointerId) moving ? putDown(false) : lift(false); };
   P.oncontextmenu = e => e.preventDefault();
-  P.onclick = e => { const w = e.target.closest('[data-pe]')?.dataset.pe; if (w === 'no') return drop(); if (w === 'ok' && pend) return commit(pend.s, pend.s + .5); const n = e.target.closest('.bx'); if (n && e.detail === 0 && !pend) editBox(S.boxes.find(b => b.id === n.dataset.b)); }; // detail 0 is a keyboard press
+  /* the browser scrolls unless the finger is ours, and two fingers change how close you look */
+  const two = e => { const [a, b] = e.touches, r = P.getBoundingClientRect(); return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, cy: (a.clientY + b.clientY) / 2 - r.top }; };
+  P.addEventListener('touchstart', e => { if (e.touches.length === 2 && !g && !st && !moving) { forget(); zooming++; const p = two(e); pinch = { ...p, T, v: idle.inv(p.cy + sc()) }; if (e.cancelable) e.preventDefault(); } else if (own && e.cancelable) e.preventDefault(); }, { passive: false });
+  P.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) { if (e.cancelable) e.preventDefault(); const p = two(e); setT(Math.max(H, Math.min(24 * 130, pinch.T * p.d / pinch.d)), pinch.v, p.cy); } else if (own && e.cancelable) e.preventDefault(); }, { passive: false });
+  P.addEventListener('touchend', e => { if (!pinch || e.touches.length > 1) return; const p = pinch, w = T < Math.max(H * 1.5, 24 * 38); pinch = null; if (w) zoomTo(H, p.v, p.cy); else if (T < 24 * 50) zoomTo(24 * 50, p.v, p.cy); if (w !== p.T < H * 1.3) fire(w ? 'whole' : 'closer'); });
+  wrap.onclick = e => { const w = e.target.closest('[data-pe]')?.dataset.pe; if (w === 'no') return drop(); if (w === 'ok' && pend) return commit(pend.s, pend.s + .5); const n = e.target.closest('.bx'); if (n && e.detail === 0 && !armed) editBox(S.boxes.find(b => b.id === n.dataset.b)); }; // detail 0 is a keyboard press
   P.onkeydown = e => {
     if (e.key === 'Escape') return drop(); const b = S.boxes.find(q => q.id === e.target.dataset?.b), d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!b) return;
     if (d) { e.preventDefault(); const s = r5(e.shiftKey ? b.s : b.s + d / 12), t = r5(b.e + (e.shiftKey ? d / 2 : d / 12)); if (free(s, t, b)) { b.s = s; b.e = t; sync(); nodes.get(b.id).focus(); fire('moved'); } }
     if (e.key === 'Delete') removeBox(b);
   };
-  const ro = globalThis.ResizeObserver ? new ResizeObserver(() => { const h = P.clientHeight; if (h && h !== H && !g && !st) { H = h; settle(); lines = [...idle.b]; wait_(); draw(); } }) : null; ro?.observe(P);
-  async function finger(from, path) { // the guide's own finger uses the very same rules
-    if (g || st || moving) return; const G = $('#ghost', P), x = (P.clientWidth || 320) * .55; let y = from; const put = () => G.style.transform = `translate(${x}px,${y}px)`;
+  const first = S.at ?? (S.tour >= 0 ? 9.3 : S.day === TODAY ? S.now : Math.max(9, S.boxes[0]?.s ?? 9)); S.at = null; setT(S.whole ? H : big(), first, H * .3);
+  const ro = globalThis.ResizeObserver ? new ResizeObserver(() => { const h = P.clientHeight, w = P.clientWidth; if (!h || h === H && w === W || g || st || moving) return; const wh = whole(), v = idle.inv(sc()); H = h; W = w; setT(wh ? H : Math.max(T, H * 1.6), v, 0); }) : null; ro?.observe(P);
+
+  async function finger(v, path) { // the guide's own finger uses the very same rules
+    if (g || st || moving || dead) return; if (whole()) { setT(big(), v, H * .3); } const want = idle.pos(v) - H * .35; if (Math.abs(sc() - want) > H * .3 || idle.pos(v) < sc() + 20 || idle.pos(v) > sc() + H - 80) { P.scrollTo?.({ top: Math.max(0, want), behavior: calm() ? 'auto' : 'smooth' }); await wait(calm() ? 30 : 450); }
+    const G = $('#ghost', P); let x = W * .52, cy = idle.pos(v) - sc(); const put = () => G.style.transform = `translate(${x}px,${cy + sc()}px)`;
     put(); G.style.visibility = 'visible'; await mv(G, [{ opacity: 0 }, { opacity: 1 }], 300, null);
-    if (!dead && press(y, x)) {
-      for (const [to, ms] of path) { const y0 = y, y1 = to ? to() : y, t0 = now(); if (to) await new Promise(res => { const f = () => { const q = Math.min(1, (now() - t0) / ms); y = y0 + (y1 - y0) * q; put(); if (!dead) slide(y); q < 1 && !dead ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); }); else await wait(ms); if (dead) return; }
+    if (!armed) { await mv(G, [{ scale: 1 }, { scale: .7 }, { scale: 1 }], 200, null); await wait(calm() ? 10 : 90); if (dead || armed) return; arm(true); }
+    if (!dead && press(x, cy)) {
+      for (const [to, ms] of path) { const a = [x, cy], z = to ? to(x, cy) : a, t0 = now(); if (to) await new Promise(res => { const f = () => { const q = Math.min(1, (now() - t0) / ms); x = a[0] + (z[0] - a[0]) * q; cy = a[1] + (z[1] - a[1]) * q; put(); if (!dead) slide(x, cy); q < 1 && !dead ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); }); else await wait(ms); if (dead) return; }
       lift(true);
     } G.style.visibility = 'hidden';
   }
   page = {
-    sync, drop, pending: () => !!pend, busy: () => !!(g || st), geometry: () => ({ H, lines, amp, fy, mk, oh, pend, se }),
-    show: (a, b) => finger(idle.pos(a), [[null, 80], [() => idle.pos(b), 750], [null, 150]]),
-    showStart: h => finger(idle.pos(h + .5), [[null, 900], [() => g.top + g.Q * 2.5, 500], [null, 1000], [() => g.top + g.q * g.N + g.F * 1.5, 400], [null, 350]]),
-    showLonger: () => pend && finger(idle.pos(pend.s + .5), [[null, 80], [() => idle.pos(pend.s + 1.5), 900], [null, 250]])
+    sync, look, drop: () => arm(false), pending: () => !!pend, armed: () => armed, busy: () => !!(g || st), geometry: () => ({ H, T, W, lines, amp, fy, pend, se, g, sc: sc(), whole: whole(), shifts: [...nodes].map(([id, n]) => [id, n._x]) }),
+    show: (a, b) => finger(a, [[null, 80], [(x, cy) => [x, cy + idle.pos(b) - idle.pos(a)], 850], [null, 200]]),
+    showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [() => [g.bx + 34, g.ftop + g.F * 1.5 - sc()], 500], [null, 450]]),
+    showLonger: () => pend && finger(pend.s + .5, [[null, 80], [(x, cy) => [x, cy + idle.pos(pend.s + 1) - idle.pos(pend.s)], 900], [null, 250]])
   };
-  offPage = () => { dead = true; ro?.disconnect(); page = null; };
+  offPage = () => { dead = true; S.whole = whole(); clearTimeout(hintT); forget(); ro?.disconnect(); page = null; };
   sync();
 }
-function removeBox(b) { const keep = b; S.boxes = S.boxes.filter(x => x !== b); closeSheet(); page?.sync(); toast('Removed.', () => { if (free(keep.s, keep.e)) { S.boxes.push(keep); page?.sync(); } }); }
+function removeBox(b) { const d = S.day; S.boxes = S.boxes.filter(x => x !== b); closeSheet(); page?.sync(); toast('Removed.', () => { if (!S.plan[d].some(x => b.s < x.e - 1e-6 && b.e > x.s + 1e-6)) { S.plan[d].push(b); page?.sync(); } }); }
 
 /* ---------- sheets ---------- */
 const sheet = $('#sheet'), card = $('#card'), scrim = $('#scrim'); let onSheet = {}, onCard = {};
@@ -295,7 +356,7 @@ function addByHand() {
   page?.drop(); let s = 9; while (s < 23.5 && !free(s, s + .5)) s = r5(s + 1 / 12); let n = free(s, s + 1) ? 1 : .5;
   const set = (a, l) => { s = r5(Math.max(0, Math.min(23.5, a))); n = Math.max(.5, l); $('#s').value = hhmm(s); $('#len').textContent = dur(n); const ok = free(s, s + n); $('#okb').disabled = !ok; $('#clash').textContent = ok ? '' : whyNot(s, s + n); };
   openSheet(top_('Add a box', 'The same as a glide, by hand') + timeRows(s, s + n) + `<button class="btn go wide" id="okb" data-a="ok">Choose the task</button><button class="btn wide" style="margin-top:8px" data-a="fill">Fill my day for me</button>`,
-    { s: x => set(s + x.dataset.v / 12, n), len: x => set(s, n + x.dataset.v / 2), ok: () => { const b = box(s, s + n, null, 0); S.boxes.push(b); page?.sync(); chooseTask(b, true); }, fill: () => { const was = S.boxes; S.boxes = was.concat(sample().filter(n => free(n.s, n.e))); closeSheet(); page?.sync(); toast('Deep work first, then the rest.', () => { S.boxes = was; page?.sync(); }); } });
+    { s: x => set(s + x.dataset.v / 12, n), len: x => set(s, n + x.dataset.v / 2), ok: () => { const b = box(s, s + n, null, 0); S.boxes.push(b); page?.sync(); chooseTask(b, true); }, fill: () => { const was = S.boxes, d = S.day; S.boxes = was.concat(sample().filter(n => free(n.s, n.e))); closeSheet(); page?.sync(); toast('Deep work first, then the rest.', () => { S.plan[d] = was; page?.sync(); }); } });
   $('#s').onchange = () => set(unclock($('#s').value, s), n);
 }
 
@@ -401,7 +462,7 @@ function shutdown() {
   S.notes.forEach(n => Q.push({ h: `“${esc(n)}”`, p: 'You caught this thought today. Where does it go?', b: () => opts([['p', 'A project'], ['s', 'Tomorrow’s small tasks'], ['d', 'A date'], ['x2', 'Delete it']]) }));
   Q.push({ h: 'Invoices: two are left', p: 'Give the rest a place, so you can stop thinking about it.', b: () => opts([['a', 'Tomorrow'], ['b', 'Another day'], ['c', 'Holding list'], ['d', 'Drop it']]) },
     { h: 'Your daily habits', b: () => ['Read 20 pages', 'Walk for 30 minutes', 'Phone out of the bedroom'].map(t => `<button class="mile" data-q="h" aria-pressed="false"><span class="tick">${TICK}</span>${t}</button>`).join('') + nextB(), on: (x, q) => { if (q === 'h') { x.setAttribute('aria-pressed', x.getAttribute('aria-pressed') !== 'true'); return false; } } },
-    { h: 'Tomorrow', p: 'Friday has 2 h of deep work booked.', b: () => opts([['f', 'Fill my day'], ['l', 'Plan it in the morning']]) },
+    { h: 'Tomorrow', p: `Friday has ${dur(dayDeep(8))} of deep work planned.`, b: () => opts([['f', 'Fill my day'], ['l', 'Plan it in the morning']]) },
     { h: 'And this evening?', p: 'Pick one or two. They have no times.', b: () => `<div class="row w">${['Walk', 'Read a novel', 'Cook', 'Call family', 'Football'].map(t => `<button class="pill" data-q="e" aria-pressed="false">${t}</button>`).join('')}</div>` + nextB('Shutdown complete'), on: (x, q) => { if (q !== 'e') return; const o = x.getAttribute('aria-pressed') !== 'true'; if (o && eve.length > 1) return false; o ? eve.push(x.textContent) : eve.splice(eve.indexOf(x.textContent), 1); x.setAttribute('aria-pressed', o); return false; } });
   questions(Q, () => fold(eve));
 }
@@ -413,8 +474,50 @@ async function fold(eve) { // the day's boxes gather into one line: once a day, 
   bars.forEach(n => n.remove()); msg.style.opacity = ''; appear([...msg.children], 60); f.onclick = e => { if (e.target.closest('[data-x]')) { go('week', 'hours', true); f.inert = true; mv(f, [{ opacity: 1 }, { opacity: 0 }], 260, null).then(() => f.classList.remove('on')); } };
 }
 
+/* ---------- the same page from further away: a week and a month on one sheet each ---------- */
+const DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], openDay = (d, at, el_) => { S.day = d; S.at = at ?? null; S.whole = false; go('today', 'plan', true); if (el_) mv(pane, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], 380); };
+const dayDeep = d => S.plan[d].reduce((t, b) => t + (kind(b) === 'deep' ? b.e - b.s : 0), 0), dayShallow = d => S.plan[d].reduce((t, b) => t + (kind(b) === 'shallow' ? b.e - b.s : 0), 0);
+/* glide to look, tap to open. The part under the finger swells and its neighbors give way */
+function peek(box_, { paint, read, open, say }) {
+  let f = null, amp = 0, raf = 0, last = 0, dead = false, said = ''; const p = { x: 0, y: 0 }; paint(p, 0);
+  const frame = ts => { raf = 0; if (dead) return; const dt = Math.min(50, ts - (last || ts - 16)); last = ts; if (f) { const k = calm() ? 1 : 1 - Math.exp(-dt / 45); p.x += (f.x - p.x) * k; p.y += (f.y - p.y) * k; } const w = f?.go && !calm() ? 1 : 0; amp += (w - amp) * (1 - Math.exp(-dt / 80)); if (Math.abs(w - amp) < .004) amp = w; paint(p, amp); if (f || amp !== w) raf = requestAnimationFrame(frame); else last = 0; };
+  const run_ = () => { if (!raf) raf = requestAnimationFrame(frame); }, XY = e => { const r = box_.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const tell = () => { const t = read(f); if (t !== said) { said = t; say.innerHTML = t; say.style.visibility = 'visible'; try { navigator.vibrate?.(4); } catch {} } };
+  box_.onpointerdown = e => { if (f || e.button > 0) return; const q = XY(e); f = { ...q, id: e.pointerId, x0: q.x, y0: q.y }; p.x = q.x; p.y = q.y; try { box_.setPointerCapture(e.pointerId); } catch {} };
+  box_.onpointermove = e => { if (f?.id !== e.pointerId) return; const q = XY(e); f.x = q.x; f.y = q.y; if (!f.go && Math.hypot(q.x - f.x0, q.y - f.y0) < 8) return; f.go = true; tell(); run_(); };
+  box_.onpointerup = e => { if (f?.id !== e.pointerId) return; const q = f; f = null; said = ''; say.style.visibility = 'hidden'; run_(); if (!q.go) open(q); };
+  box_.onpointercancel = () => { f = null; said = ''; say.style.visibility = 'hidden'; run_(); };
+  offPage = () => { dead = true; };
+}
+const G2 = (d, w) => Math.exp(-((d / w) ** 2));
+V['week.plan'] = () => {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => S.week + i); pane.className = 'page';
+  pane.innerHTML = `<div class="tip"><span class="s">Glide across to look. Tap a day to open it.</span></div><div class="wsheet" id="wk">${[6, 9, 12, 15, 18, 21].map(h => `<b class="wl num" data-h="${h}">${h}:00</b><i class="wr" data-h="${h}"></i>`).join('')}${days.map((d, i) => `<button class="wc${d === TODAY ? ' now' : ''}" data-d="${d}" aria-label="${DN[i]} ${d}, ${dur(dayDeep(d))} deep, ${dur(dayShallow(d))} shallow"><b class="num">${DN[i]}<br>${d}</b><span></span></button>`).join('')}<div class="peek num" id="ws"></div></div>`;
+  const B = $('#wk'), cols = $$('.wc', B), X0 = 40, TOP = 46, W = (B.clientWidth || 340) - X0, H = (B.clientHeight || 480) - TOP - 6, ln = new Lines({ P: H, work: [7, 19], tall: 1.5, low: .55 });
+  cols.forEach((c, i) => { $('span', c).innerHTML = S.plan[days[i]].map(b => `<i class="bx ${kind(b)}" style="--c:${hue(task(b.t))};top:${ln.pos(b.s).toFixed(1)}px;height:${Math.max(3, ln.pos(b.e) - ln.pos(b.s) - 1.5).toFixed(1)}px"><em>${esc(nameOf(b))}</em></i>`).join(''); });
+  $$('.wl,.wr', B).forEach(n => { n.style.top = TOP + ln.pos(+n.dataset.h) + 'px'; });
+  const xs = Array(8).fill(0), hit = f => { let i = 0; while (i < 6 && f.x >= xs[i + 1]) i++; const h = ln.inv(f.y - TOP); return { i, h, b: S.plan[days[i]].find(b => h >= b.s && h < b.e) }; };
+  peek(B, { say: $('#ws'),
+    paint(p, a) { const w = cols.map((_, i) => 1 + a * 3.6 * G2(i + .5 - (p.x - X0) / W * 7, .75)), s = w.reduce((x, y) => x + y, 0); let x = X0; cols.forEach((c, i) => { const v = w[i] / s * W; xs[i] = x; c.style.transform = `translateX(${x.toFixed(1)}px)`; c.style.width = (v - 4).toFixed(1) + 'px'; c.classList.toggle('wide_', v > 92); x += v; }); xs[7] = x; },
+    read(f) { const { i, h, b } = hit(f); return `${DN[i]} ${days[i]}, ${b ? clock(b.s) + ' to ' + clock(b.e) : clock(Math.floor(h))}<small>${b ? esc(nameOf(b)) + (kind(b) === 'deep' ? ', deep' : '') : 'Free'}</small>`; },
+    open(f) { const { i, h, b } = hit(f); openDay(days[i], b ? b.s : h, 1); } });
+  B.onclick = e => { const d = e.target.closest('[data-d]'); if (d && e.detail === 0) openDay(+d.dataset.d, null, 1); };
+};
+V['month.plan'] = () => {
+  pane.className = 'page'; const N = 31, first = 4; // January 2027 starts on a Friday
+  pane.innerHTML = `<div class="tip"><span class="s">Glide over the days to look. Tap one to open it.</span></div><div class="mdn">${DN.map(d => `<span>${d}</span>`).join('')}</div><div class="msheet" id="mo">${Array.from({ length: N }, (_, i) => { const d = i + 1; return `<button class="mc${d === TODAY ? ' now' : ''}" data-d="${d}" aria-label="${d} January, ${dur(dayDeep(d))} deep"><b class="num">${d}</b><span></span></button>`; }).join('')}<div class="peek num" id="msay"></div></div>`;
+  const B = $('#mo'), cells = $$('.mc', B), W = B.clientWidth || 340, H = B.clientHeight || 430, cw = W / 7, ch = H / 5, ln = new Lines({ P: 100, work: [8, 19], tall: 1, low: .06 });
+  const xy = i => [((i + first) % 7) * cw, Math.floor((i + first) / 7) * ch];
+  cells.forEach((c, i) => { const [x, y] = xy(i); Object.assign(c.style, { left: x + 2 + 'px', top: y + 2 + 'px', width: cw - 4 + 'px', height: ch - 4 + 'px' }); $('span', c).innerHTML = S.plan[i + 1].map(b => `<i class="bx ${kind(b)}" style="--c:${hue(task(b.t))};top:${ln.pos(b.s).toFixed(1)}%;height:${(ln.pos(b.e) - ln.pos(b.s)).toFixed(1)}%"></i>`).join(''); });
+  const hit = f => { const c = Math.max(0, Math.min(6, Math.floor(f.x / cw))), r = Math.max(0, Math.min(4, Math.floor(f.y / ch))), d = r * 7 + c - first + 1; return d >= 1 && d <= N ? d : 0; };
+  peek(B, { say: $('#msay'),
+    paint(p, a) { cells.forEach((c, i) => { const [x, y] = xy(i), dx = x + cw / 2 - p.x, dy = y + ch / 2 - p.y, n = Math.hypot(dx / cw, dy / ch), k = a * G2(n, 1.1), push = a * 15 * n * G2(n, 1.5); c.style.transform = a ? `translate(${(dx / cw / (n || 1) * push).toFixed(1)}px,${(dy / ch / (n || 1) * push).toFixed(1)}px) scale(${(1 + .42 * k).toFixed(3)})` : ''; c.style.zIndex = k > .5 ? 3 : 1; }); },
+    read(f) { const d = hit(f); if (!d) return 'January'; const s = dayShallow(d); return `${DN[(d + 3) % 7]} ${d} January<small>${S.plan[d].length ? `${dur(dayDeep(d))} deep${s ? `, ${dur(s)} shallow` : ''}` : 'Nothing planned'}</small>`; },
+    open(f) { const d = hit(f); if (d) openDay(d, null, 1); } });
+  B.onclick = e => { const d = e.target.closest('[data-d]'); if (d && e.detail === 0) openDay(+d.dataset.d, null, 1); };
+};
+
 /* ---------- Week, Month, Goals ---------- */
-const DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const GOALS = [{ n: 'Two steady clients', c: 'blue', why: 'Income I don’t have to chase every month', ms: ['Write the proposal', 'Send it to three firms', 'Hold two calls', 'Agree on terms', 'Sign one client'], done: 2, h: 14, last: 'today' },
   { n: 'New website live', c: 'plum', why: 'People can find me and see the work', ms: ['Plan the pages', 'Write the text', 'Build it', 'Put it online'], done: 1, h: 8, last: 'today' },
   { n: 'Read six hard books', c: 'indigo', why: 'My focus gets stronger', ms: ['Book 1', 'Book 2', 'Book 3', 'Book 4', 'Book 5', 'Book 6'], done: 1, h: 2, last: '16 days ago' }];
@@ -436,9 +539,10 @@ V['week.next'] = () => {
 };
 const dots = (g, on = g.done) => `<div class="ms" style="--c:${HUES[g.c]}" role="img" aria-label="${on} of ${g.ms.length} steps">${g.ms.map((_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
 V['month.goals'] = () => { pane.innerHTML = GOALS.map(g => `<div class="item"><div class="row sp"><h3>${g.n}</h3><b class="num">${g.h} h</b></div>${dots(g)}<small style="display:block;margin-top:8px">${g.last === 'today' ? 'Last worked on today' : `Quiet for ${g.last.replace(' ago', '')}. Want to book it some time?`}</small></div>`).join('') + '<p class="s">Hours are deep work this month.</p>'; };
+const book = (i, j, on) => { const d = 11 + i * 7 + j; if (d > 31) return; const l = S.plan[d]; if (!on) S.plan[d] = l.filter(b => !b.ahead); else if (!l.some(b => b.s < 10.5 && b.e > 9)) l.push(early(i, j)); };
 V['month.ahead'] = () => {
   pane.innerHTML = '<h2>Which mornings are for deep work?</h2><p class="s" style="margin:4px 0 8px">Each one books 90 minutes.</p>' + ['11 January', '18 January', '25 January', '1 February'].map((w, i) => `<div class="item"><div class="row sp" style="margin-bottom:8px"><h3>Week of ${w}</h3><small class="num">${dur(S.ahead[i].length * 1.5)}</small></div><div class="days">${DN.slice(0, 5).map((d, j) => `<button data-i="${i}" data-j="${j}" aria-pressed="${S.ahead[i].includes(j)}">${d}</button>`).join('')}</div></div>`).join('');
-  pane.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const a = S.ahead[b.dataset.i], j = +b.dataset.j, on = !a.includes(j); on ? a.push(j) : a.splice(a.indexOf(j), 1); b.setAttribute('aria-pressed', on); $('small', b.closest('.item')).textContent = dur(a.length * 1.5); if (!on) toast('Booking removed.', () => { a.push(j); again(); }); };
+  pane.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const a = S.ahead[b.dataset.i], j = +b.dataset.j, on = !a.includes(j); on ? a.push(j) : a.splice(a.indexOf(j), 1); book(+b.dataset.i, j, on); b.setAttribute('aria-pressed', on); $('small', b.closest('.item')).textContent = dur(a.length * 1.5); if (!on) toast('Booking removed.', () => { a.push(j); book(+b.dataset.i, j, true); again(); }); };
 };
 let openG = 0;
 V['goals.season'] = () => {
@@ -455,29 +559,31 @@ V['goals.projects'] = () => {
   };
 };
 
-/* ---------- the guide: ten small steps, each one done by hand ---------- */
+/* ---------- the guide: eleven small steps, each one done by hand ---------- */
 const coach = $('#coach'), welcome = $('#welcome'); let startAt = 11, held = false;
 const nextFree = () => { let h = Math.max(9, Math.ceil(Math.max(9, ...S.boxes.map(b => b.e)))); while (h < 23 && !free(h, h + 1)) h++; return h; };
 const tourBox = () => { let b = sortB().find(x => task(x.t) && !task(x.t).rest); if (!b) { b = free(9, 10) ? box(9, 10, 'prop') : box(nextFree(), nextFree() + 1, 'prop'); S.boxes.push(b); } return b; };
 const click = s => () => $(s)?.click();
 const STEPS = [
-  { on: 'made', t: 'Make a box', p: () => 'Press on <b>9:00</b>, glide down over <b>10:00</b>, then lift. A quick glide takes whole lines, so that’s two hours.', show: () => page?.show(9.5, 10.5) },
+  { on: 'made', t: 'Make a box', p: () => '<b>Double tap</b> the 9:00 line, then glide down over 10:00 and lift. That’s two hours. Until you double tap, the page just scrolls.', show: () => page?.show(9.5, 10.5) },
   { on: 'task', skip: () => !(sheetOpen() && $('#sheet .tasks')), t: 'Give it a job', p: () => 'Pick what this time is for. A task keeps its color everywhere in the app.', show: click('#sheet [data-id=prop]') },
   { on: 'saved', skip: () => !(sheetOpen() && $('#pad')), t: 'Deep or shallow?', p: () => 'Pull the task <b>down for deep</b>: hard work that needs all of you. Leave it <b>up for shallow</b>: work you can pause. Deep is solid, shallow is an outline.', show: () => { $('#pad [data-d="1"]')?.click(); setTimeout(() => $('#sheet [data-a=ok]')?.click(), calm() ? 0 : 900); } },
-  { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `Press on <b>${clock(startAt)}</b> and <b>keep still</b>. The line opens into quarters. Slide to one, keep still again for 5-minute steps, then lift.`, show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showStart(startAt) },
+  { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `<b>Double tap</b> ${clock(startAt)} and <b>keep still</b>. The hour opens into four quarters. Keep still on one, and 5-minute blocks open to its right. Glide into one, then lift.`, show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showStart(startAt) },
   { on: 'saved', skip: () => !page?.pending() && !sheetOpen(), t: 'Then set how long', p: () => 'It’s 30 minutes so far. Press on it and <b>glide down</b>. Each step adds 30 minutes. Lift, then give it a job.', show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showLonger() },
-  { on: 'changed', t: 'Change your mind', p: () => 'Drag a box to move it, or tap it to change it. Plans break, and fixing one is part of the method.', show: () => { const b = S.boxes[0]; if (b) editBox(b); }, next: 1 },
-  { on: 'answered', enter: () => { const b = tourBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'The quiet dot', p: () => 'Now you’re working, in another app. Every 30 minutes this dot appears without a sound. Tap it, then <b>On it</b>. You can also ignore it.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(700); } $('#fan [data-f=on]')?.click(); } },
+  { on: 'changed', t: 'Change your mind', p: () => 'Tap a box to change it. To move it, keep still on it until it lifts, then drag. Plans break, and fixing one is part of the method.', show: () => { const b = S.boxes[0]; if (b) editBox(b); }, next: 1 },
+  { on: 'closer', enter: () => { closeSheet(); app.classList.add('tz'); }, t: 'Near and far', p: () => 'Scroll through your hours as usual. Tap <b>Whole day</b>, or pinch, to see them on one sheet.', show: () => page?.look(), next: 1 },
+  { on: 'answered', enter: () => { app.classList.remove('tz'); const b = tourBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'The quiet dot', p: () => 'Now you’re working, in another app. Every 30 minutes this dot appears without a sound. Tap it, then <b>On it</b>. You can also ignore it.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(700); } $('#fan [data-f=on]')?.click(); } },
   { on: 'ended', enter: () => { boxEnd(tourBox()); }, t: 'When the box ends', p: () => 'Say how it went and leave yourself one line. Next time you’ll know exactly where to start.', show: async () => { $('#q1') && ($('#q1').value = 'Stopped at the price table.'); ($('#ask [data-q=n]') || $('#ask [data-q=done]'))?.click(); } },
   { enter: () => go('today', 'journal', true), t: 'Plan, and what happened', p: () => 'The Journal keeps what you really did, next to what you planned. That gap teaches you how long things take.', next: 1 },
-  { t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> deep hours, a short review, next week.<br><b>Month:</b> goals and early bookings.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
+  { t: 'Where things live', p: () => '<b>Today:</b> plan, now and journal.<br><b>Week:</b> seven days on one sheet, your hours and a short review.<br><b>Month:</b> the month on one sheet, goals and early bookings.<br><b>Goals:</b> what all of it is for.<br>Tap <b>?</b> on any screen for help.', next: 1, last: 1 }];
 function fire(ev, d) {
   if (S.tour < 0) return; const s = STEPS[S.tour];
   if (ev === 'start') held = true;
-  if (S.tour === 0 && ev === 'start') return coachText('You kept still, so the line opened. That’s for exact starts, and it comes soon. Tap <b>Cancel</b>, then glide down without waiting.');
+  if (S.tour === 0 && ev === 'start') return coachText('You kept still, so the hour opened. That’s for exact starts, and it comes soon. Tap <b>Cancel</b>, double tap again and glide down without waiting.');
   if (S.tour === 0 && ev === 'cancel') return coachText(s.p());
-  if (S.tour === 3 && ev === 'saved') { if (held) return later(() => step(5)); startAt = nextFree(); return coachText(`A quick touch takes the whole hour. Press on <b>${clock(startAt)}</b> and keep still until the line opens.`); }
+  if (S.tour === 3 && ev === 'saved') { if (held) return later(() => step(5)); startAt = nextFree(); return coachText(`A quick touch takes the whole hour. <b>Double tap</b> ${clock(startAt)} and keep still until the hour opens.`); }
   if (S.tour === 4 && ev === 'cancel') return step(3);
+  if (S.tour === 6 && ev === 'whole') return coachText('That’s all 24 hours. The week and the month have a sheet like this too. <b>Tap an hour</b> to go back in.');
   if (S.tour === 5 && (ev === 'moved' || ev === 'closed')) return later(() => step(6));
   if (s.on === ev) later(() => step(S.tour + 1));
 }
@@ -491,17 +597,17 @@ function step(i) {
 }
 coach.onclick = e => { const c = e.target.closest('[data-c]')?.dataset.c; if (c === 'skip') endTour(); if (c === 'next') { closeSheet(); step(S.tour + 1); } if (c === 'show') STEPS[S.tour].show(); };
 function quiet() { run++; closeSheet(); [other, ask, $('#fold'), welcome].forEach(x => { x.classList.remove('on', 'ask'); }); card.classList.remove('on'); dot.style.visibility = fan.style.visibility = 'hidden'; $('#toast').replaceChildren(); }
-function startTour() { quiet(); S.boxes = []; S.acts = []; S.now = 8.5; S.tour = 0; app.classList.add('touring'); step(0); go('today', 'plan', true); }
-function endTour() { S.tour = -1; quiet(); coach.hidden = true; app.classList.remove('touring'); store('dw-tour', '1'); reset(14.5); toast('This is a sample day. Glide on any empty line, or keep still for an exact start.'); }
+function startTour() { quiet(); S.day = TODAY; S.whole = false; S.boxes = []; S.acts = []; S.now = 8.5; S.tour = 0; app.classList.add('touring'); step(0); go('today', 'plan', true); }
+function endTour() { S.tour = -1; quiet(); coach.hidden = true; app.classList.remove('touring', 'tz'); store('dw-tour', '1'); reset(14.5); toast('This is a sample day. Double tap any empty line to start a box.'); }
 function hello() {
   welcome.innerHTML = `<div><svg viewBox="0 0 300 170" role="img" aria-label="A lined page with an hour on each line, one solid box and one outlined box">${[0, 1, 2, 3, 4, 5].map(i => { const y = 15 + i * 28, o = 26 * Math.exp(-(((y + 14 - 85) / 34) ** 2)); return `<path d="M${46 + o} ${y}H300" stroke="var(--line)"/>` + (i < 5 ? `<text x="${38 + o}" y="${y + 19}" text-anchor="end" font-size="13" fill="var(--mute)">${9 + i}:00</text>` : ''); }).join('')}<path d="M46 0${Array.from({ length: 35 }, (_, k) => `L${(46 + 26 * Math.exp(-(((k * 5 - 85) / 34) ** 2))).toFixed(1)} ${k * 5}`).join('')}" fill="none" stroke="var(--now)" stroke-width="2.5"/><rect x="92" y="17" width="206" height="52" rx="8" fill="${HUES.blue}"/><text x="108" y="48" fill="#fff" font-size="15" font-weight="700">Deep work is solid</text><rect x="93" y="102" width="204" height="24" rx="7" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="108" y="119" fill="var(--ink)" font-size="14">Shallow is an outline</text></svg>
-    <h1 style="font-size:29px">Give every hour a job, then see how the day really went</h1><ul><li><b>Plan</b><span>Glide a finger down a lined page.</span></li><li><b>Work</b><span>The phone stays quiet while you focus.</span></li><li><b>Look back</b><span>One line at each switch shows the truth.</span></li></ul>
+    <h1 style="font-size:29px">Give every hour a job, then see how the day really went</h1><ul><li><b>Plan</b><span>Double tap, then glide down a lined page.</span></li><li><b>Work</b><span>The phone stays quiet while you focus.</span></li><li><b>Look back</b><span>One line at each switch shows the truth.</span></li></ul>
     <div class="stack"><button class="btn go" data-w="tour">Show me how</button><button class="btn" data-w="skip">Look around first</button></div><p class="s" style="margin-top:14px;text-align:center">A design prototype with sample data</p></div>`;
   welcome.classList.add('on'); welcome.inert = false; welcome.onclick = e => { const w = e.target.closest('[data-w]')?.dataset.w; if (w === 'tour') startTour(); if (w === 'skip') endTour(); };
 }
 
 /* ---------- menu, help, settings ---------- */
-function reset(now) { S.now = now; S.boxes = sample(); S.acts = history(now); S.lines = { ...LINES }; go('today', 'plan', true); }
+function reset(now) { S.now = now; S.day = TODAY; S.whole = false; S.plan = month(); S.ahead = AHEAD.map(a => [...a]); S.acts = history(now); S.lines = { ...LINES }; go('today', 'plan', true); }
 const TRY = [['A check-in arrives', () => { reset(14.5); S.acts = history(14); moment('card'); }], ['The dot in deep work', () => { reset(9.5); S.acts = []; S.lines = {}; moment('dot'); }], ['A box ends', () => { reset(10.9); S.acts = history(10.5); boxEnd(S.boxes[0]); }], ['Running over', () => { reset(14.5); go('today', 'now'); over(cur()); }], ['Close the day', () => { reset(17); shutdown(); }]];
 function menu() {
   const lk = root.dataset.look || '';
@@ -510,12 +616,12 @@ function menu() {
     <div class="row sp" style="margin-top:8px"><span>Reduced motion</span><button class="pill" data-a="calm" aria-pressed="${calm()}">${calm() ? 'On' : 'Off'}</button></div>
     <div class="row sp" style="margin-top:8px"><span>Today’s page</span><button class="pill" data-a="clear">Empty it</button></div>
     <p class="s" style="margin-top:16px">This is a design prototype with sample data. A web page can’t float over other apps, so those parts appear over a simulated one.</p>`, {
-    tour: startTour, try: x => { closeSheet(); quiet(); TRY[x.dataset.i][1](); }, clear: () => { const was = S.boxes; S.boxes = []; closeSheet(); go('today', 'plan'); toast('The page is empty.', () => { S.boxes = was; page?.sync(); }); },
+    tour: startTour, try: x => { closeSheet(); quiet(); TRY[x.dataset.i][1](); }, clear: () => { const was = S.plan[TODAY]; S.day = TODAY; S.boxes = []; closeSheet(); go('today', 'plan'); toast('The page is empty.', () => { S.plan[TODAY] = was; page?.sync(); }); },
     look: x => { look(x.dataset.v); store('dw-look', x.dataset.v); $$('[data-a=look]', sheet).forEach(b => b.setAttribute('aria-pressed', b === x)); }, calm: x => { calmSet = !calm(); store('dw-calm', calmSet ? '1' : '0'); setCalm(); x.setAttribute('aria-pressed', calm()); x.textContent = calm() ? 'On' : 'Off'; } });
 }
 const look = v => v ? root.dataset.look = v : delete root.dataset.look, setCalm = () => root.classList.toggle('calm', calm());
 app.addEventListener('click', e => {
-  const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'add') addByHand(); if (m === 'menu') menu();
+  const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'add') addByHand(); if (m === 'zoom') page?.look(); if (m === 'prev') stepDay(-1); if (m === 'next') stepDay(1); if (m === 'menu') menu();
   if (m === 'help') { const [h, l] = HELP[S.tab + '.' + S.sub[S.tab]]; openSheet(top_(h) + `<ul>${l.map(t => `<li class="item" style="padding:12px 0">${t}</li>`).join('')}</ul><button class="btn wide" style="margin-top:8px" data-a="tour">Start the guide</button>`, { tour: startTour }); }
 });
 look(store('dw-look') || ''); { const c = store('dw-calm'); if (c) calmSet = c === '1'; } setCalm(); osCalm.addEventListener?.('change', setCalm);

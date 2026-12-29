@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Deep work app prototype</title>
-<meta name="claude:search" content="A tappable phone prototype of a deep work planning app, with sample data and a guided tour. A person plans the day on a lined 24-hour notebook page by gliding a finger down the hours, gives each box a task and marks it deep or shallow, answers a quiet check-in, writes a journal line, and looks back at the week, month and goals. Each task has its own color: deep work is solid, shallow work is an outline.">
+<meta name="claude:search" content="A tappable phone prototype of a deep work planning app, with sample data and a guided tour. A person plans the day on a lined 24-hour notebook page by double tapping and gliding a finger down the hours, gives each box a task and marks it deep or shallow, answers a quiet check-in, writes a journal line, and looks back at the week, month and goals. Each task has its own color: deep work is solid, shallow work is an outline.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..700&display=swap" rel="stylesheet">
@@ -42,7 +42,7 @@ small,.s{font-size:14px;color:var(--mute)}
 
 #app{position:relative;height:100%;background:var(--bg);overflow:clip;display:flex;flex-direction:column;isolation:isolate}
 #main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.head{flex:none;display:flex;align-items:center;gap:6px;padding:10px 8px 6px 18px}
+.head{flex:none;display:flex;align-items:center;gap:2px;padding:10px 8px 6px 18px}
 .head div{flex:1}.head small{display:block}
 .ic{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-size:20px;font-weight:600;color:var(--mute)}
 .ic svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
@@ -85,38 +85,65 @@ small,.s{font-size:14px;color:var(--mute)}
 .rest{background:var(--soft);color:var(--mute);font-weight:500}
 .none{background:var(--bg);color:var(--mute);box-shadow:inset 0 0 0 1.5px var(--mute);font-weight:500}
 
-/* the notebook page */
-#sum{flex:none;display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 10px 0 18px}
-#sum .pill{min-height:40px}
-#page{position:relative;flex:1;min-height:0;margin:0 14px 8px 6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;overflow:clip;overflow-clip-margin:12px}
-#page .ln{position:absolute;left:44px;right:-70px;top:0;height:1px;background:var(--line);pointer-events:none}
-#page svg{position:absolute;left:0;top:0;width:130px;height:100%;overflow:visible;pointer-events:none;z-index:4}
-#page polyline{fill:none;stroke:var(--mute);stroke-width:1.5;opacity:.55}
-#page.touch polyline{stroke:var(--now);stroke-width:2.5;opacity:1}
-#page .lb{position:absolute;left:0;top:0;width:38px;height:18px;line-height:18px;text-align:right;font-size:13px;color:var(--mute);transform-origin:right center;pointer-events:none;z-index:5}
-#page .lb.near{color:var(--ink);font-weight:700}
-#page .lb.near span{background:var(--bg);border-radius:6px;padding:1px 4px;margin-right:-4px}
-#page .bx{position:absolute;left:56px;right:0;top:0;border-radius:8px;overflow:hidden;contain:strict;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font-size:15px;line-height:1.15;z-index:2;cursor:grab;transition:background-color .3s,color .3s}
-#page .bx small{font-size:13px;color:inherit;font-weight:500;flex:none}
-#page .bx.sm{font-size:13px;line-height:1}#page .bx.xs>*{visibility:hidden}
-#page .bx.held{z-index:3;outline:3px solid var(--now);outline-offset:1px}
-#sel{position:absolute;left:56px;right:0;top:0;border-radius:8px;background:color-mix(in srgb,var(--now) 20%,transparent);box-shadow:inset 0 0 0 2px var(--now);z-index:3;pointer-events:none;visibility:hidden}
-.ce{position:absolute;left:56px;right:0;top:0;height:1px;background:color-mix(in srgb,var(--now) 45%,transparent);z-index:4;pointer-events:none;opacity:0;transition:opacity .16s}
-.ce.on{opacity:1}.ce.q{background:var(--now)}
-.ce b{position:absolute;left:12px;top:0;line-height:1;font-size:15px;font-weight:500;color:var(--ink)}
-.ce.me b{font-weight:800;font-size:17px}
+/* the notebook page: it scrolls, and a double tap arms it */
+#sum{flex:none;display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 10px 4px 18px}
+#sum .pill{min-height:40px;padding:0 13px}#sums{line-height:1.2;font-size:13px}
+.touring.tz #sum{display:flex}
+#pagew{position:relative;flex:1;min-height:0;margin:0 0 0 6px;overflow:clip}
+#page{position:absolute;inset:0;overflow-x:clip;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;user-select:none;-webkit-user-select:none;scrollbar-width:none}
+#page::-webkit-scrollbar{display:none}
+.armed #page{touch-action:none}
+#day{position:relative;margin-right:14px}
+.whole #page{cursor:zoom-in;touch-action:none}.armed #page{cursor:crosshair}
+#day .ln{position:absolute;left:44px;right:-70px;top:0;height:1px;background:var(--line);pointer-events:none}
+#day svg{position:absolute;left:0;top:0;width:130px;height:100%;overflow:visible;pointer-events:none;z-index:4}
+#day polyline{fill:none;stroke:var(--mute);stroke-width:1.5;opacity:.55}
+.armed #day polyline,.touch #day polyline{stroke:var(--now);stroke-width:2.5;opacity:1}
+#day .lb{position:absolute;left:0;top:0;width:38px;height:18px;line-height:18px;text-align:right;font-size:13px;color:var(--mute);transform-origin:right center;pointer-events:none;z-index:5}
+#day .lb.near{color:var(--ink);font-weight:700}
+#day .lb.near span{background:var(--bg);border-radius:6px;padding:1px 4px;margin-right:-4px}
+#day>.bx{position:absolute;left:56px;right:0;top:0;border-radius:10px;overflow:hidden;contain:strict;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;font-size:16px;line-height:1.15;z-index:2;cursor:pointer;touch-action:inherit;transition:background-color .3s,color .3s}
+#day>.bx small{font-size:14px;color:inherit;font-weight:500;flex:none}
+#day>.bx.lg{align-items:flex-start;padding-top:13px;font-size:17px}
+#day>.bx.sm{font-size:13px;line-height:1;border-radius:7px}#day>.bx.sm small{font-size:13px}#day>.bx.xs{border-radius:4px}#day>.bx.xs>*{visibility:hidden}
+#day>.bx.held{z-index:3;outline:3px solid var(--now);outline-offset:1px}
+#sel{position:absolute;left:56px;right:0;top:0;border-radius:10px;background:color-mix(in srgb,var(--now) 20%,transparent);box-shadow:inset 0 0 0 2px var(--now);z-index:3;pointer-events:none;visibility:hidden}
+/* an open hour: each quarter has its own color, and its 5-minute blocks are three shades of it */
+.qb{position:absolute;left:0;top:0;z-index:5;border-radius:12px;display:grid;align-items:center;padding:0 0 0 14px;font-style:normal;font-size:16px;font-weight:600;color:#16211f;background:oklch(.86 .085 var(--h));pointer-events:none;opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
+.qb.on{opacity:1;visibility:visible;transition-delay:0s}
+.qb.me{box-shadow:0 0 0 3px var(--ink);font-weight:700;font-size:19px;z-index:6}.qb.from{font-weight:700;font-size:18px}
+.fb{z-index:6}.fb[data-k="0"]{background:oklch(.92 .06 var(--h))}.fb[data-k="1"]{background:oklch(.84 .1 var(--h))}.fb[data-k="2"]{background:oklch(.76 .125 var(--h))}.fb.me{z-index:7}
+.qb.no{background:var(--soft);color:var(--mute);font-weight:400;text-decoration:line-through}
 #sel.stop{box-shadow:inset 0 0 0 4px var(--now)}
 #sel.no{background:color-mix(in srgb,var(--mute) 14%,transparent);box-shadow:inset 0 0 0 2px var(--mute)}
-#sel b{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;line-height:1.1;white-space:nowrap}
-#pend{position:absolute;left:56px;right:0;top:0;z-index:6;background:var(--bg);border-radius:18px;padding:10px 0;transition:opacity .16s}
-#pend p{margin:0 0 8px;font-size:15px}#pend .btn{min-height:48px;padding:0 10px}
-#page.touch #pend{opacity:0;pointer-events:none}
+#sel b{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;line-height:1.1;white-space:nowrap}
+#pend{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px 12px 12px;transition:opacity .16s}
+.armed #pend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#pend p{flex:1 1 180px;font-size:15px;line-height:1.35}#pend .row{flex:1 1 100%}#pend .btn{min-height:46px;padding:0 16px}
+.touch #pend{opacity:0;pointer-events:none}
 .step input{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;min-width:92px;height:46px;text-align:center}
+/* a week or a month on one sheet */
+.tip{flex:none;height:54px;padding:0 18px;display:flex;align-items:center}
+.wsheet,.msheet{position:relative;flex:1;min-height:0;margin:0 10px 10px 8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.wl{position:absolute;left:0;width:34px;text-align:right;font-size:13px;font-weight:500;color:var(--mute);transform:translateY(-50%);pointer-events:none}
+.wr{position:absolute;left:40px;right:0;height:1px;background:var(--line);pointer-events:none}
+.wc{position:absolute;left:0;top:0;bottom:6px;contain:strict;text-align:center;border-radius:10px}
+.wc>b{display:block;height:46px;font-size:13px;font-weight:500;line-height:1.3;padding-top:4px;color:var(--mute)}
+.wc.now>b,.mc.now>b{color:var(--ink);font-weight:700}.wc.now>b::after{content:"";display:block;width:18px;height:3px;border-radius:2px;background:var(--now);margin:1px auto 0}
+.wc>span{position:absolute;left:0;right:0;top:46px;bottom:0}
+.wc .bx,.mc .bx{position:absolute;left:0;right:0;border-radius:5px;overflow:hidden}
+.wc em{display:none;font-style:normal;font-size:13px;line-height:1.1;text-align:left;padding:4px 7px;white-space:nowrap}.wc.wide_ em{display:block}
+.mdn{flex:none;display:grid;grid-template-columns:repeat(7,1fr);margin:0 10px 4px 8px;text-align:center;font-size:13px;color:var(--mute)}
+.mc{position:absolute;contain:strict;border-radius:10px;background:var(--soft);z-index:1}
+.mc>b{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:13px;line-height:1;font-weight:500;color:var(--mute)}
+.mc.now{box-shadow:inset 0 0 0 2px var(--now)}
+.mc>span{position:absolute;left:5px;right:5px;top:21px;bottom:5px}.mc .bx{border-radius:3px}.mc .shallow{box-shadow:inset 0 0 0 1.5px var(--cx)}.mc .rest,.wc .rest{background:var(--line)}
+.peek{position:absolute;left:50%;top:-54px;transform:translateX(-50%);z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:7px 16px;font-weight:600;font-size:16px;line-height:1.3;text-align:center;white-space:nowrap;visibility:hidden}#msay{top:-78px}.peek small{display:block;color:inherit;opacity:.85}
 #say small{display:block;font-size:14px;font-weight:500;color:inherit;opacity:.85}
-#say{text-align:center;position:absolute;left:50%;top:0;z-index:7;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 16px;font-weight:600;font-size:17px;white-space:nowrap;visibility:hidden}
+#say{text-align:center;position:absolute;left:50%;top:0;z-index:8;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 16px;font-weight:600;font-size:17px;white-space:nowrap;visibility:hidden}
 #nowl{position:absolute;left:50px;right:0;top:-1px;height:2px;background:var(--now);z-index:3;pointer-events:none}
 #nowl::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:5px;background:var(--now)}
-#ghost{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid var(--now);background:color-mix(in srgb,var(--now) 30%,transparent);z-index:8;pointer-events:none;visibility:hidden}
+#ghost{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid var(--now);background:color-mix(in srgb,var(--now) 30%,transparent);z-index:9;pointer-events:none;visibility:hidden}
 #empty{position:absolute;left:64px;right:8px;top:0;text-align:center;pointer-events:none;color:var(--mute);z-index:1}
 #empty span{background:var(--bg);padding:4px 10px;border-radius:8px}
 
@@ -206,7 +233,7 @@ small,.s{font-size:14px;color:var(--mute)}
 <main id="app">
   <section id="coach" aria-live="polite" hidden></section>
   <div id="main">
-    <div class="head"><div><h1 id="h"></h1><small id="hs"></small></div><button class="ic" data-m="help" aria-label="How this screen works">?</button><button class="ic" data-m="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 7h14M4 15h14"/></svg></button></div>
+    <div class="head"><div><h1 id="h"></h1><small id="hs"></small></div><button class="ic" data-m="prev" aria-label="Earlier"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7"/></svg></button><button class="ic" data-m="next" aria-label="Later"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M8 4l7 7-7 7"/></svg></button><button class="ic" data-m="help" aria-label="How this screen works">?</button><button class="ic" data-m="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 7h14M4 15h14"/></svg></button></div>
     <div id="subs" role="tablist"></div>
     <div id="pane"></div>
   </div>
