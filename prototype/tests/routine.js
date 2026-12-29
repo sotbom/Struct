@@ -1,5 +1,5 @@
 // node tests/routine.js [oracle.json]   every routine over the whole year: no overlaps, no lost prayers, work in 30-minute steps
-require('../js/routine.js'); const R = globalThis.Routine, fs = require('fs'); let bad = 0, days = 0; const say = (...a) => { if (bad++ < 14) console.log('BAD', ...a); };
+require('../js/routine.js'); const R = globalThis.Routine, fs = require('fs'); let bad = 0, days = 0; const say = (...a) => { if (bad++ < (+process.env.MAX || 14)) console.log('BAD', ...a); };
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, show = q => q.o.map(x => `${hm(x.a)}-${hm(x.b)} ${x.n}`).join('\n  ');
 const span = {};
 for (const w of ['free', 'biz', 'emp']) for (const p of ['home', 'site', 'both']) for (const owl of [false, true]) for (const salah of [false, true]) for (const city of salah ? ['Lahore', 'Karachi', 'Islamabad'] : ['Lahore']) for (const opt of [{}, { bf: 'first', lunch: 'before' }, { asr: 's', walk: 15 }, { open: [600, 1200], trip: 30 }, { cong: { F: 380, Z: 810, J: 820, A: 960, I: 1155 }, typed: 4 }]) {
@@ -16,6 +16,13 @@ for (const w of ['free', 'biz', 'emp']) for (const p of ['home', 'site', 'both']
     if (w !== 'emp' && o.some(x => /meetings/.test(x.n))) say(id, 'meetings for someone with no employer'); if (w === 'free' && p === 'site' && o.filter(x => /essages/.test(x.n)).length > 2) say(id, 'more than two message blocks'); if (!salah && (q.P || o.some(x => /dhikr|Quran|lecture/.test(x.n)))) say(id, 'a word about Salah');
   }
 }
+/* every prayer, every day of the year, in every city: no adhaan and no congregation before the prayer begins. Fridays leave room for the sermon */
+let fri = 0, pr = 0, first = 1e9; for (const city of Object.keys(R.CITY)) for (const asr of ['h', 's']) for (const cong of [null, { F: 380, Z: 810, J: 820, A: 960, I: 1155 }, { F: 330, Z: 725, J: 720, A: 930, I: 1110 }]) for (const walk of [0, 5, 20]) for (let n = 1; n <= 365; n++) {
+  const who = { ...R.fresh(), salah: true, city, asr, cong, typed: cong ? 4 : null, walk }, s = R.times(n, city, asr), q = R.prayers(n, who); let end = 0;
+  for (const k of ['F', 'Z', 'A', 'M', 'I']) { const x = q[k], id = `${city} ${asr} day ${n} ${x.n} ${cong ? 'mosque ' + cong.J : 'calculated'}`; pr++; if (x.a < Math.floor(s[k] / 5) * 5) say(id, 'adhaan', hm(x.a), 'before it begins', hm(Math.round(s[k]))); if (x.at < s[k]) say(id, 'congregation before it begins'); if (x.at < x.a || x.b < x.at + 15 + walk) say(id, 'no room to pray'); if (x.a < end) say(id, 'runs into the prayer before'); end = x.b;
+    if (x.n === 'Jumu’ah') { fri++; first = Math.min(first, x.at - s.Z); if (R.wday(n) !== 4) say(id, 'not a Friday'); if (!cong && (x.at - x.a < 35 || x.b - x.a < 70 + walk)) say(id, 'no time for the sermon', x.a, x.at, x.b); } }
+}
+console.log('prayers', pr, 'Fridays', fri, 'Jumu’ah, least minutes after Zuhr begins', first.toFixed(1));
 /* the plan's own clock times, for the days it gives */
 const plan = { '1': [{ w: 'free', p: 'home' }, 'd1 8:30 d2 10:30 msg 12:00 lunch 12:30 pm 13:15 close 16:30'], '2': [{ w: 'biz', p: 'site', open: [600, 1080] }, 'd1 7:30'], '3': [{ w: 'emp', p: 'home' }, 'd1 9:00 d2 13:30 close 16:45'], '4': [{ w: 'emp', p: 'site' }, 'd1 9:00 d2 13:30 close 16:45'], '5': [{ w: 'free', p: 'home', owl: true }, 'bf 10:30 msg 12:00 d1 20:30 d2 22:30 plan 0:00'], '6': [{ w: 'emp', p: 'home', owl: true }, 'd1 15:00 d2 21:00'] };
 for (const k in plan) { const q = R.build(4, { ...R.fresh(), owl: false, salah: false, ...plan[k][0] }); for (const [, z, t] of plan[k][1].matchAll(/(\w+) (\d+:\d+)/g)) if (hm(q.o.find(x => x.role === z)?.a ?? -1).replace(/^0(?=\d:)/, '') !== t) say('routine', k, z, 'is not at', t); }

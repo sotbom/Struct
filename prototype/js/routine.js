@@ -23,12 +23,13 @@ function times(n, city, asr = 'h', tz = 5) { // minutes from midnight
   const r = { F: solve((d, m) => m - ha(-18, d), 5), S: solve((d, m) => m - ha(-.833, d), 6), Z: solve((d, m) => m, 12), A: solve((d, m) => m + ha(deg(Math.atan(1 / (k + Math.tan(Math.abs(la - d))))), d), 15), M: solve((d, m) => m + ha(-.833, d), 18), I: solve((d, m) => m + ha(-18, d), 19) };
   memo.set(key, r); return r;
 }
-/* a prayer block runs from the adhaan until you're back: the congregation, 15 to 20 minutes, and the walk. It rounds outward to 5 minutes */
+/* a prayer block runs from the adhaan until you're back: the congregation, 15 to 20 minutes, and the walk. It rounds outward to 5 minutes.
+   Jumu'ah has 40 minutes between the adhaan and the congregation, for the sermon. No adhaan, and no congregation, comes before its prayer begins */
 function prayers(n, who) {
   const s = times(n, who.city, who.asr), fri = wday(n) === 4 && who.jum !== false, c = who.cong, t0 = who.typed || n, o = {};
   for (const k of ['F', 'Z', 'A', 'M', 'I']) {
-    const J = fri && k === 'Z'; let j = s[k] + 15; if (k === 'M') j = s.M + 5; else if (c) j = k === 'Z' ? (J ? c.J : c.Z) : n === t0 ? c[k] : Math.round((s[k] + c[k] - times(t0, who.city, who.asr)[k]) / 5) * 5; // the mosque keeps its gap to the adhaan until you change it
-    j = Math.max(j, s[k] + 5); const a = k === 'M' ? s.M : J ? j - 40 : Math.max(s[k], j - 15), len = J ? 30 : LEN[k];
+    const J = fri && k === 'Z'; let j = s[k] + (J ? 40 : 15); if (k === 'M') j = s.M + 5; else if (c) j = k === 'Z' ? (J ? c.J : c.Z) : n === t0 ? c[k] : Math.round((s[k] + c[k] - times(t0, who.city, who.asr)[k]) / 5) * 5; // the mosque keeps its gap to the adhaan until you change it
+    j = Math.max(j, s[k] + 5); const a = k === 'M' ? s.M : Math.max(s[k], j - (J ? 40 : 15)), len = J ? 30 : LEN[k];
     o[k] = { a: f5(a), b: c5(j + len + who.walk), at: j, sun: s[k], n: J ? 'Jumu’ah' : NAME[k], key: k };
   }
   return o;
@@ -80,7 +81,7 @@ function salahHome(n, who, P) { // routine 1 with Salah: everything hangs on the
   const D = new Fill(), add = (t, l, nm, k, role) => { if (l > 0) D.o.push({ a: t, b: t + l, n: nm, k, role }); return t + Math.max(0, l); }, biz = who.w === 'biz';
   const eve = sw => (sw ? P.I.b : P.I.b + 60) + 30 + 15, room = P.I.a - (P.M.b + 15), night = sw => P.F.a + 1440 - eve(sw), sw = dinnerFirst(who, P, room), nt = night(sw);
   let rest = Math.max(0, c5(420 - nt)); if (rest) rest = Math.min(90, Math.max(20, rest)); let t = add(P.F.b, 30, 'Quran and morning dhikr', 'life', 'quran'); if (who.bf === 'first') t = add(t, 30, 'Breakfast', 'life', 'bf');
-  let a = P.Z.b; if (who.lunch !== 'before') a = add(a, 30, 'Lunch', 'life', 'lunch'); if (rest) a = add(a, rest, 'Rest', 'life', 'rest');
+  let a = P.Z.b; if (who.lunch !== 'before') a = add(a, 30, 'Lunch', 'life', 'lunch'); if (rest) { const l = f5(P.A.a - 15 - (who.lunch === 'before' ? 30 : 0) - a); rest = l >= 20 ? Math.min(rest, l) : 0; a = add(a, rest, 'Rest', 'life', 'rest'); } // a short Friday afternoon leaves less
   const last = P.A.a - 15 - (who.lunch === 'before' ? 30 : 0), pm = Math.min(120, f30(last - a)); let left = 420 - 90 - pm;
   t = add(t, 90, 'Deep session 1', 'deep', 'd1'); if (P.Z.a - t >= 120) { if (who.bf !== 'first') t = add(t, 30, 'Breakfast', 'life', 'bf'); t = add(t, 90, biz ? MSG(who) : 'Deep session 2', biz ? 'work' : 'deep', biz ? 'msg1' : 'd2'); left -= 90; }
   let L = Math.min(f30(P.Z.a - t - 15), Math.max(0, left)); if (L >= 30) { const one = Math.min(L, 120); t = add(t, 15, 'Break', 'life', 'brk'); t = add(t, one, MSG(who), 'work', 'msg'); L -= one; if (L >= 30 && P.Z.a - t - 15 >= 30) { t = add(t, 15, 'Break', 'life', 'brk2'); t = add(t, Math.min(L, f30(P.Z.a - t)), 'Other work', 'work', 'oth'); } }
@@ -123,8 +124,10 @@ function hoursDay(n, who, P, r, lack = 0) {
     if (after || z - from < 150) { people(z, own ? 'am' : 'msg', 'msg'); lunch(); D.put(60, 'Quiet hour', 'deep', 'd2', { until: end }); } else { people(z - 60, own ? 'am' : 'msg', 'msg'); D.to(z - 60).put(60, 'Quiet hour', 'deep', 'd2', { until: z }); lunch(); }
     if (D.room(end) >= 75) life(15, 'Break', 'brk'); people(end, 'pm', 'msg2');
   } else if (r === 6) {
-    D.work(z, msg, 'msg'); lunch(); let s = Math.max(900, D.now()); const f = fix.find(p => p.b > s && p.a < s + 60); if (f) s = f.a - 90 >= D.now() ? f.a - 90 : f.b; // 15:00, or as near to it as the prayer leaves room
-    s = Math.min(s, end - 90); D.work(s, msg, 'pm'); D.to(s).put(90, 'Deep session', 'deep', 'd1', { until: end, min: 60 }); if (D.room(end) >= 45) life(15, 'Break', 'brk'); D.work(end, msg, 'late');
+    const t = D.t; D.t = noon; lunch(); const m = D.now(); D.o.pop(); D.t = t; let s = Math.max(900, m); const f = fix.find(p => p.b > s && p.a < s + 60); // 15:00, or as near to it as the prayer leaves room
+    if (f) s = f.a - 90 >= m ? f.a - 90 : end - f.b >= 60 ? f.b : f.a - m >= 60 ? m : 0;
+    if (!s) { D.work(z - 60, msg, 'msg'); D.to(z - 60).put(60, 'Deep session', 'deep', 'd1', { until: z }); lunch(); } // no hour is left between two prayers, so it comes before the first one
+    else { D.work(z, msg, 'msg'); lunch(); s = Math.min(s, end - 90); D.work(s, msg, 'pm'); D.to(s).put(90, 'Deep session', 'deep', 'd1', { until: end, min: 60 }); } if (D.room(end) >= 45) life(15, 'Break', 'brk'); D.work(end, msg, 'late');
   } else if (r === 5) { people(z, own ? 'am' : 'msg', 'msg'); lunch(); people(end, 'pm', 'msg2'); }
   else { D.put(90, 'Deep session 1', 'deep', 'd1', { until: z, min: 60 }); life(15, 'Break', 'brk', { until: z }); D.work(z, msg, 'msg'); lunch(); D.put(90, 'Deep session 2', 'deep', 'd2', { until: end, min: 60 }); life(15, 'Break', 'brk2', { until: end - 30 }); D.work(end, msg, 'pm'); }
   D.to(end); life(15, 'Close the workday', 'close');

@@ -67,4 +67,5 @@ function stopCard(until, o = {}) {
   onCard = { ok: goNow, five: () => { S.now = r5(S.now + 1 / 12); goNow(); } };
   swap(card, `<p class="s num">${esc(name)}, ${clock(s)} to ${clock(until)}</p><h2 style="font-size:26px;margin:2px 0 4px">${esc(o.h || 'Time to stop')}</h2><p>${esc(p)}</p>${cut ? `<div class="cutbar num" aria-hidden="true">${bar(kind(b), s - b.s, dur(s - b.s))}${bar('rest', len, dur(len))}${bar(kind(b), left, dur(left))}</div>` : '<div style="height:16px"></div>'}<div class="stack"><button class="btn go" data-a="ok">${esc(o.yes || 'I’ve stopped')}</button>${o.more === null ? '' : `<button class="btn" data-a="five">${esc(o.more || '5 more minutes')}</button>`}</div>`);
 }
-async function moment(kindOf, x, o) { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) kindOf === 'dot' ? dotIn() : kindOf === 'free' ? freeCard() : kindOf === 'stop' ? stopCard(x, o) : askCard(); }
+async function moment(kindOf, x, o) { // everything that comes up by itself comes through here, except the adhaan
+  const p = prayerOn(); if (p) return hush(p); const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) kindOf === 'dot' ? dotIn() : kindOf === 'free' ? freeCard() : kindOf === 'stop' ? stopCard(x, o) : askCard(); }
