@@ -1,6 +1,7 @@
 /* ---------- sheets ---------- */
 const sheet = $('#sheet'), card = $('#card'), scrim = $('#scrim'); let onSheet = {}, onCard = {};
 /* A sheet that comes from a box starts as that box and grows into place. Closing it is the same movement home. Without a box it rises from the bottom.
+   The box's picture goes with its sheet: it only ever inherits being seen, so it can't stay once the sheet is gone.
    The sheet itself has the box's outline on the way (a clip), and the box lies over it and gives way. A finger can pull it down, at any moment */
 const hero = { p: new Spring(0, SP.move, .003), b: null, A: null, B: null, n: null }, veil = $('#hero'); sheet.append(veil);
 const nodeOf = b => b && $(`[data-b="${b.id}"]:not([inert])`, pane), rectOf = b => { const n = nodeOf(b), q = n?.getBoundingClientRect(), a = app.getBoundingClientRect(); return q?.width > 4 && q.bottom > a.top + 20 && q.top < a.bottom - 20 ? { x: q.left - a.left, y: q.top - a.top, w: q.width, h: q.height, n, X: q.left, Y: q.top } : null; };
@@ -13,14 +14,14 @@ function dressAs(b) { // the box's own look, laid over the sheet
 const bare_ = (n, fade) => { if (!n) return; n.style.opacity = ''; if (fade) mv(n, [{ opacity: 0 }, { opacity: 1 }], 180, null); }, hide_ = b => { const n = nodeOf(b); if (n === hero.n && n?.style.opacity === '0') return; if (hero.n !== n) bare_(hero.n); hero.n = n; if (n) n.style.opacity = 0; };
 function drawSheet(sh) {
   const y = sh._y.x, on = sh === sheet && hero.b && hero.A && hero.B, p = on ? hero.p.x : 1, moving = on && p !== 1;
-  if (moving) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p, w = Math.max(4, m('w')), h = Math.max(4, m('h')), r = hero.r + (24 - hero.r) * Math.max(0, p), i = veil.firstChild.style, body = $('.body', sh).style, q = v => v.toFixed(1) + 'px'; sh.style.transform = `translateY(${q(m('y') - B.y + y)})`; sh.style.clipPath = `inset(0 ${q(B.w - m('x') - w)} ${q(B.h - h)} ${q(m('x'))} round ${q(r)} ${q(r)} ${q(hero.r * Math.max(0, 1 - p))} ${q(hero.r * Math.max(0, 1 - p))})`; veil.style.visibility = 'visible'; i.transform = `translateX(${q(m('x'))})`; i.width = q(w); i.height = q(h); i.borderRadius = q(r); i.opacity = unit(1 - (p - .06) / .4).toFixed(3); body.transform = `translateX(${q(Math.max(0, m('x')))})`; body.opacity = unit((p - .14) / .38).toFixed(3); sh.style.opacity = sh.inert && !hero.n ? unit(p * 2).toFixed(3) : ''; } // a removed box has nowhere to go, so it fades
+  if (moving) { const { A, B } = hero, m = k => A[k] + (B[k] - A[k]) * p, w = Math.max(4, m('w')), h = Math.max(4, m('h')), r = hero.r + (24 - hero.r) * Math.max(0, p), i = veil.firstChild.style, body = $('.body', sh).style, q = v => v.toFixed(1) + 'px'; sh.style.transform = `translateY(${q(m('y') - B.y + y)})`; sh.style.clipPath = `inset(0 ${q(B.w - m('x') - w)} ${q(B.h - h)} ${q(m('x'))} round ${q(r)} ${q(r)} ${q(hero.r * Math.max(0, 1 - p))} ${q(hero.r * Math.max(0, 1 - p))})`; veil.style.visibility = 'inherit'; i.transform = `translateX(${q(m('x'))})`; i.width = q(w); i.height = q(h); i.borderRadius = q(r); i.opacity = unit(1 - (p - .06) / .4).toFixed(3); body.transform = `translateX(${q(Math.max(0, m('x')))})`; body.opacity = unit((p - .14) / .38).toFixed(3); sh.style.opacity = sh.inert && !hero.n ? unit(p * 2).toFixed(3) : ''; } // a removed box has nowhere to go, so it fades
   else { sh.style.transform = y ? `translateY(${y.toFixed(1)}px)` : ''; if (sh === sheet) { const body = $('.body', sh).style; body.transform = body.opacity = sh.style.clipPath = sh.style.opacity = ''; veil.style.visibility = 'hidden'; } }
   if (sh === sheet) scrim.style.opacity = unit(Math.min(p, 1 - Math.max(0, y - (sh._g || 0)) / (sh._h || 500))).toFixed(3);
 }
 function sheetFlow(sh) {
   if (sh._run) return; sh._run = true; flow(dt => {
     const y = sh._y.step(dt), on = sh === sheet && hero.b, h = on ? hero.p.step(dt) : false; if (on && (h || sh.inert) && nodeOf(hero.b) !== hero.n) hide_(hero.b); drawSheet(sh);
-    if (y || h) return true; sh._run = false; sh._g = 0; if (sh.inert) { sh.classList.remove('on'); if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; } } else if (on && hero.n?.style.opacity === '0') bare_(hero.n, 1); sh._done?.(); return false;
+    if (y || h) return true; sh._run = false; sh._g = 0; if (sh.inert) { sh.classList.remove('on'); if (sh === sheet) { hero.b = null; bare_(hero.n); hero.n = null; veil.style.visibility = 'hidden'; } } else if (on && hero.n?.style.opacity === '0') bare_(hero.n, 1); sh._done?.(); return false;
   });
 }
 /* a sheet that is up already says something else. What is the same stays where it is or moves there, the rest changes over */
