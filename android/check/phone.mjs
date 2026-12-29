@@ -1,6 +1,6 @@
 /* Tries the finished app on a running emulator: touches it like a finger, takes pictures, and lists what it found.
    Usage: node phone.mjs app.apk */
-import { PKG, K, adb, sh, wait, check, note, shot, until, find, tap, press, front, attach, js, rect, touch, back, at, errors, setTop, part, finish } from './lib.mjs';
+import { PKG, K, adb, sh, wait, check, note, shot, until, screen, find, tap, press, front, attach, js, rect, touch, back, at, errors, setTop, part, finish } from './lib.mjs';
 
 sh('settings put system screen_off_timeout 600000'); sh('cmd overlay enable com.android.internal.systemui.navbar.threebutton || true'); await wait(3000);
 note(`${sh('wm size')}, ${sh('wm density')}`); note(`Android ${sh('getprop ro.build.version.release')}, WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1]}`);
@@ -11,7 +11,7 @@ sh('logcat -c');
 await part('design', async () => {
 /* ---------- the design ---------- */
 sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500);
-const top = Number(sh('dumpsys window').match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] ?? 48); setTop(top); note(`status bar ${top}px`);
+const top = await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136; setTop(top); note(`the page starts ${top}px down`);
 const first = Date.now(); await until(() => js(`() => { const n = document.querySelector('[data-w=setup]'); let v = n ? 1 : 0; for (let p = n; p; p = p.parentElement) v *= getComputedStyle(p).opacity; return v > .95; }`), 20000); note(`the first screen stood ${Date.now() - first + 1500} ms after the page opened`); await wait(1200);
 shot('welcome');
 check('its own font is there', await js(`() => document.fonts.check('16px Figtree') && [...document.fonts].some(f => f.status === 'loaded')`));
