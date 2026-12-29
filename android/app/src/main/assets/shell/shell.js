@@ -20,6 +20,10 @@
     return false;
   };
 
+  /* On a page longer than the phone, like Analytics, #app grew past the screen and took the tabs with it.
+     This keeps it at the screen's height until the prototype does so itself */
+  const fix = document.createElement('style'); fix.textContent = 'body{grid-template-rows:minmax(0,1fr)}'; document.head.append(fix);
+
   addEventListener('DOMContentLoaded', () => {
     const app = $('#app'), look = () => Shell.look(getComputedStyle(app).backgroundColor), plan = () => Shell.planning(!!$('#pane .armed'));
     look(); plan();

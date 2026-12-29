@@ -48,12 +48,12 @@ shot('welcome');
 check('its own font is there', await js(`() => document.fonts.check('16px Figtree') && [...document.fonts].some(f => f.status === 'loaded')`));
 check('the page is 360 wide', await js('() => innerWidth') === 360, await js('() => innerWidth + " x " + innerHeight'));
 await touch('[data-w=skip]'); await wait(4500); shot('today');
-for (const t of ['week', 'month', 'stats', 'goals', 'today']) { await touch(`[data-t=${t}]`); await wait(700); if (t !== 'today') shot(t); note(`${t}: ` + await js(`() => document.querySelector('#h').textContent + ', ' + document.querySelector('#tabs [aria-current=page]')?.textContent`)); }
+for (const t of ['week', 'month', 'stats', 'goals', 'today']) { await touch(`[data-t=${t}]`); await wait(700); if (t !== 'today') shot(t); const r = await rect('#tabs'), h = await js('() => innerHeight'); check(`${t} opens and keeps its tabs`, await js(`() => document.querySelector('#tabs [aria-current=page]')?.dataset.t`) === t && r[1] + r[3] <= h + 1); }
 sh('cmd vibrator_manager cancel || true');
-const count = () => js('() => __dw.S.boxes.length'), before = await count(), pg = await until(() => rect('#page'), 5000), [X, Y] = at(230, pg[1] + pg[3] * .84);
+const count = () => js('() => __dw.S.boxes.length'), before = await count(), pg = await until(() => rect('#page'), 5000), [X, Y] = at(230, pg[1] + pg[3] * .8);
 sh(`input tap ${X} ${Y}; input tap ${X} ${Y}`); await wait(700);
 check('a double tap starts planning', await js(`() => !!document.querySelector('#pane .armed')`)); shot('planning');
-sh(`input swipe ${X} ${Y} ${X} ${Y - 60 * K} 900`); await wait(1200); shot('box-made');
+sh(`input swipe ${X} ${Y} ${X} ${Y + 60 * K} 900`); await wait(1200); shot('box-made');
 check('a glide makes a box', await count() === before + 1, `${before} then ${await count()}`);
 const v = sh('dumpsys vibrator_manager').split('\n').filter(l => l.includes(PKG)); check('real vibration', v.length > 0, `${v.length} buzzes`); v.slice(-3).forEach(l => note(l.trim().slice(0, 260)));
 await back(); check('Back closes the sheet', !await js(`() => { const s = document.querySelector('#sheet'); return s.classList.contains('on') && !s.inert; }`) && front().includes('DesignActivity'));
@@ -71,17 +71,17 @@ await part('dot', async () => {
 /* ---------- the dot ---------- */
 sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1200); shot('tests'); check('asks for the switch first', !!find('Allow'));
 sh(`appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh('input keyevent HOME'); sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1000);
-await press('Show the dot in 10 seconds'); sh('am start -W -a android.settings.SETTINGS'); 
-let dot = await until(() => find('Check-in. What'), 25000); await wait(1500); check('the dot shows over another app', !!dot && front().includes('settings'), front()); shot('dot');
+await press('Show the dot in 10 seconds'); sh('am start -W -a android.intent.action.DIAL'); 
+let dot = await until(() => find('Check-in. What'), 25000); await wait(1500); check('the dot shows over another app', !!dot && !front().includes(PKG), front()); shot('dot');
 if (dot) {
   tap(dot); await wait(900); shot('answers'); await press('Something else'); await wait(700); shot('something-else');
   await press('Add new'); await wait(1500); shot('add-new'); sh('input text Call'); await press('Shallow'); await wait(900);
   check('an answer sends the dot away', !find('Check-in. What')); shot('answered');
 }
-sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(900); await press('Every 2 minutes'); shot('running');
+sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(900); await press('Every 2 min'); shot('running');
 
 /* due while the screen is off, and the app swiped away */
-sh('input keyevent SLEEP'); await wait(1000); sh('input keyevent SLEEP');
+sh('am start -W -a android.intent.action.DIAL'); await wait(500); sh('input keyevent SLEEP');
 const task = sh('am stack list').split('\n').find(l => l.includes('TestsActivity'))?.match(/taskId=(\d+)/)?.[1]; if (task) sh(`am stack remove ${task}`);
 await wait(125000); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); await wait(1500);
 dot = await until(() => find('Check-in. What'), 8000); check('shown after two minutes with the screen off', !!dot); shot('after-sleep');

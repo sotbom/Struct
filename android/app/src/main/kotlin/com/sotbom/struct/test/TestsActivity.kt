@@ -78,22 +78,22 @@ class TestsActivity : Activity() {
             if (!Settings.canDrawOverlays(this)) return@button open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me()))
             DotService.send(this, DotService.SOON)
         }, box(8, 52))
-        val row = LinearLayout(this)
+        val row = LinearLayout(this).apply { isBaselineAligned = false }
         for (m in listOf(2, 30)) {
             val on = diary.running && diary.every == m
-            row.addView(button(Diary.every(m), if (on) look.bg else look.ink, if (on) look.time else look.soft) { DotService.send(this, DotService.START, m) },
+            row.addView(button("Every $m min", if (on) look.bg else look.ink, if (on) look.time else look.soft) { DotService.send(this, DotService.START, m) },
                 LinearLayout.LayoutParams(0, dp(52), 1f).apply { if (m == 2) rightMargin = dp(8) })
         }
         page.addView(row, box(8, WRAP))
         if (diary.running) page.addView(button("Stop", look.ink, look.soft) { DotService.send(this, DotService.STOP) }, box(8, 52))
-        text("Tap the button, then open another app and wait. Each answer sets the next dot from that moment.", 14, look.mute)
+        text("Tap the button, then open another app and wait. The dot can’t show over Settings, because Android hides it there. Each answer sets the next dot from that moment.", 14, look.mute)
 
         head("3. Feel the buzz")
-        val buzz = LinearLayout(this)
-        for ((i, b) in listOf("Tick" to "8", "Stop" to "28", "Fixed stop" to "20,60,20").withIndex())
+        val buzz = LinearLayout(this).apply { isBaselineAligned = false }
+        for ((i, b) in listOf("Tick" to "8", "Stop" to "28", "Double" to "20,60,20").withIndex())
             buzz.addView(button(b.first, look.ink, look.soft) { Buzz.play(this, b.second) }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { if (i < 2) rightMargin = dp(8) })
         page.addView(buzz, box(8, WRAP))
-        text("Tick is for each hour you pass while gliding. Stop is for when another box is in the way.", 14, look.mute)
+        text("Tick is for each hour you pass while gliding. Stop is for when another box is in the way. Double is for a fixed stop, like an appointment.", 14, look.mute)
 
         head("What happened")
         val log = diary.log().asReversed()

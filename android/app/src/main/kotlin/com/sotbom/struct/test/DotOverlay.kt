@@ -183,6 +183,7 @@ class DotOverlay(private val base: Context, private val diary: Diary, private va
         }
         addView(name, LinearLayout.LayoutParams(MATCH, dp(54)).apply { bottomMargin = dp(12) })
         addView(LinearLayout(ctx).apply {
+            isBaselineAligned = false
             fun save(deep: Boolean) { val n = name.text.toString().trim(); if (n.isEmpty()) { name.requestFocus(); return }; diary.addTask(n, deep); closeCard(); reply("Something else: $n") }
             addView(ctx.button("Shallow", look.ink, look.soft) { save(false) }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(8) })
             addView(ctx.button("Deep", look.bg, look.ink) { save(true) }, LinearLayout.LayoutParams(0, dp(52), 1f))

@@ -77,6 +77,7 @@ class DotService : Service() {
         ApplicationExitInfo.REASON_USER_REQUESTED -> "It was swiped away or force stopped."
         ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR -> "The app itself failed."
         ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "The phone said it used too much power."
+        ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_FREEZER, ApplicationExitInfo.REASON_OTHER -> "The phone’s system ended it."
         null -> "The phone gave no reason."
         else -> "Reason code ${x.reason}."
     }
