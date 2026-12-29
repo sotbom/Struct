@@ -2,7 +2,7 @@ HELP['goals.season'] = ['Two or three goals', ['These lead everything else this 
 HELP['goals.projects'] = ['Three at a time', ['Only three projects can be active. The rest wait, so nothing is forgotten and nothing piles up.', 'The hours are the deep work done for each one this season.']];
 /* a season is three calendar months, and its hours are counted from its first day */
 const seasonOf = () => { const m = Math.floor(dm(TODAY)[1] / 3) * 3; return [doy(m, 1), m]; }, deepOn = (c, a, z = TODAY) => range_(a, Math.min(z, TODAY)).reduce((t, n) => t + stretches(n).filter(q => q.c === c).reduce((q, x) => q + Math.max(0, (n === TODAY ? Math.min(x.e, S.now) : x.e) - x.s), 0), 0);
-WHEN.goals = () => { const m = seasonOf()[1]; return `This season, ${MN[m]} to ${MN[m + 2]}`; };
+WHEN.goals = () => { const m = seasonOf()[1]; return `${MN[m]} to ${MN[m + 2]}`; };
 const ticks = g => g.on ??= g.ms.map((_, j) => j < g.done), steps_ = g => g.done === g.ms.length ? `All ${g.ms.length} steps done` : `${g.done} of ${g.ms.length} steps`, DOWN = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg>';
 let openG = 0;
 V['goals.season'] = () => {

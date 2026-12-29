@@ -31,7 +31,7 @@
 /* answers */
 .w-o{display:grid;gap:2px;align-content:center;min-height:72px;margin-bottom:10px}.w-o b{font-weight:600;font-size:18px;line-height:1.2}.w-o small{margin:0;text-align:left;font-size:15px;line-height:1.3}
 .w-ans .opt[aria-pressed=true]{background:var(--ink);color:var(--bg)}.w-ans .opt[aria-pressed=true] small{color:inherit}
-.w-r{min-height:54px}.w-r label{font-weight:500}.w-r .step b{min-width:92px}.w-t{width:124px;height:46px;padding:0 6px;text-align:center;font-weight:600}#welcome input::-webkit-calendar-picker-indicator{display:none}
+.w-r{min-height:54px}.w-r label{font-weight:500}.w-r .step b{min-width:92px}.w-r .hour{width:112px;height:46px;padding:0}
 .w-l{font-weight:500;margin-bottom:8px}.w-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}.w-days .pill{padding:0;text-align:center}
 .w-city{display:grid;grid-template-columns:1fr 1fr;gap:8px}.w-city .opt{min-height:50px;font-size:16px}.w-say{margin-top:8px;min-height:20px}
 .w-s{min-height:52px;margin-bottom:8px;font-size:16px}.w-s small{font-size:15px}

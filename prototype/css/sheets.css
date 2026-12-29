@@ -22,4 +22,4 @@
 .puck.drag{transition:background-color .2s,color .2s}
 .puck.fly{pointer-events:none;z-index:2}
 .sw.plus{background:none;font-style:normal;font-size:22px;font-weight:500;line-height:12px;text-align:center;color:var(--mute)}
-.sheet{--soft:light-dark(#f0f3f3,#263235)}.top .link{margin-right:-6px}
+.sheet{--soft:light-dark(#f0f3f3,#263235)}.top .link{flex:none;margin:-7px -6px 0 0}
