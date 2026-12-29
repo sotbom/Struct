@@ -19,7 +19,7 @@
 #wgrid{position:absolute;left:0;right:0;top:102px;bottom:4px;pointer-events:none}
 .wr{position:absolute;left:40px;right:0;top:0;height:1px;background:var(--line)}
 .wl{position:absolute;left:0;top:0;width:35px;height:18px;line-height:18px;text-align:right;font-size:13px;font-weight:500;color:var(--mute);transition:opacity .14s}
-#wview{position:absolute;left:38px;right:0;top:0;bottom:0;overflow:hidden}.wpage{position:absolute;left:-38px;right:0;top:0;bottom:0}.wpage.old{pointer-events:none}
+#wview{position:absolute;left:35px;right:0;top:0;bottom:0;overflow:hidden}.wpage{position:absolute;left:-35px;right:0;top:0;bottom:0}.wpage.old{pointer-events:none}
 .wc{position:absolute;left:0;top:102px;bottom:4px;contain:strict;border-radius:8px}.wc>span{position:absolute;inset:0}
 .wnow{position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--now)}.wdot{position:absolute;left:0;top:0;width:8px;height:8px;border-radius:4px;background:var(--now);box-shadow:0 0 0 1px var(--bg);pointer-events:none}
 .wev{position:absolute;left:0;top:102px;height:15px;line-height:15px;border-radius:4px;font-size:12px;font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;color:var(--mute);pointer-events:none}.wev.hol{background:var(--hol);color:var(--ink)}.wev.own{box-shadow:inset 0 0 0 1px var(--mute);color:var(--ink)}
