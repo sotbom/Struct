@@ -6,4 +6,7 @@ for (const [k, s] of Object.entries(SP)) {
 }
 ok('no way to go', bake(5, 5).join() === '5,5');
 const q = new Shape(SP.fly).put(0, 0, 10, 10, 0); q.at(1, 200, 100, 50, 50); ok('a shape leaves from where it is', Math.abs(q.x) < 1e-6 && Math.abs(q.y) < 1e-6 && q.w === 10); for (let i = 0; i < 6; i++) { q.step(1 / 60); q.at(1, 200, 100, 50, 50); } const x = q.x; q.at(2, 0, 0, 10, 10); ok('and turns from where it got to', Math.abs(q.x - x) < 1e-6, [q.x, x]); for (let i = 0; i < 90; i++) { q.step(1 / 60); q.at(2, 0, 0, 10, 10); } ok('and lands', q.x === 0 && q.w === 10, [q.x, q.w]);
+{ // nobody asks for the place again after the last step, and it still stands where it belongs. With reduced motion the first step is the last one
+  for (const still of [false, true]) { Spring.still = still; const s = new Shape(SP.snap).put(0, 0, 10, 10, 0); s.at(1, 200, 100, 50, 60); let i = 0; while (s.step(1 / 60) && i++ < 200); ok('at rest without being asked' + (still ? ', reduced motion' : ''), [s.x, s.y, s.w, s.h].join() === '200,100,50,60', [s.x, s.y, s.w, s.h]); } Spring.still = false;
+}
 console.log('motion', n, 'checks, bad', bad); process.exit(bad ? 1 : 0);
