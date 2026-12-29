@@ -46,7 +46,7 @@ const watchLeaps = () => { // in slow motion, so a leap in one frame here is a r
 };
 
 async function open(browser, { dark, k = 1, cpu = 1 }) {
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: dark ? 'dark' : 'light', timezoneId: 'Asia/Karachi', locale: 'en-GB' }), page = await ctx.newPage(), errs = [];
+  const ctx = await browser.newContext(/* films are shown small, and half the size keeps the slow motion honest */ { viewport: { width: W, height: H }, deviceScaleFactor: k > 1 ? 1 : 2, isMobile: true, hasTouch: true, colorScheme: dark ? 'dark' : 'light', timezoneId: 'Asia/Karachi', locale: 'en-GB' }), page = await ctx.newPage(), errs = [];
   page.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 300))); page.on('console', m => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text().slice(0, 200))); if (k > 1) await page.addInitScript(slowDown, k);
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready); const cdp = await ctx.newCDPSession(page); if (k > 1) { await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / k }); } if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu }); return { ctx, page, cdp, errs, p: new Phone(page, cdp, k) };
 }

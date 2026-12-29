@@ -9,7 +9,7 @@
 #scrim.on{pointer-events:auto}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
 .opt{width:100%;min-height:58px;padding:8px 16px;border-radius:16px;background:var(--soft);font-weight:600;font-size:17px;display:flex;align-items:center;gap:12px;transition:background-color .16s,color .16s}
-.opt.dn{scale:.985}.opt small{margin-left:auto;font-weight:400;text-align:right}
+.opt.prs{scale:.985}.opt small{margin-left:auto;font-weight:400;text-align:right}
 .opt.hit{background:var(--ink);color:var(--bg)}.opt.hit small{color:inherit}
 .tasks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tasks .opt{font-size:15px;min-height:52px;padding:6px 12px;gap:10px;line-height:1.2}

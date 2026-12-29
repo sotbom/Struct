@@ -41,7 +41,7 @@ function pageView(wrap) {
     for (const [id, n] of nodes) if (!keep.has(id)) { nodes.delete(id); n.inert = true; mv(n.firstChild, [{ opacity: 1 }, { opacity: 0 }], 110, null); mv(n, [{ scale: 1, opacity: 1 }, { scale: '.94 .2', opacity: 0 }], 210, null).then(() => n.remove()); }
     for (const b of sortB()) {
       let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; n._x = 0; n._l = new Spring(0, SP.pop, .01); const m = (b.s + b.e) / 2; n._a = new Spring(first_ ? b.s : adopt ? adopt.s : m, SP.snap, .002); n._b = new Spring(first_ ? b.e : adopt ? adopt.e : m, SP.snap, .002); if (adopt) { n._x = adopt.x; carryTags(b.id); } else if (!first_) mv(n, [{ opacity: 0 }, { opacity: 1 }], 160, null); nodes.set(b.id, n); }
-      const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n.style.setProperty('--c', hueB(b));
+      const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n._h = -1; if (!n._c) n.className = n._c = n._k; n.style.setProperty('--c', hueB(b));
       n.innerHTML = `<span>${esc(nm)}</span><small>${k === 'deep' ? 'Deep' : k === 'none' ? 'Tap to choose' : ''}</small>`;
       n.setAttribute('aria-label', `${nm}, ${clock(b.s)} to ${clock(b.e)}${k === 'deep' || k === 'shallow' ? ', ' + k : ''}. Arrow keys move it by 5 minutes.`); day.append(n);
     }

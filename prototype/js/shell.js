@@ -43,11 +43,11 @@ class Flier { // one thing on its way from its old place to its new one. Caught 
     b.n.style.opacity = 0; this.draw(); return this;
   }
   draw(up = 0) {
-    const q = this.q, k = unit(this.k.x), s = this.n.style; q.at(this.turn, this.b.x, this.b.y + up, this.b.w, this.b.h, SP.fly); s.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; s.width = q.w.toFixed(1) + 'px'; s.height = q.h.toFixed(1) + 'px'; s.borderRadius = mix_(this.A.r, this.B.r, k).toFixed(1) + 'px'; s.opacity = (mix_(this.A.o, this.B.o, k) * (this.veil ? 1 - unit((k - .4) / .6) : 1)).toFixed(3); if (this.j) this.j.style.opacity = k.toFixed(3);
+    const q = this.q, k = unit(this.k.x), s = this.n.style; q.at(this.turn, this.b.x, this.b.y + up, this.b.w, this.b.h, SP.fly); s.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; s.width = q.w.toFixed(1) + 'px'; s.height = q.h.toFixed(1) + 'px'; s.borderRadius = mix_(this.A.r, this.B.r, k).toFixed(1) + 'px'; s.opacity = (mix_(this.A.o, this.B.o, k) * (this.veil ? 1 - unit((k - .12) / .5) : 1)).toFixed(3); if (this.j) this.j.style.opacity = k.toFixed(3);
     for (const w of this.w) { const p = w.out || w.in ? 1 : k; w.n.style.transform = `translate(${mix_(w.a.x, w.b.x, p).toFixed(1)}px,${mix_(w.a.y, w.b.y, p).toFixed(1)}px) scale(${mix_(w.a.k, w.b.k, p).toFixed(3)})`; if (w.out) w.n.style.opacity = unit(1 - k * 3.4).toFixed(2); if (w.in) w.n.style.opacity = unit(k * 2.4 - 1.2).toFixed(2); }
   }
   step(dt) { const up = this.s0 - this.b.sc.scrollTop, a = this.q.step(dt), b = this.k.step(dt); this.up = up; return a || b; }
-  land() { this.b.n.style.opacity = ''; this.n.remove(); }
+  land() { this.b.n.style.opacity = ''; if (this.veil !== undefined) return this.n.remove(); mv(this.n, [{ opacity: 1 }, { opacity: 0 }], 110, null).then(() => this.n.remove()); } // what only stands on the new one, like a handle, comes in softly
 }
 function soar() { if (aloft) return; aloft = true; flow(dt => { const m = [...flock].map(([id, f]) => [id, f, f.step(dt)]); for (const [id, f, on] of m) { if (on) f.draw(f.up); else { flock.delete(id); f.land(); } } return aloft = flock.size > 0; }); }
 function depart() { // the old screen steps out of the way as it is, and remembers where its things stood
@@ -57,11 +57,12 @@ function depart() { // the old screen steps out of the way as it is, and remembe
   $$('.leaving', pane.parentNode).slice(2).forEach(q => q.remove()); return { n, m, now: now_, was: scene_ };
 }
 function arrive(old, how, page_) { // how is a direction, or a point and a scale: going into something, or out of it. page_ is the next or the last one of the same kind
-  if (!old) return slide(pane, {}, { from: { o: 0 } }); const { n, m, now: at0, was } = old, W = over_.offsetWidth, gone = (to, s, fade = SP.gone) => slide(n, to, { from: at0, s, fade }).then(() => n.remove()); let pairs = 0, into = 0;
+  if (!old) return slide(pane, {}, { from: { o: 0 } }); const { n, m, now: at0, was } = old, W = over_.offsetWidth, gone = (to, s, fade = SP.gone) => slide(n, to, { from: at0, s, fade }).then(() => n.remove()); let pairs = 0, into = 0, near = 0;
   const main = $('#main'), here = scene_, F = over_.getBoundingClientRect(), full = { n: pane, nest: 1, x: 0, y: 0, w: F.width, h: F.height, X: F.left, Y: F.top, sc: pane }, used = new Set();
   if (!page_ && F.width) {
-    const to = twins(), nest = here.whole && m.get(here.whole), cell = was.whole && to.get(was.whole), changed = here.whole !== was.whole, bare = c => /, 0\)$|transparent/.test(c.backgroundColor), plain = { o: 1, r: 0, bg: { backgroundColor: css('--bg'), backgroundImage: 'none', boxShadow: '0 0 0 1px ' + css('--line') }, L: [] }, l = []; let day = null;
-    for (const [id, a] of m) { const b = to.get(id); if (b && !a.nest && !b.nest && l.length < 48) { const f = a.f; l.push([id, a, f ? f.k.x < .5 ? f.A : f.B : skin(a, n), b, skin(b)]); } } // first look at everything, then change everything
+    const to = twins(), nest = here.whole && m.get(here.whole), cell = was.whole && to.get(was.whole), changed = here.whole !== was.whole, bare = c => /, 0\)$|transparent/.test(c.backgroundColor), plain = { o: 1, r: 0, bg: { backgroundColor: css('--bg'), backgroundImage: 'none', boxShadow: '0 0 0 1px ' + css('--line') }, L: [] }, l = []; let day = null, crowd = 0; const few = new Set([...S.plan[here.day], ...S.plan[was.day] || []].map(b => b.id)); for (const [id, a] of m) if (!a.nest && to.get(id)) crowd++; crowd = crowd > 12; // of a whole week only one day's boxes fly, or it is a swarm
+    const row = (was.key === 'week.plan' && here.key === 'month.plan' ? to : was.key === 'month.plan' && here.key === 'week.plan' ? m : null)?.get('d' + TODAY); if (row) { near = here.key === 'week.plan' ? 1 : -1; how = [50, (row.y + row.h / 2) / F.height * 100, 1]; }
+    for (const [id, a] of m) { const b = to.get(id); if (b && !a.nest && !b.nest && (few.has(id) || l.length < 8 && !crowd)) { const f = a.f; l.push([id, a, f ? f.k.x < .5 ? f.A : f.B : skin(a, n), b, skin(b)]); } } // first look at everything, then change everything
     if (changed && nest?.nest) { day = [nest, skin(nest, n), full, plain]; if (bare(day[1].bg)) day[1].bg = plain.bg; into = 1; } // the day grows out of its column or cell
     else if (changed && cell?.nest) { day = [full, plain, cell, skin(cell)]; if (bare(day[3].bg)) day[3].bg = plain.bg; into = -1; } // and folds back into it
     if (day) l.push(['nest', ...day]);
@@ -71,7 +72,7 @@ function arrive(old, how, page_) { // how is a direction, or a point and a scale
   main.dataset.way = into > 0 ? 'in' : into < 0 ? 'out' : ''; if (pairs) soar();
   const z = Array.isArray(how), d = z ? 0 : Math.sign(how); pane.style.transformOrigin = n.style.transformOrigin = z ? `${how[0]}% ${how[1]}%` : '';
   if (page_) { gone({ x: -d * W }, SP.page); return slide(pane, {}, { from: { x: at0.x + d * W, y: 0, k: 1, o: 1, v: { x: at0.v.x || 0 } }, s: SP.page }); }
-  if (pairs) { gone({ o: 0 }); return slide(pane, {}, { from: { x: 0, y: 0, k: 1, o: 0, v: {} }, delay: into > 0 ? 110 : 50 }); }
+  if (pairs) { gone({ k: 1 + .12 * near, o: 0 }); return slide(pane, {}, { from: { x: 0, y: 0, k: 1 - .07 * near, o: 0, v: {} }, delay: into > 0 ? 110 : 50 }); }
   if (z) { const k = how[2] < 1 ? 1 : -1; gone({ k: 1 + .1 * k, o: 0 }); return slide(pane, {}, { from: { x: 0, y: 0, k: 1 - .07 * k, o: 0, v: {} }, delay: 40 }); }
   gone({ x: -d * 18, o: 0 }); return slide(pane, {}, { from: { x: d * 26, y: 0, k: 1, o: 0, v: {} }, delay: 40 });
 }
@@ -83,10 +84,10 @@ function go(tab, sub, still, how) {
   const bar = $('#subs'), tabs_ = [...bar.children].filter(n => n.dataset.u); if (tab === tab0 && tabs_.length === Object.keys(subs).length) tabs_.forEach(b => b.setAttribute('aria-selected', b.dataset.u === s)); // the same small tabs stay where they are
   else { const go_ = move && !calm() && tabs_.length, was_ = go_ && el('<div class="was" aria-hidden="true"></div>'); if (go_) { $$('.was', bar).forEach(n => n.remove()); was_.append(...tabs_); was_.inert = true; } bar.innerHTML = Object.entries(subs).map(([k, n]) => `<button role="tab" data-u="${k}" aria-selected="${k === s}">${n}</button>`).join(''); if (go_) { $$('button', bar).forEach(n => mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 50)); bar.append(was_); mv(was_, [{ opacity: 1 }, { opacity: 0 }], 90, null).then(() => was_.remove()); } }
   $$('#tabs button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  offPage?.(); offPage = null; pane.className = ''; pane.scrollTop = 0; pane.onclick = null; V[tab + '.' + s]();
+  offPage?.(); offPage = null; pane.className = ''; pane.scrollTop = 0; pane.onclick = null; const M_ = $('#main'); M_.classList.add('fresh'); V[tab + '.' + s](); requestAnimationFrame(() => requestAnimationFrame(() => M_.classList.remove('fresh'))); // a new screen starts in its state, it doesn't slide into it
   for (const [n, i, c] of [[bar, Object.keys(subs).indexOf(s), Object.keys(subs).length], [$('#tabs'), ORDER.indexOf(tab), 5]]) { n.style.setProperty('--i', i); n.style.setProperty('--n', c); }
   if (!move && flock.size) { const to = twins(); for (const [id, f] of flock) { const b = to.get(id); if (b && !b.nest) { f.b = b; f.s0 = b.sc.scrollTop; f.turn++; b.n.style.opacity = 0; } } }
-  const same = scene_.key === key; scene_ = { key, whole: wholeKey() }; if (move) arrive(old, how ?? (place_() - from || 1), same && typeof how === 'number');
+  const same = scene_.key === key; scene_ = { key, whole: wholeKey(), day: S.day }; if (move) arrive(old, how ?? (place_() - from || 1), same && typeof how === 'number');
 }
 const items = () => [...pane.children].map(n => ({ n, k: n.dataset.e || (n.querySelector('b,h2,h3,.f') || n).textContent, y: n.offsetTop - pane.scrollTop + where(n).y, v: where(n).v.y, h: n.offsetHeight, w: n.offsetWidth, x: n.offsetLeft }));
 function again() {
