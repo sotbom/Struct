@@ -36,6 +36,7 @@ class DesignActivity : Activity() {
         }
         frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> guardEdges() }
         window.setDecorFitsSystemWindows(false)
+        window.isNavigationBarContrastEnforced = false // the bar takes the page's own color, light or dark
         setContentView(frame)
         bars(getColor(R.color.bg))
 

@@ -15,6 +15,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 
@@ -30,12 +31,14 @@ class TestsActivity : Activity() {
         super.onCreate(state)
         look = Look(this); diary = Diary(this)
         page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = ScrollView(this).apply { setBackgroundColor(look.bg); clipToPadding = false; isVerticalScrollBarEnabled = false; addView(page) }
-        scroll.setOnApplyWindowInsetsListener { v, all ->
-            val i = all.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); v.setPadding(i.left + dp(18), i.top + dp(14), i.right + dp(18), i.bottom + dp(24)); WindowInsets.CONSUMED
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(page.apply { setPadding(dp(18), dp(14), dp(18), dp(24)) }) }
+        val frame = FrameLayout(this).apply { setBackgroundColor(look.bg); addView(scroll) }
+        frame.setOnApplyWindowInsetsListener { v, all ->
+            val i = all.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); v.setPadding(i.left, i.top, i.right, i.bottom); WindowInsets.CONSUMED
         }
         window.setDecorFitsSystemWindows(false)
-        setContentView(scroll)
+        window.isNavigationBarContrastEnforced = false
+        setContentView(frame)
         val both = APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (look.isDark) 0 else both, both)
     }
