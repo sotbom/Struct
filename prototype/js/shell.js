@@ -21,7 +21,7 @@ function arrive(old, how) { // how is a direction, or a point and a scale: going
 function go(tab, sub, still, how) {
   const from = place_(), old = how !== undefined || !still ? depart() : null, title = $('#h').textContent;
   S.tab = tab; if (sub) S.sub[tab] = sub; const s = S.sub[tab], [t, subs] = NAV[tab], key = tab + '.' + s; if (key !== 'today.plan') S.day = TODAY; if (key !== 'week.plan') S.week = weekOf(TODAY); if (tab !== 'month') S.mon = dm(TODAY)[1];
-  const other_ = S.day !== TODAY; const ev = tab === 'today' ? evNames(S.day) : ''; $('#h').textContent = other_ ? FULL[wd(S.day)] : key === 'month.plan' ? MN[S.mon] : key === 'month.year' ? '2027' : t; $('#hs').textContent = (other_ ? dname(S.day) : tab === 'week' ? weekName(S.week) : key === 'month.year' ? 'The whole year' : WHEN[tab]()) + (ev ? ', ' + ev : '');
+  const other_ = S.day !== TODAY; const ev = tab === 'today' ? evNames(S.day) : ''; $('#h').textContent = other_ ? FULL[wd(S.day)] : key === 'month.plan' ? MN[S.mon] : key === 'month.year' ? '2027' : t; $('#hs').textContent = (other_ ? dname(S.day) : tab === 'week' ? weekName(S.week + (s === 'next' ? 7 : 0)) : key === 'month.year' ? 'The whole year' : WHEN[tab]()) + (ev ? ', ' + ev : '');
   $$('.head [data-m=prev],.head [data-m=next]').forEach(b => { b.hidden = !['today.plan', 'week.plan', 'month.plan', 'stats.weekly', 'stats.monthly'].includes(key); });
   $('#subs').innerHTML = Object.entries(subs).map(([k, n]) => `<button role="tab" data-u="${k}" aria-selected="${k === s}">${n}</button>`).join('');
   $$('#tabs button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
