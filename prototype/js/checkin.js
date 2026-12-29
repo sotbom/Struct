@@ -2,7 +2,7 @@
 const other = $('#other'), dot = $('#dot'), fan = $('#fan'); let run = 0;
 $('#lines').innerHTML = [92, 100, 84, 97, 60, 0, 95, 88, 100, 71, 0, 98, 90, 94, 40, 0, 86, 100].map(w => `<i class="l" style="width:${w}%"></i>`).join('');
 const openOther = () => { other.classList.add('on'); other.inert = false; return mv(other, [{ transform: 'translateY(100%)' }, { transform: 'none' }]); };
-const lastEnd = () => S.acts.at(-1)?.e ?? cur()?.s ?? S.now, sinceWhen = () => Math.min(S.now, Math.max(lastEnd(), cur()?.s ?? 0)); // an answer reaches back to the last one, but never past the start of this box
+const lastEnd = () => afterPrayer(S.acts.at(-1)?.e ?? cur()?.s ?? S.now), sinceWhen = () => Math.min(S.now, Math.max(lastEnd(), cur()?.s ?? 0)); // an answer reaches back to the last one, but never past the start of this box
 function log(t, n, hrs, deep) {
   const b = cur(), last = lastEnd(), s = sinceWhen(), from = Math.max(s, r5(S.now - hrs)); if (last < s - 1e-6) S.acts.push({ s: last, e: s, t: null, n: '', deep: 0 }); // what nobody answered stays open, never guessed
   if (from > s + 1e-6 && b) S.acts.push({ s, e: from, t: b.t, n: b.n || null, deep: b.deep }); if (S.now > from + 1e-6) S.acts.push({ s: from, e: S.now, t, n, deep });
@@ -62,7 +62,7 @@ function stopCard(until, o = {}) {
   const was = [same_(S.boxes), same_(S.acts)], at = stopOutside('', until).first?.s; [S.boxes, S.acts] = was; // a try, to know where the rest would go
   const b = cur(), s = S.now, len = until - s, left = b ? r5(b.e - s) : 0, name = o.name || 'Appointment', cut = at != null, W = cut ? b.e - b.s + len : 1, bar = (k, h, t) => `<div class="bx ${k}" style="--c:${hueB(b)};flex:${(h / W).toFixed(3)} 1 0">${h / W > .17 ? t : ''}</div>`; other.classList.add('ask'); hum([20, 60, 20]);
   const p = typeof o.p === 'function' ? o.p({ b, left, at }) : o.p ?? (cut ? `${nameOf(b)} pauses here. The other ${dur(left)} starts again at ${clock(at)}.` : `Everything else waits until ${clock(until)}.`);
-  const goNow = () => { const q = stopOutside(name, until, o.box); leave(o.said || (q.first ? `The rest starts again at ${clock(q.first.s)}.${q.e > FIN + 1e-6 ? ` Your day now ends at ${clock(q.e)}.` : ''}` : `${name} until ${clock(until)}.`), 'now'); };
+  const goNow = () => { const q = stopOutside(name, until, o.box); leave(o.said || (q.first ? `The rest starts again at ${clock(q.first.s)}.${workEnd() > finish() + 1e-6 ? ` Your ${S.who ? 'work' : 'day'} now ends at ${clock(workEnd())}.` : ''}` : `${name} until ${clock(until)}.`), 'now'); };
   onCard = { ok: goNow, five: () => { S.now = r5(S.now + 1 / 12); goNow(); } };
   swap(card, `<p class="s num">${esc(name)}, ${clock(s)} to ${clock(until)}</p><h2 style="font-size:26px;margin:2px 0 4px">${esc(o.h || 'Time to stop')}</h2><p>${esc(p)}</p>${cut ? `<div class="cutbar num" aria-hidden="true">${bar(kind(b), s - b.s, dur(s - b.s))}${bar('rest', len, dur(len))}${bar(kind(b), left, dur(left))}</div>` : '<div style="height:16px"></div>'}<div class="stack"><button class="btn go" data-a="ok">${esc(o.yes || 'I’ve stopped')}</button>${o.more === null ? '' : `<button class="btn" data-a="five">${esc(o.more || '5 more minutes')}</button>`}</div>`);
 }

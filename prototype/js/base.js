@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, app = $('#app');
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return document.adoptNode(t.content.firstChild); }; // adopted at once: an animation started on a node of a template's own document never runs
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const clock = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+const clock = h => { let m = Math.round(h * 60); if (m > 1440 || m === 1440 && dayFrom()) m -= 1440; return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
 const dur = h => { const m = Math.round(h * 60), a = Math.floor(m / 60), b = m % 60; return a ? a + 'hr' + (b ? ' ' + b + 'min' : '') : b + 'min'; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const osCalm = matchMedia('(prefers-reduced-motion: reduce)'); let calmSet = null;

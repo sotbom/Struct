@@ -33,6 +33,6 @@ const S = { day: TODAY, week: 4, mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: 
 const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
 const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
 const least = b => b?.k === 'life' || b?.k === 'go' ? 1 / 12 : .5; // a break, a meal or a trip that a routine placed can be any 5 minutes long
-const free = (s, e, not) => s >= 0 && e <= 24 && e - s > least(not) - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
+const free = (s, e, not) => s >= dayFrom() && e <= dayFrom() + 24 && e - s > least(not) - 1e-6 && !S.boxes.some(b => b !== not && s < b.e - 1e-6 && e > b.s + 1e-6);
 const total = f => S.boxes.filter(f).reduce((a, b) => a + b.e - b.s, 0);
-const nameOf = b => b.n || (task(b.t) ? task(b.t).n + (b.part ? ', the rest' : '') : 'No job yet');
+const nameOf = b => b.n && b.n + (b.part ? ', the rest' : '') || (task(b.t) ? task(b.t).n + (b.part ? ', the rest' : '') : 'No job yet');
