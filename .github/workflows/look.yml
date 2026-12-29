@@ -10,9 +10,27 @@ concurrency:
   group: look-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  parts:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.p.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          f="${BRANCH#design/}"; cd prototype/look/scenes
+          if [ -f "$f.js" ]; then echo "list=[\"$f\"]" >> "$GITHUB_OUTPUT"
+          else echo "list=$(ls *.js | sed 's/.js$//' | jq -Rcn '[inputs]')" >> "$GITHUB_OUTPUT"; fi
   look:
+    needs: parts
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.parts.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,18 +41,18 @@ jobs:
       - name: Look
         working-directory: prototype/look
         env:
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          f="${BRANCH#design/}"
-          if [ -f "scenes/$f.js" ]; then node look.js "$f"; else node look.js; fi
+          PART: ${{ matrix.part }}
+        run: node look.js "$PART"
       - name: Put the pictures on their own branch
         if: always()
         env:
           BRANCH: ${{ github.ref_name }}
+          PART: ${{ matrix.part }}
           TOKEN: ${{ github.token }}
         run: |
+          b="${BRANCH#design/}"; [ "$b" = "$PART" ] || b="$b-$PART"
           cd prototype/look/out
           git init -q -b pictures
           git add -A
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Pictures of ${BRANCH} at ${GITHUB_SHA}" --allow-empty
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "pictures:refs/heads/look/${BRANCH#design/}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "pictures:refs/heads/look/$b"
