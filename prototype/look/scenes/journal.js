@@ -14,7 +14,7 @@ module.exports = [
   { name: 'Change a line with the keyboard open', go: async p => { await at(14.5)(p); await p.tap('#jr .ja:not(.rest)'); await p.wait(600); await p.tap('#al'); await keys(p); } },
   { name: 'Drag when it stopped', dark: false, go: at(17.5), film: async p => { const [x, y] = await p.mid('#jr .je:nth-last-of-type(4)'); await p.drag(x, y, x, y + 45, 500); await p.wait(500); } },
   { name: 'While dragging', go: async p => { await at(17.5)(p); const [x, y] = await p.mid('#jr .je:nth-last-of-type(4)'); await p.down(x, y); await p.move(x, y - 40, 300); } },
-  { name: 'Add a line', dark: false, go: async p => { await at(14.5)(p); await p.js(() => { document.querySelector('#wl').value = 'Two of them want the new date in writing.'; }); }, film: async p => { await p.tap('#jadd .btn'); await p.wait(800); } },
+  { name: 'Add a line', dark: false, go: async p => { await at(14.5)(p); await p.js(() => { document.querySelector('#wl').value = 'Two of them want the new date in writing.'; }); }, film: async p => { await p.tap(310, 647); await p.wait(900); } },
   { name: 'Fill a gap', dark: false, go: async p => { await at(17.5)(p); await p.tap('#jr .gap'); await p.wait(600); }, film: async p => { await p.tap('[data-a=same]'); await p.wait(800); } },
   { name: 'To the day before', dark: false, go: at(14.5), film: async p => { await p.tap('.head [data-m=prev]'); await p.wait(700); } }
 ];
