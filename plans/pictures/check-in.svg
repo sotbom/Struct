@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 512" width="520" height="512" role="img" aria-label="Deep work gets a silent dot, everything else gets the card" font-family="system-ui, sans-serif" font-size="14">
+<rect width="520" height="512" fill="#fff"/>
+<defs><marker id="ask-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7A8783"/></marker></defs>
+<text x="16" y="28" fill="#16211F" font-size="16" font-weight="600">Deep work gets a silent dot, the rest gets the card</text>
+<g fill="none" stroke="#7A8783" stroke-width="1.25">
+<path d="M252 96V116" marker-end="url(#ask-arrow)"/>
+<path d="M172 152H124V220" marker-end="url(#ask-arrow)"/>
+<path d="M332 152H380V220" marker-end="url(#ask-arrow)"/>
+<path d="M124 278V306H380V278"/>
+<path d="M252 306V330" marker-end="url(#ask-arrow)"/>
+<path d="M91 306V330" marker-end="url(#ask-arrow)"/>
+<path d="M124 306H91"/>
+<path d="M413 306V330" marker-end="url(#ask-arrow)"/>
+<path d="M380 306H413"/>
+<path d="M91 388V412H413V388"/>
+<path d="M252 388V432" marker-end="url(#ask-arrow)"/>
+<path d="M402 460H506V74H402" marker-end="url(#ask-arrow)"/>
+</g>
+<rect x="102" y="52" width="300" height="44" rx="8" fill="none" stroke="#7A8783" stroke-width="1.25"/>
+<text x="252" y="79" fill="#16211F" text-anchor="middle">30 minutes since your last answer</text>
+<polygon points="172,152 252,118 332,152 252,186" fill="none" stroke="#7A8783" stroke-width="1.25"/>
+<text x="252" y="157" fill="#16211F" text-anchor="middle">Deep block?</text>
+<text x="148" y="144" fill="#54625F" text-anchor="middle" font-size="12.5">yes</text>
+<text x="356" y="144" fill="#54625F" text-anchor="middle" font-size="12.5">no</text>
+<rect x="16" y="222" width="216" height="56" rx="8" fill="none" stroke="#7A8783" stroke-width="1.25"/>
+<text x="124" y="246" fill="#16211F" text-anchor="middle" font-weight="600">Small dot</text>
+<text x="124" y="265" fill="#54625F" text-anchor="middle" font-size="12.5">silent, stays until you tap it</text>
+<rect x="272" y="222" width="216" height="56" rx="8" fill="none" stroke="#7A8783" stroke-width="1.25"/>
+<text x="380" y="246" fill="#16211F" text-anchor="middle" font-weight="600">Check-in card</text>
+<text x="380" y="265" fill="#54625F" text-anchor="middle" font-size="12.5">one vibration, waits for calls</text>
+<rect x="16" y="332" width="150" height="56" rx="8" fill="none" stroke="#7A8783" stroke-width="1.25"/>
+<text x="91" y="356" fill="#16211F" text-anchor="middle" font-weight="600">On it</text>
+<text x="91" y="375" fill="#54625F" text-anchor="middle" font-size="12.5">one tap, finished</text>
+<rect x="177" y="332" width="150" height="56" rx="8" fill="none" stroke="#7A8783" stroke-width="1.25"/>
+<text x="252" y="356" fill="#16211F" text-anchor="middle" font-weight="600">Something else</text>
+<text x="252" y="375" fill="#54625F" text-anchor="middle" font-size="12.5">pick or add a task</text>
+<rect x="338" y="332" width="150" height="56" rx="8" fill="none" stroke="#7A8783" stroke-width="1.25"/>
+<text x="413" y="356" fill="#16211F" text-anchor="middle" font-weight="600">On a break</text>
+<text x="413" y="375" fill="#54625F" text-anchor="middle" font-size="12.5">10-minute timer</text>
+<rect x="102" y="434" width="300" height="52" rx="8" fill="#1F65A8" fill-opacity="0.12" stroke="#1F65A8" stroke-width="2"/>
+<text x="252" y="465" fill="#16211F" text-anchor="middle" font-weight="600">Saved, and the 30 minutes restart</text>
+</svg>
