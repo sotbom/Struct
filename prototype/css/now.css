@@ -1,11 +1,14 @@
 .nk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);font-weight:500}.nk i{width:16px;height:16px;border-radius:5px}
+.nh{font-size:28px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.nh.long{font-size:23px}.nl{margin-top:6px}.nl .big{margin-left:-3px}.nl .s{font-size:16px;margin-left:3px}.chg .btn:not(.go){background:var(--bg)}
+/* what you can do now stays where the thumb is, also when a long name or a waiting box pushes it down */
+.acts{position:sticky;bottom:0;z-index:4;margin:14px 0 0;padding:0 0 8px;background:var(--bg)}.acts::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:14px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 #ng{position:relative;margin-top:12px;overflow:clip;transition:height .32s var(--move);user-select:none;-webkit-user-select:none}
-#ng::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+#ng::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(transparent,var(--bg));pointer-events:none;opacity:0;transition:opacity .2s}#ng.more::after{opacity:1}
 #ng>.bx{position:absolute;left:50px;right:0;top:0;border-radius:12px;overflow:hidden;contain:strict;display:flex;justify-content:space-between;gap:8px;padding:8px 14px;font-size:16px;line-height:1.2}#ng>.bx small{color:inherit;opacity:.85}#ng>.bx.tiny{padding-top:0;padding-bottom:0;align-items:center;font-size:13px}
 #ng>.shallow.cur{background:color-mix(in srgb,var(--cx) 26%,var(--bg))}#ng>.rest.cur{background:var(--line)}
 #ng u{position:absolute;left:0;right:0;top:0;background:color-mix(in srgb,var(--bg) 66%,transparent)}
-.nt{position:absolute;left:0;top:0;width:40px;height:18px;line-height:18px;text-align:right;font-size:13px;font-weight:500;color:var(--mute);pointer-events:none;transition:opacity .16s}.nt[hidden]{display:block!important;opacity:0}.nt.me{color:var(--time);font-weight:600}
-.nln{position:absolute;left:44px;right:0;top:-1px;height:2px;background:var(--now);pointer-events:none;z-index:2}.nln b{position:absolute;right:12px;top:-9px;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--now);color:var(--onnow);font-size:13px;font-weight:700}
+.nt{position:absolute;left:0;top:0;width:40px;height:18px;line-height:18px;text-align:right;font-size:13px;font-weight:500;color:var(--mute);pointer-events:none;transition:opacity .2s .14s}.nt[hidden]{display:block!important;opacity:0;transition:opacity .1s}.nt.me{color:var(--time);font-weight:600}
+.nln{position:absolute;left:44px;right:0;top:-1px;height:2px;background:var(--now);pointer-events:none;z-index:2}.nln b{position:absolute;right:12px;top:-9px;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--now);color:var(--onnow);font-size:13px;font-weight:700}.nln.up b{top:-19px}
 #grip{position:absolute;left:calc(50% + 25px - 48px);top:0;width:96px;height:44px;display:grid;place-items:center;touch-action:none;cursor:ns-resize;z-index:3}
 #grip i{width:46px;height:18px;border-radius:9px;background:var(--bg);box-shadow:0 0 0 2px var(--time);transition:transform .3s var(--pop),background-color .2s}#grip i::before{content:"";display:block;width:18px;height:6px;margin:6px auto;border:solid var(--time);border-width:1.5px 0}
 .drag #grip i{transform:scale(1.25);background:var(--now)}.drag #grip i::before{border-color:var(--onnow)}

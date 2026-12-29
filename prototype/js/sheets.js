@@ -47,7 +47,7 @@ let opened = 0;
 addEventListener('resize', () => [sheet, card].forEach(sh => sh.style.setProperty('--vh', app.clientHeight + 'px'))); // the keyboard takes half of the screen, and the sheet stays whole
 const sheetOpen = () => sheet.classList.contains('on') && !sheet.inert;
 function openSheet(html, acts, box_) { opened = performance.now(); onSheet = { x: closeSheet, ...acts }; scrim.classList.add('on'); swap(sheet, html, box_ || (onSheet.keep && hero.b) || undefined); }
-function closeSheet() { scrim.classList.remove('on'); return hideSheet(sheet); }
+function closeSheet() { const bye = onSheet.bye; onSheet.bye = null; bye?.(); scrim.classList.remove('on'); return hideSheet(sheet); }
 scrim.onclick = () => { if (S.tour < 0 && performance.now() - opened > 350) closeSheet(); };
 /* a tap that opens a sheet ends on whatever the sheet has under the finger. Only a press that began in a sheet counts there */
 let began = true; app.addEventListener('pointerdown', e => { began = !!e.target.closest?.('.sheet'); }, true);
