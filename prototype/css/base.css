@@ -44,7 +44,7 @@ small,.s{font-size:14px;color:var(--mute)}
 #subs .was{position:absolute;inset:4px;display:flex;gap:4px;pointer-events:none}
 .leaving{position:absolute!important;pointer-events:none;z-index:0!important;flex:none!important}
 /* on the way between two screens: the old one, the day that grows or folds, the new one, and the boxes on top */
-#under,#over{position:absolute;left:0;right:0;top:0;bottom:0;overflow:clip;pointer-events:none;z-index:1}#over{z-index:5}[data-way=out] #under{z-index:3}[data-way=out] .leaving{z-index:4!important}
+#under,#over{position:absolute;left:0;right:0;top:0;bottom:0;overflow:clip;pointer-events:none;z-index:1}#over{z-index:5}[data-way=in] #over{z-index:1}[data-way=out] #under{z-index:3}[data-way=out] .leaving{z-index:4!important}
 .fl{position:absolute;left:0;top:0;contain:strict;overflow:hidden;will-change:transform,width,height}.fl i{position:absolute;inset:0;border-radius:inherit}.fl b{position:absolute;left:0;top:0;transform-origin:0 0}
 #pane{z-index:2;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 28px}
 #pane.page{overflow:clip;padding:0;display:flex;flex-direction:column}

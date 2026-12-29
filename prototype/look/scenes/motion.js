@@ -1,6 +1,8 @@
 // the ways from one screen to another, and what happens when a finger changes its mind
 const at = (t, s) => async p => { await p.open(14.5); await p.tab(t, s); await p.wait(300); };
 const dayIn = (p, n) => p.mid(`#mo [data-d="${n}"]`), weekDay = (p, i) => p.js(i => { const g = page.geometry(), r = document.querySelector('#wk').getBoundingClientRect(); return [r.left + (g.xs[i] + g.xs[i + 1]) / 2, r.top + 330]; }, i);
+/* after a film everything has to be at rest and in place: no ghost of an old screen, nothing left hidden */
+const settled = f => async p => { await f(p); await p.wait(700); const left = await p.js(() => [...document.querySelectorAll('.leaving,.fl,.was,.prs')].map(n => n.className).concat([...document.querySelectorAll('#pane [data-b],#pane [data-d],#pane')].filter(n => n.style.opacity === '0').map(n => 'hidden ' + (n.dataset.b || n.id)), document.querySelector('#pane').getAnimations().length ? ['the screen still moves'] : [])); if (left.length) throw Error('left behind: ' + left.slice(0, 6).join(', ')); };
 module.exports = [
   { name: 'Tab to tab', dark: false, go: at('today', 'plan'), film: async p => { await p.tap('[data-t=week]'); await p.wait(450); await p.tap('[data-t=month]'); await p.wait(450); await p.tap('[data-t=today]'); await p.wait(450); } },
   { name: 'Small tab to small tab', dark: false, go: at('today', 'plan'), film: async p => { await p.tap('[data-u=now]'); await p.wait(450); await p.tap('[data-u=journal]'); await p.wait(450); await p.tap('[data-u=plan]'); await p.wait(400); } },
@@ -17,5 +19,6 @@ module.exports = [
   { name: 'Pinch, and back again', dark: false, go: at('today', 'plan'), film: async p => { await p.pinch(420, 200, 300); await p.wait(60); await p.pinch(200, 420, 250); await p.wait(400); } },
   { name: 'Toast after toast', dark: false, go: at('today', 'plan'), film: async p => { await p.js(() => toast('Noted.')); await p.wait(350); await p.js(() => toast('Moved to Sunday, 8:30', () => {})); await p.wait(400); await p.tap('#toast button'); await p.wait(300); } },
   { name: 'A to-do is ticked', dark: false, go: at('today', 'todo'), film: async p => { await p.tap('.td .tk'); await p.wait(1500); } },
+  { name: 'Back to today', dark: false, go: async p => { await at('today', 'plan')(p); await p.js(() => { stepDay(1); }); await p.wait(700); }, film: async p => { await p.tap('[data-t=today]'); await p.wait(400); await p.tap('[data-t=stats]'); await p.wait(400); await p.tap('[data-u=weekly]'); await p.wait(300); } },
   { name: 'Reduced motion', dark: false, go: async p => { await at('today', 'plan')(p); await p.js(() => { calmSet = true; setCalm(); }); }, film: async p => { await p.tap('[data-t=week]'); await p.wait(250); await p.tap('[data-t=today]'); await p.wait(250); } }
-];
+].map(s => s.film ? { ...s, film: settled(s.film) } : s);

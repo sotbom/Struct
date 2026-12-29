@@ -29,12 +29,12 @@ function twins() { // where everything that could stand on two screens is now, t
 }
 function skin(t, host = pane) { // how it looks: its colors, its edge and its words, each with its place
   const c = getComputedStyle(t.n), L = []; let o = 1; for (let p = t.n; p && p !== host && p !== app; p = p.parentElement) o *= +getComputedStyle(p).opacity;
-  if (!t.nest) for (const n of t.n.querySelectorAll('span,em,small')) { const w = n.textContent.trim(); if (!w || n.childElementCount || L.length > 2) continue; const q = n.getBoundingClientRect(), s = getComputedStyle(n), k = n.offsetHeight ? q.height / n.offsetHeight : 0; if (!k || +s.opacity < .3 || s.visibility === 'hidden') continue; L.push({ w, x: q.left - t.X, y: q.top - t.Y, k, W: n.offsetWidth, fs: parseFloat(s.fontSize), one: n.offsetHeight < parseFloat(s.lineHeight) * 1.6, st: { width: Math.ceil(n.offsetWidth + 1) + 'px', font: `${s.fontWeight} ${s.fontSize}/${s.lineHeight} ${s.fontFamily}`, color: s.color, textAlign: s.textAlign } }); }
+  if (!t.nest) for (const n of t.n.querySelectorAll('span,em,small')) { const w = n.textContent.trim(); if (!w || n.childElementCount || L.length > 2) continue; const q = n.getBoundingClientRect(), s = getComputedStyle(n), k = n.offsetHeight ? q.height / n.offsetHeight : 0; if (!k || +s.opacity < .3 || s.visibility === 'hidden') continue; const pl = parseFloat(s.paddingLeft) || 0, pt = parseFloat(s.paddingTop) || 0, pr = parseFloat(s.paddingRight) || 0; L.push({ w, x: q.left - t.X + pl * k, y: q.top - t.Y + pt * k, k, fs: parseFloat(s.fontSize), one: n.offsetHeight - pt < parseFloat(s.lineHeight) * 1.6, st: { width: Math.ceil(n.offsetWidth - pl - pr + 1) + 'px', font: `${s.fontWeight} ${s.fontSize}/${s.lineHeight} ${s.fontFamily}`, color: s.color, textAlign: s.textAlign } }); }
   return { o, r: parseFloat(c.borderRadius) || 0, bg: { backgroundColor: c.backgroundColor, backgroundImage: c.backgroundImage, boxShadow: c.boxShadow, ...(parseFloat(c.borderTopWidth) ? { border: `${c.borderTopWidth} ${c.borderTopStyle} ${c.borderTopColor}` } : {}) }, L };
 }
 const flock = new Map(), mix_ = (a, b, k) => a + (b - a) * k, unit = v => Math.max(0, Math.min(1, v)); let aloft = false;
 class Flier { // one thing on its way from its old place to its new one. Caught half way, it turns to the next place with the speed it has
-  constructor() { this.n = el('<div class="fl"><i></i><i></i></div>'); this.q = new Shape(SP.fly); this.k = new Spring(0, SP.fly, .004); }
+  constructor() { this.n = el('<div class="fl"><i></i><i></i></div>'); this.q = new Shape(SP.fly); this.q.d.forEach(q => { q.eps = .35; }); this.k = new Spring(0, SP.fly, .004); }
   aim(a, A, b, B) {
     const [i, j] = this.n.children, same = JSON.stringify(A.bg) === JSON.stringify(B.bg); this.b = b; this.A = A; this.B = B; this.s0 = b.sc.scrollTop; if (this.q.key === null) this.q.put(a.x, a.y, a.w, a.h, 0); this.k.set(0).go(1); this.turn = (this.turn || 0) + 1;
     i.style.cssText = j.style.cssText = ''; Object.assign(i.style, same ? B.bg : A.bg); Object.assign(j.style, B.bg); j.style.display = same ? 'none' : ''; this.j = same ? null : j; while (this.n.children[2]) this.n.lastChild.remove();
@@ -57,7 +57,7 @@ function depart() { // the old screen steps out of the way as it is, and remembe
   $$('.leaving', pane.parentNode).slice(2).forEach(q => q.remove()); return { n, m, now: now_, was: scene_ };
 }
 function arrive(old, how, page_) { // how is a direction, or a point and a scale: going into something, or out of it. page_ is the next or the last one of the same kind
-  if (!old) return slide(pane, {}, { from: { o: 0 } }); const { n, m, now: at0, was } = old, W = over_.offsetWidth, gone = (to, s, fade = SP.gone) => slide(n, to, { from: at0, s, fade }).then(() => n.remove()); let pairs = 0, into = 0, near = 0;
+  if (!old) return slide(pane, {}, { from: { o: 0 } }); const { n, m, now: at0, was } = old, W = over_.offsetWidth, gone = (to, s, fade = SP.gone) => slide(n, to, { from: at0, s, fade }).then(ok => ok && n.remove()); let pairs = 0, into = 0, near = 0;
   const main = $('#main'), here = scene_, F = over_.getBoundingClientRect(), full = { n: pane, nest: 1, x: 0, y: 0, w: F.width, h: F.height, X: F.left, Y: F.top, sc: pane }, used = new Set();
   if (!page_ && F.width) {
     const to = twins(), nest = here.whole && m.get(here.whole), cell = was.whole && to.get(was.whole), changed = here.whole !== was.whole, bare = c => /, 0\)$|transparent/.test(c.backgroundColor), plain = { o: 1, r: 0, bg: { backgroundColor: css('--bg'), backgroundImage: 'none', boxShadow: '0 0 0 1px ' + css('--line') }, L: [] }, l = []; let day = null, crowd = 0; const few = new Set([...S.plan[here.day], ...S.plan[was.day] || []].map(b => b.id)); for (const [id, a] of m) if (!a.nest && to.get(id)) crowd++; crowd = crowd > 12; // of a whole week only one day's boxes fly, or it is a swarm
@@ -69,9 +69,9 @@ function arrive(old, how, page_) { // how is a direction, or a point and a scale
     for (const [id, a, A, b, B] of l) { const f = flock.get(id) || new Flier(); if (id === 'nest') f.veil = into < 0; else a.n.style.opacity = 0; if (!f.n.isConnected) (id === 'nest' ? under : over_).append(f.n); f.aim(a, A, b, B); if (id === 'nest') b.n.style.opacity = ''; flock.set(id, f); used.add(id); pairs++; }
   }
   for (const [id, f] of flock) if (!used.has(id)) { flock.delete(id); f.b.n.style.opacity = ''; mv(f.n, [{ opacity: getComputedStyle(f.n).opacity }, { opacity: 0 }], 110, null).then(() => f.n.remove()); }
-  main.dataset.way = into > 0 ? 'in' : into < 0 ? 'out' : ''; if (pairs) soar();
+  main.dataset.way = S.tab === 'today' ? 'in' : into < 0 ? 'out' : ''; // on a day, the line for now and the handles stay above the boxes that come if (pairs) soar();
   const z = Array.isArray(how), d = z ? 0 : Math.sign(how); pane.style.transformOrigin = n.style.transformOrigin = z ? `${how[0]}% ${how[1]}%` : '';
-  if (page_) { gone({ x: -d * W }, SP.page); return slide(pane, {}, { from: { x: at0.x + d * W, y: 0, k: 1, o: 1, v: { x: at0.v.x || 0 } }, s: SP.page }); }
+  if (page_) { $$('.leaving', main).forEach(q => { if (q === n) return; if (q._page !== d) return q.remove(); slide(q, { x: -2 * d * W }, { s: SP.page }).then(ok => ok && q.remove()); }); n._page = d; gone({ x: -d * W }, SP.page); return slide(pane, {}, { from: { x: at0.x + d * W, y: 0, k: 1, o: 1, v: { x: at0.v.x || 0 } }, s: SP.page }); }
   if (pairs) { gone({ k: 1 + .12 * near, o: 0 }); return slide(pane, {}, { from: { x: 0, y: 0, k: 1 - .07 * near, o: 0, v: {} }, delay: into > 0 ? 110 : 50 }); }
   if (z) { const k = how[2] < 1 ? 1 : -1; gone({ k: 1 + .1 * k, o: 0 }); return slide(pane, {}, { from: { x: 0, y: 0, k: 1 - .07 * k, o: 0, v: {} }, delay: 40 }); }
   gone({ x: -d * 18, o: 0 }); return slide(pane, {}, { from: { x: d * 26, y: 0, k: 1, o: 0, v: {} }, delay: 40 });
