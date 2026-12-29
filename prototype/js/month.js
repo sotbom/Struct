@@ -171,7 +171,7 @@ function threadMonth() {
 const gridOf = (n, x, w, h, y = 0) => { const a = pane.getBoundingClientRect(), q = n.getBoundingClientRect(); return { ox: q.left - a.left, oy: q.top - a.top, x: q.left - a.left + x, y: q.top - a.top + y, w, h }; };
 const onto = (P, Q) => { const s = Q.w / P.w, t = Q.h / P.h; return `translate(${(Q.x - P.ox - s * (P.x - P.ox)).toFixed(2)}px,${(Q.y - P.oy - t * (P.y - P.oy)).toFixed(2)}px) scale(${s.toFixed(4)},${t.toFixed(4)})`; };
 function hop(m, to) { // between the month and the year, both ways
-  const P = page?.grid?.(m), left = P?.w ? depart() : null, out = left?.n || left; S.mon = m; go('month', to, true); if (!out) return; const Q = page.grid(m), a = $('#mo,#yr', out), b = $('#mo,#yr', pane), other = '.tip,.mdn,#spools';
+  const P = page?.grid?.(m), left = P?.w ? depart() : null, out = left?.n || left; S.mon = m; go('month', to, true); if (!out) return; const Q = page.grid(m), a = $('#mo,#yr,.gone', out), b = $('#mo,#yr', pane), other = '.tip,.mdn,#spools';
   a.style.transformOrigin = b.style.transformOrigin = '0 0'; $$(other, out).forEach(n => mv(n, [{ opacity: 1 }, { opacity: 0 }], 90, null).then(() => { n.style.opacity = 0; })); $$(other, pane).forEach(n => mv(n, [{ opacity: 0 }, { opacity: 1 }], 200, null, 240));
   mv(a, [{ transform: 'none', opacity: 1 }, { opacity: 0, offset: to === 'year' ? .6 : .45 }, { transform: onto(P, Q), opacity: 0 }], 460, '--settle').then(() => out.remove()); mv(b, [{ transform: onto(Q, P), opacity: to === 'year' ? 1 : 0 }, { opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], 460, '--settle').then(() => { b.style.transformOrigin = ''; });
 }
