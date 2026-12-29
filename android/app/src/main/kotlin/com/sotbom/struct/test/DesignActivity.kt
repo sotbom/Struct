@@ -1,0 +1,147 @@
+package com.sotbom.struct.test
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.Rect
+import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.TextView
+
+/** The design prototype, full screen. Every file it asks for comes out of the app itself. */
+class DesignActivity : Activity() {
+    private lateinit var frame: FrameLayout
+    private var web: WebView? = null
+    private var planning = false
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        frame = FrameLayout(this)
+        frame.setBackgroundColor(getColor(R.color.bg))
+        // the page stops at the status bar, the navigation bar and the keyboard
+        frame.setOnApplyWindowInsetsListener { v, all ->
+            val i = all.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+            v.setPadding(i.left, i.top, i.right, i.bottom)
+            WindowInsets.CONSUMED
+        }
+        frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> guardEdges() }
+        window.setDecorFitsSystemWindows(false)
+        setContentView(frame)
+        bars(getColor(R.color.bg))
+
+        val version = WebView.getCurrentWebViewPackage()?.versionName.orEmpty()
+        if ((version.substringBefore('.').toIntOrNull() ?: 0) < OLDEST_WEBVIEW) return tooOld(version)
+        open()
+    }
+
+    override fun onResume() { super.onResume(); DotService.wake(this) }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun open() {
+        val w = WebView(this)
+        w.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            blockNetworkLoads = true
+            setSupportZoom(false) // pinch belongs to the day page
+            textZoom = 100
+        }
+        w.overScrollMode = View.OVER_SCROLL_NEVER
+        w.setBackgroundColor(Color.TRANSPARENT)
+        // a long hold is one of the design's own gestures, so only a text field may use Android's
+        w.isHapticFeedbackEnabled = false
+        w.setOnLongClickListener { w.hitTestResult.type != WebView.HitTestResult.EDIT_TEXT_TYPE }
+        w.addJavascriptInterface(Shell(), "Shell")
+        w.webViewClient = Local()
+        frame.addView(w, FrameLayout.LayoutParams(MATCH, MATCH))
+        w.loadUrl("$HOME/index.html")
+        web = w
+    }
+
+    private inner class Shell {
+        @JavascriptInterface fun buzz(pattern: String) = Buzz.play(this@DesignActivity, pattern)
+        @JavascriptInterface fun look(rgb: String) {
+            val c = Regex("[\\d.]+").findAll(rgb).map { it.value.toFloat().toInt() }.toList()
+            if (c.size >= 3) runOnUiThread { bars(Color.rgb(c[0], c[1], c[2])) }
+        }
+        @JavascriptInterface fun planning(on: Boolean) = runOnUiThread { planning = on; guardEdges() }
+    }
+
+    /** While you plan, a glide that starts at the edge is a glide. Android allows this for 200dp of each edge. */
+    private fun guardEdges() {
+        val edge = dp(32); val tall = dp(200); val top = (frame.height - tall) / 2
+        frame.systemGestureExclusionRects =
+            if (!planning) emptyList()
+            else listOf(Rect(0, top, edge, top + tall), Rect(frame.width - edge, top, frame.width, top + tall))
+    }
+
+    private fun bars(color: Int) {
+        frame.setBackgroundColor(color)
+        val light = if (Color.luminance(color) > .5f) APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS else 0
+        window.insetsController?.setSystemBarsAppearance(light, APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS)
+    }
+
+    private inner class Local : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+            val url = request.url
+            val path = when (url.host) {
+                "struct.test" -> url.path.orEmpty().trimStart('/').let { if (it.startsWith("shell/")) it else "prototype/$it" }
+                "fonts.googleapis.com" -> "shell/fonts.css"
+                else -> null
+            }
+            return path?.let { runCatching { file(it) }.getOrNull() }
+                ?: WebResourceResponse("text/plain", "utf-8", 404, "Not in the app", emptyMap(), "".byteInputStream())
+        }
+
+        private fun file(path: String): WebResourceResponse {
+            val type = when (path.substringAfterLast('.')) {
+                "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "woff2" -> "font/woff2"; "svg" -> "image/svg+xml"
+                else -> "application/octet-stream"
+            }
+            val data = if (path == "prototype/index.html") {
+                val html = assets.open(path).reader().use { it.readText() }
+                html.replaceFirst("<head>", "<head><script src=\"/shell/shell.js\"></script>").byteInputStream()
+            } else assets.open(path)
+            return WebResourceResponse(type, if (type.startsWith("text")) "utf-8" else null, 200, "OK",
+                mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store"), data)
+        }
+
+        /** Android may stop the page's own process when memory is short. Start it again instead of crashing. */
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            frame.removeView(view); view.destroy(); web = null; open(); return true
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val w = web ?: return super.onBackPressed()
+        // stepping aside, not closing, keeps the boxes you made
+        w.evaluateJavascript("window.shellBack ? shellBack() : false") { if (it != "true") moveTaskToBack(true) }
+    }
+
+    private fun tooOld(version: String) {
+        frame.addView(TextView(this).apply {
+            text = "This design needs a newer Android System WebView (version $OLDEST_WEBVIEW or later, this phone has ${version.ifEmpty { "none" }}). Update it in the Play Store, then open Struct again."
+            textSize = 18f; setPadding(dp(24), dp(24), dp(24), dp(24)); typeface = figtree(500)
+        })
+    }
+
+    private companion object {
+        const val HOME = "https://struct.test"
+        const val OLDEST_WEBVIEW = 123 // the first with light-dark() colors
+    }
+}

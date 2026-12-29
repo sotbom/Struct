@@ -1,0 +1,84 @@
+name: Test app
+
+# Builds the Android test app from android/ and the design in prototype/, tries it on an Android 15 emulator,
+# and puts it in a pre-release. The pre-release is only made from main.
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["android/**", "prototype/*", ".github/workflows/test-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Make the test key
+        env:
+          TEST_KEY: ${{ secrets.TEST_KEY }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install cryptography==46.0.3
+          password=$(openssl rand -hex 24); echo "::add-mask::$password"
+          "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/test.p12" "$password"
+          { echo "KEYSTORE=$RUNNER_TEMP/test.p12"; echo "KEYSTORE_PASSWORD=$password"; echo "JAVA_HOME=$JAVA_HOME_17_X64"; } >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: android
+        run: sh gradlew --no-daemon -q :app:assembleRelease
+      - name: Check the finished file
+        run: |
+          rm -f "$RUNNER_TEMP/test.p12"
+          mkdir out && cp android/app/build/outputs/apk/release/app-release.apk "out/struct-test-0.1.$BUILD_NUMBER.apk"
+          python3 android/check/file.py out/*.apk
+          sha256sum out/*.apk
+      - uses: actions/upload-artifact@v5
+        with: { name: app, path: out/*.apk, if-no-files-found: error }
+
+  phone:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: app, path: out }
+      - name: Start an Android 15 phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"; image="system-images;android-35;google_apis;x86_64"
+          (yes || true) | "$sdk/sdkmanager" --install platform-tools emulator "$image" > /dev/null
+          echo no | "$sdk/avdmanager" create avd -n phone -k "$image" -d pixel_5 --force
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+      - name: Try the app on it
+        run: node android/check/phone.mjs out/*.apk
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: pictures, path: pictures }
+
+  release:
+    needs: [build, phone]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: app, path: out }
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "test-0.1.$BUILD_NUMBER" out/*.apk --target "$GITHUB_SHA" --prerelease --title "Test app 0.1.$BUILD_NUMBER" --notes-file android/RELEASE.md

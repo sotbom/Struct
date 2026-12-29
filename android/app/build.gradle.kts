@@ -1,0 +1,46 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val build = providers.environmentVariable("BUILD_NUMBER").orNull?.toInt() ?: 1
+
+android {
+    namespace = "com.sotbom.struct.test"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.sotbom.struct.test"
+        minSdk = 30
+        targetSdk = 35
+        versionCode = build
+        versionName = "0.1.$build"
+    }
+    // Test builds only. The key is made during the build and is never in this public repo. See ../key.py
+    signingConfigs {
+        create("test") {
+            storeFile = providers.environmentVariable("KEYSTORE").orNull?.let { file(it) }
+            storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+            keyAlias = "test"
+            keyPassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs["test"]
+            isMinifyEnabled = false
+        }
+    }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = "17" }
+    // The list of libraries that Android adds for Google Play is encrypted. A private app has no use for it
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+}
+
+// The design comes from the repo's own prototype folder, so a new version of it only needs a new build
+val prototype = tasks.register<Copy>("copyPrototype") {
+    from(rootProject.file("../prototype")) { include("index.html", "*.js", "*.css") }
+    into(layout.buildDirectory.dir("prototype/prototype"))
+    doFirst { require(rootProject.file("../prototype/index.html").exists()) { "prototype/index.html is missing" } }
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("prototype"))
+tasks.named("preBuild") { dependsOn(prototype) }
