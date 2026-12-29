@@ -8,10 +8,10 @@
 /* three facts, in the same places on a card and above the day */
 .rf{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:10px;transform-origin:0 0}.rd>.rf{width:calc(100% - 28px)}.rf small{display:block;font-size:12px;line-height:16px}.rf b{display:block;font-size:15px;line-height:20px;font-weight:600;white-space:nowrap}
 /* six days to compare: one column of strips on the same hours */
-.rax{position:relative;height:18px;margin:10px 14px 0;font-size:12px;line-height:18px;color:var(--mute)}.rax span{position:absolute;transform:translateX(-50%)}.rax span:nth-child(1){left:25%}.rax span:nth-child(2){left:50%}.rax span:nth-child(3){left:75%}
-.rc{display:block;width:100%;margin:0 0 10px;padding:12px 14px 13px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line);transition:transform .16s}.rc:active{transform:scale(.985)}
+.rp>.s{margin:2px 0 14px}.rax{position:relative;display:block;height:16px;margin-top:3px;font-size:12px;line-height:16px;color:var(--mute)}.rax span{position:absolute;transform:translateX(-50%)}.rax span:nth-child(1){left:25%}.rax span:nth-child(2){left:50%}.rax span:nth-child(3){left:75%}
+.rc{display:block;width:100%;margin:0 0 10px;padding:12px 14px 10px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line);transition:transform .16s}.rc:active{transform:scale(.985)}
 .rc .rt{font-size:17px;font-weight:600;line-height:1.25;transform-origin:0 0}.rc em{flex:none;font-style:normal;font-size:12px;font-weight:600;line-height:20px;padding:1px 9px;border-radius:11px;background:var(--ink);color:var(--bg)}
-.rs{position:relative;height:30px;margin:10px 0;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,transparent calc(25% - .5px),var(--line) 0 calc(25% + .5px),transparent 0 calc(50% - .5px),var(--line) 0 calc(50% + .5px),transparent 0 calc(75% - .5px),var(--line) 0 calc(75% + .5px),transparent 0),var(--soft)}
+.rc .rf{margin-top:8px}.rs{position:relative;height:30px;margin-top:10px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,transparent calc(25% - .5px),var(--line) 0 calc(25% + .5px),transparent 0 calc(50% - .5px),var(--line) 0 calc(50% + .5px),transparent 0 calc(75% - .5px),var(--line) 0 calc(75% + .5px),transparent 0),var(--soft)}
 .rs i{position:absolute;top:0;bottom:0}.rs .bx{top:3px;bottom:3px;border-radius:4px}.rs .shallow{box-shadow:inset 0 0 0 1.5px var(--cx)}
 .rs .zz{background:light-dark(#c9d3d5,#39494c)}.rs .qt{top:12px;bottom:12px;background:light-dark(#c9d3d5,#39494c);border-radius:2px}.rs .pr{top:3px;bottom:3px;background:linear-gradient(var(--mute),var(--mute)) center/1.5px 100% no-repeat}
 /* the day as a list */
