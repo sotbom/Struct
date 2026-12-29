@@ -1,14 +1,14 @@
 // node tests/screens13.js page|zoom|tour|show|app|times|note|cancel|week|month|year|events   (needs jsdom; no real drawing, sizes are pretended)
-const { JSDOM, VirtualConsole } = require('/tmp/t/node_modules/jsdom'), fs = require('fs'), D = __dirname + '/../';
+const L = require('./load.js'), { JSDOM, VirtualConsole } = L.jsdom, fs = require('fs'), D = __dirname + '/../';
 const vc = new VirtualConsole(), errs = []; vc.on('jsdomError', e => { if (!/Not implemented|Could not parse CSS/.test(e.message)) errs.push(e.detail?.stack || e.message); });
-const html = fs.readFileSync(D + 'index.html', 'utf8').replace(/<script src[^>]*><\/script>/g, '').replace(/<link[^>]*>/g, '');
-const w = new JSDOM(html, { runScripts: 'outside-only', virtualConsole: vc, pretendToBeVisual: true, url: 'https://x.test/' }).window;
+const html = L.html;
+const dom = new JSDOM(html, { runScripts: 'outside-only', virtualConsole: vc, pretendToBeVisual: true, url: 'https://x.test/' }), w = dom.window;
 const vib = []; w.navigator.vibrate = x => { vib.push(x); return true; }; w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.Element.prototype.setPointerCapture = () => {};
 w.Element.prototype.animate = () => ({ finished: new Promise(r => setTimeout(r, 3)) }); w.Element.prototype.scrollTo = function (o) { this.scrollTop = o.top; };
 const st = new WeakMap(); Object.defineProperty(w.Element.prototype, 'scrollTop', { get() { return st.get(this) || 0; }, set(v) { const m = this.id === 'page' ? parseFloat(this.firstElementChild.style.height || 0) - 500 : 1e6; st.set(this, Math.max(0, Math.min(m, v))); } });
 Object.defineProperty(w.HTMLElement.prototype, 'clientHeight', { get() { return this.id === 'page' ? 500 : this.id === 'mo' || this.id === 'wk' ? 480 : 700; } }); Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get() { return 340; } });
 w.addEventListener('error', e => errs.push(e.error?.stack || e.message)); process.on('unhandledRejection', e => { console.log('UR', e.stack.slice(0, 500)); process.exit(1); });
-w.eval(fs.readFileSync(D + 'motion.js', 'utf8')); w.eval(fs.readFileSync(D + 'glide.js', 'utf8')); w.eval(fs.readFileSync(D + 'app.js', 'utf8'));
+L.run(dom);
 const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)], W = ms => new Promise(r => setTimeout(r, ms)), txt = s => ($(s)?.innerHTML || '').replace(/<\/?[a-z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), { S } = w.__dw;
 const click = (s, detail = 1) => { const n = typeof s === 'string' ? $(s) : s; if (!n) { errs.push('missing ' + s); return; } n.dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail })); };
 const f = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''); }, boxes = () => [...S.boxes].sort((a, b) => a.s - b.s).map(b => `${f(b.s)}-${f(b.e)} ${b.t}${b.deep ? '*' : ''}`).join(', ');

@@ -1,0 +1,40 @@
+name: Look at the prototype
+# Opens the prototype in a real browser at phone size, takes pictures, records the motion, and puts them on the branch look/<name>.
+on:
+  push:
+    branches: ['design/**']
+    paths: ['prototype/**', '.github/workflows/look.yml']
+permissions:
+  contents: write
+concurrency:
+  group: look-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+        working-directory: prototype/look
+      - name: Look
+        working-directory: prototype/look
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          f="${BRANCH#design/}"
+          if [ -f "scenes/$f.js" ]; then node look.js "$f"; else node look.js; fi
+      - name: Put the pictures on their own branch
+        if: always()
+        env:
+          BRANCH: ${{ github.ref_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          cd prototype/look/out
+          git init -q -b pictures
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Pictures of ${BRANCH} at ${GITHUB_SHA}" --allow-empty
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "pictures:refs/heads/look/${BRANCH#design/}"

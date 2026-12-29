@@ -1,0 +1,12 @@
+/* week, month, goals */
+.cols{--was:light-dark(#869799,#66787b);position:relative;margin:6px 0 18px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cgrid b{position:absolute;left:0;right:0;height:1px;background:var(--line);font-weight:500}.cgrid b span{position:absolute;left:0;top:-17px;font-size:12px;color:var(--mute);line-height:16px}.cgrid .zero{background:var(--mute)}
+.cbars i{position:absolute;left:0;top:0;contain:strict;border-radius:4px 4px 0 0;visibility:hidden;transition:opacity .16s}.cbars .cur{background:var(--ink)}.cbars .dim{background:var(--was)}.cbars .prev{background:var(--was)}.cbars .rest_{box-shadow:inset 0 0 0 1.5px var(--was)}
+.cbars span{position:absolute;left:0;bottom:0;width:60px;text-align:center;font-size:12px;line-height:18px;color:var(--mute);white-space:nowrap}.cbars span.on{color:var(--ink);font-weight:700}.peeking i:not(.on){opacity:.35}
+.key2{min-height:40px;margin-top:14px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;align-content:center}.key2 span{display:inline-flex;align-items:center;gap:6px}.key2 b{color:var(--ink);margin-right:-10px}.key2 i{width:12px;height:12px;border-radius:3px}.k1{background:var(--ink)}.k2{background:light-dark(#869799,#66787b)}.k3{box-shadow:inset 0 0 0 1.5px light-dark(#869799,#66787b)}
+#cmp{position:relative;margin:0 -8px 12px}#cmpi{position:absolute;left:0;right:0;top:0;height:64px;border-radius:14px;background:var(--soft);transition:transform .42s var(--move)}
+.cmp{position:relative;display:grid;grid-template-columns:1fr auto;align-content:center;width:100%;height:64px;padding:0 14px;text-align:left}.cmp b{font-weight:600}.cmp span{font-weight:700}.cmp small{grid-column:1/-1}
+.rh{margin:26px 0 4px}.aim{height:10px;border-radius:5px;background:var(--soft);margin:16px 0 6px;overflow:hidden}.aim i{display:block;height:100%;border-radius:5px;background:var(--ink);transform-origin:left}
+.gb{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0}.gb i{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;background:light-dark(var(--c),color-mix(in oklab,var(--c) 42%,white));transform-origin:left}
+.chg{margin:22px 0 14px;padding:16px;border-radius:18px;background:var(--soft)}.chg p{margin:6px 0 14px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{padding:9px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:500}.tbl th:first-child{text-align:left}.tbl tr:first-child th{color:var(--mute);font-size:13px}

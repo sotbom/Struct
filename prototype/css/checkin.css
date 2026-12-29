@@ -1,0 +1,12 @@
+/* another app, simulated */
+#other{position:absolute;inset:0;z-index:30;background:light-dark(#fbfaf6,#1b1b1d);visibility:hidden;overflow:clip;color:light-dark(#33312c,#d6d4cf)}
+#other.on{visibility:visible}
+#other .fake{padding:22px 20px}#other .fake p{font-size:14px;margin-bottom:22px;opacity:.8}
+#other i.l{display:block;height:11px;border-radius:6px;background:currentColor;opacity:.13;margin:0 0 13px}
+#oscrim{position:absolute;inset:0;background:rgb(4 16 18/.5);opacity:0;pointer-events:none;transition:opacity .3s}
+#other.ask #oscrim{opacity:1;pointer-events:auto}
+#dot{position:absolute;z-index:2;right:0;top:0;width:56px;height:56px;display:grid;place-items:center;touch-action:none;visibility:hidden}
+#dot i{width:26px;height:26px;border-radius:50%;background:var(--now);box-shadow:0 0 0 2.5px #fff,0 2px 12px rgb(0 0 0/.35)}
+#fan{position:absolute;z-index:1;right:62px;top:0;display:grid;gap:8px;justify-items:end;visibility:hidden}
+#fan button{height:52px;padding:0 20px;border-radius:26px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px}
+.touring #other{top:var(--ch,0)}

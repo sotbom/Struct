@@ -1,0 +1,5 @@
+.dn{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;font-size:13px;color:var(--mute);margin-bottom:18px}
+.dn b{color:var(--ink)}
+.days{display:flex;gap:6px}.days button{flex:1;min-height:48px;border-radius:12px;background:var(--soft);text-align:center;font-weight:600;font-size:14px}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ms{display:flex;gap:4px;margin-top:8px}.ms i{width:20px;height:6px;border-radius:3px;background:var(--line)}.ms i.on{background:var(--c)}

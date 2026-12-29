@@ -1,0 +1,9 @@
+/* the guide */
+#coach{flex:none;position:relative;z-index:50;background:var(--ink);color:var(--bg);padding:14px 18px 12px}
+#coach p{margin:4px 0 10px;font-size:16px}#coach h2{font-size:20px}
+#coach .s{color:inherit;opacity:.8}
+#coach .link{color:inherit}#coach .btn{min-height:44px;background:var(--bg);color:var(--ink);padding:0 18px}
+#welcome{z-index:70;overflow-y:auto}
+#welcome>div{margin:auto 0;padding:24px 22px}
+#welcome svg{display:block;width:100%;max-width:300px;margin:0 auto 18px}
+#welcome ul{margin:18px 0 24px}#welcome li{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
