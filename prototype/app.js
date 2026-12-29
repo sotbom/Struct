@@ -5,7 +5,7 @@ const root = document.documentElement, app = $('#app');
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clock = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
-const dur = h => { const m = Math.round(h * 60), a = Math.floor(m / 60), b = m % 60; return a ? a + ' h' + (b ? ' ' + b : '') : b + ' min'; };
+const dur = h => { const m = Math.round(h * 60), a = Math.floor(m / 60), b = m % 60; return a ? a + 'hr' + (b ? ' ' + b + 'min' : '') : b + 'min'; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const osCalm = matchMedia('(prefers-reduced-motion: reduce)'); let calmSet = null;
 const calm = () => calmSet ?? osCalm.matches;
@@ -56,7 +56,7 @@ const nameOf = b => task(b.t)?.n || 'No job yet';
 const NAV = { today: ['Today', { plan: 'Plan', now: 'Now', journal: 'Journal' }], week: ['Week', { plan: 'Plan', hours: 'Hours', review: 'Review', next: 'Next week' }], month: ['Month', { plan: 'Plan', goals: 'Goals', ahead: 'Four weeks' }], goals: ['Goals', { season: 'Season', projects: 'Projects' }] };
 const WHEN = { today: 'Thursday 7 January', week: '4 to 10 January', month: 'January', goals: 'January to March' };
 const HELP = {
-  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
+  'today.plan': ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> an empty line to start a box. Then glide down for whole hours.', 'For an exact start, <b>keep still</b> instead. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift. Glide left again to change quarter.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. Keep still on it to pick it up and move it. Solid is deep, an outline is shallow.']],
   'week.plan': ['Your week on one sheet', ['Glide across the days. The one under your finger opens up and tells you what’s there.', 'Tap a day to open it at that hour, and plan it there.', 'The arrows at the top go to other weeks.']],
   'month.plan': ['Your month on one sheet', ['Each square is a day, with its boxes from morning to evening.', 'Glide over the days to look. Tap one to open it.']],
   'today.now': ['One thing at a time', ['This shows the box you’re in, and what comes next.', 'If it takes longer, tap Running over. The boxes after it move, and nothing counts against you.']],
@@ -96,14 +96,14 @@ V['today.plan'] = () => {
 };
 let page = null;
 const ROW = 76; // an hour is this tall when you plan. The whole-day sheet squeezes all 24 onto the screen
-const hint = { armed: '<p>Glide down for whole hours, or keep still for an exact start.</p><button class="btn" data-pe="no">Cancel</button>', pend: '<p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30 min</button></div>' };
+const hint = { armed: '<p>Glide down for whole hours, or keep still for an exact start.</p><button class="btn" data-pe="no">Cancel</button>', pend: '<p>Glide down from the box to make it longer.</p><div class="row"><button class="btn f" data-pe="no">Cancel</button><button class="btn go f" data-pe="ok">Keep 30min</button></div>' };
 function pageView(wrap) {
   /* The page scrolls until a double tap arms it. Then one finger draws: g is the first touch (a glide or a hold), st is the
      second glide, pend is a start that waits for its length. moving drags a box that was picked up with a hold. */
   wrap.innerHTML = '<div id="page"><div id="day">' + Array.from({ length: 25 }, () => '<i class="ln"></i>').join('') + Array.from({ length: 24 }, (_, i) => `<b class="lb num" aria-hidden="true" style="font-weight:500"><span>${i}:00</span></b>`).join('')
     + [0, 1, 2, 3].map(i => `<i class="qb num" aria-hidden="true" style="--h:${35 + i * 25}"></i>`).join('') + [0, 1, 2].map(i => `<i class="qb fb num" aria-hidden="true" data-k="${i}"></i>`).join('')
-    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap, then glide down</span></div><div id="nowl"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><div id="pend" hidden></div>';
-  const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P);
+    + '<svg aria-hidden="true"><polyline/></svg><div id="empty"><span>Double tap, then glide down</span></div><div id="nowl"><b>Now</b></div><div id="tms" aria-hidden="true"></div><div id="sel" class="num"></div><div id="say" class="num" aria-live="off"></div><div id="ghost"></div></div></div><div id="pend" hidden></div>';
+  const P = $('#page', wrap), day = $('#day', P), bar = $('#pend', wrap), ln = $$('.ln', P), lb = $$('.lb', P), qb = $$('.qb:not(.fb)', P), fb = $$('.fb', P), poly = $('polyline', P), sel = $('#sel', P), say = $('#say', P), nowl = $('#nowl', P), empty = $('#empty', P), tms = $('#tms', P), tm = [];
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
     armed = false, arming = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0;
   const nodes = new Map(), now = () => performance.now(), sc = () => P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
@@ -138,16 +138,17 @@ function pageView(wrap) {
   let mode = '';
   function ui() { // what the page says it is waiting for
     settle(); const m = pend ? 'pend' : armed ? 'armed' : ''; if (m !== mode) { mode = m; if (m) bar.innerHTML = hint[m]; } bar.hidden = !m; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
-    if (hold || g || st) return; sel.style.visibility = pend ? 'visible' : 'hidden'; sel.className = 'num'; sel.innerHTML = pend ? `<b>${clock(pend.s)} to ${clock(pend.s + .5)}</b>` : ''; if (pend) se = [at(pend.s) + 1, at(pend.s + .5) - 1];
+    if (hold || g || st) return; sel.style.visibility = pend ? 'visible' : 'hidden'; sel.className = 'num'; sel.innerHTML = pend ? '<b>30min</b>' : ''; if (pend) se = [at(pend.s) + 1, at(pend.s + .5) - 1];
   }
   function arm(on) { if (on === armed) return; armed = on; if (!on) pend = null; ui(); run_(); }
   function draw() {
     const top = sc(), end = top + H;
     for (let i = 0; i < 25; i++) ln[i].style.transform = `translate(${bell(lines[i]).toFixed(1)}px,${lines[i].toFixed(1)}px)`;
-    for (let i = 0; i < 24; i++) {
-      const h = lines[i + 1] - lines[i], tall = h > 40, y = tall ? lines[i] : (lines[i] + lines[i + 1]) / 2 - 9, o = bell(y + 9), k = reach ? o / reach : 0, n = lb[i];
+    const tags = times();
+    for (let i = 0; i < 24; i++) { // a plain hour steps aside for a time that comes close
+      const h = lines[i + 1] - lines[i], tall = h > 40, y = tall ? lines[i] : (lines[i] + lines[i + 1]) / 2 - 9, k = reach ? bell(y + 9) / reach : 0, r = 9 * (1 + .4 * k), o = Math.min(bell(y + 9 - r), bell(y + 9 + r)), n = lb[i];
       n.style.transform = `translate(${o.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + .4 * k).toFixed(3)})`;
-      n.style.opacity = h < 8 ? 0 : h < 14 && i % 2 && k < .5 ? 0 : 1; n.classList.toggle('near', k > .55);
+      n.style.opacity = h < 8 || h < 14 && i % 2 && k < .5 || tags.some(t => Math.abs(t.c - y - 9) < t.r + r - 2) ? 0 : 1; n.classList.toggle('near', k > .55);
     }
     let p = `${M},0 `; if (amp > .004) for (let y = Math.max(0, fy - 170); y <= Math.min(T, fy + 170); y += 9) p += (M + bell(y)).toFixed(1) + ',' + y.toFixed(1) + ' '; poly.setAttribute('points', p + `${M},${T}`);
     for (const b of S.boxes) { // the curve pushes a box right by its own height at the nearest point, so they never touch
@@ -163,8 +164,24 @@ function pageView(wrap) {
       if (five) fb.forEach((n, k) => { const y = g.ftop + k * g.F, h = g.F - 4, x = Math.max(near(y, h) + B, ...ends.filter(q => q[0] < y + h && q[1] > y).map(q => q[2])) + 6 - (1 - open.f) * 30; n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; n.style.height = h + 'px'; });
     }
     if (say.style.visibility === 'visible') { // always above the thumb. With no room above it, it moves to the other side
-      const o = open && picking(), hi = o ? Math.min(g.top, g.stage === 'fives' ? g.ftop : 1e9) - 74 : fy - 96, w = say.offsetWidth || 200, tight = hi < top + 4, x = tight && !o ? (fin.x > W / 2 ? 4 + w / 2 : W - w / 2) : W / 2; say.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${Math.max(top + 4, Math.min(end - 64, hi)).toFixed(1)}px)`;
+      const o = open && picking(), m = g || st, py = m ? m.py : fy, by = m ? m.stop > 0 ? Math.min(m.y, py) : m.stop < 0 ? py : m.y : fy, hi = o ? Math.min(g.top, g.stage === 'fives' ? g.ftop : 1e9) - 50 : by - 80, w = say.offsetWidth || 200, tight = hi < top + 4, x = tight && !o ? (fin.x > W / 2 ? 4 + w / 2 : W - w / 2) : W / 2; say.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${Math.max(top + 4, Math.min(end - 44, hi)).toFixed(1)}px)`;
     }
+  }
+  /* the start and end of every box, on the hour column at their true height. Two boxes that meet share one time */
+  function times() {
+    const l = [], add = (v, y, live) => { const s = l.find(t => Math.abs(t.v - v) < 1e-6); if (!s) l.push({ v, y, live }); else if (live) { s.y = y; s.live = 1; } }, small = whole();
+    const q = g ? g.sel() : st ? { ok: true, s: st.s, e: st.end() } : pend ? { ok: true, s: pend.s, e: r5(pend.s + .5) } : null;
+    if (q?.ok) { if (q.pick) add(q.s, fy, 1); else { add(q.s, se[0], 1); add(q.e, se[1], 1); } }
+    for (const b of S.boxes) { add(b.s, at(b.s), moving?.b === b); add(b.e, at(b.e), moving?.b === b); }
+    l.sort((a, b) => a.v - b.v); for (const t of l) { const k = reach ? bell(t.y) / reach : 0; t.k = k; t.r = 9 * (1 + .4 * k); t.c = Math.max(t.r, Math.min(T - t.r, t.y)); }
+    if (small) for (let i = 1, p = l[0]; i < l.length; i++) { if (l[i].c - p.c < 13) l[i].off = 1; else p = l[i]; } // on the whole-day sheet a crowded time keeps only its mark
+    const v = l.filter(t => !t.off); for (let n = 0; n < 4; n++) for (let i = 1; i < v.length; i++) { const a = v[i - 1], b = v[i], d = a.r + b.r - 3 - (b.c - a.c); if (d > 0) { const w = a.live === b.live ? .5 : a.live ? 0 : 1; a.c -= d * w; b.c += d * (1 - w); } } // very short gaps: the words part, the marks stay
+    while (tm.length < l.length) { const n = el('<span class="tm num"><i></i><b></b></span>'); tms.append(n); tm.push(n); }
+    tm.forEach((n, i) => {
+      const t = l[i]; n.hidden = !t; if (!t) return; const w = clock(t.v), [m, b] = n.children; if (b.textContent !== w) b.textContent = w; const c = 'tm num' + (t.live ? ' live' : ''); if (n._c !== c) n.className = n._c = c; b.hidden = !!t.off;
+      m.style.transform = `translate(${bell(t.y).toFixed(1)}px,${t.y.toFixed(1)}px)`; b.style.transform = `translate(${Math.min(bell(t.c - t.r), bell(t.c + t.r)).toFixed(1)}px,${(t.c - 9).toFixed(1)}px) scale(${(1 + .4 * t.k).toFixed(3)})`;
+    });
+    return v;
   }
   function blocks() { // colors, names and which one is picked
     const on = picking(), five = on && g.stage === 'fives'; if (on && !open) open = { R: g.R, r: g.rows(), f: 0 }; if (on) open.R = g.R;
@@ -179,9 +196,13 @@ function pageView(wrap) {
     for (let i = 0; i < 25; i++) { const d = goal[i] - lines[i]; lines[i] += d * k; if (Math.abs(d) > .2) still = false; else lines[i] = goal[i]; }
     if (picking()) { const r = g.rows(); if (open) open.r.forEach((o, i) => { o.y += (r[i].y - o.y) * k; o.h += (r[i].h - o.h) * k; }); }
     const want = (g || st || moving) && !calm() ? 1 : 0; amp += (want - amp) * (1 - Math.exp(-dt / 70)); if (Math.abs(want - amp) > .004) still = false; else amp = want;
-    if (g || st) fy = (g || st).py; else if (moving) { const d = moving.py - fy; fy += d * k2; if (Math.abs(d) > .2) still = false; }
+    if (moving) { const d = moving.py - fy; fy += d * k2; if (Math.abs(d) > .2) still = false; }
     const r = g ? range(g.sel()) : st ? [st.s, st.end()] : pend ? [pend.s, pend.s + .5] : null;
-    if (r) { const y = [at(r[0]) + 1, at(r[1]) - 1]; se = se.map((v, i) => { const d = y[i] - v; if (Math.abs(d) > .2) still = false; return v + d * k2; }); if (g || st) read(); }
+    if (r) { // the edge you pull sits at the top of the curve. It leans a little toward the finger, then steps to the next time
+      const y = [at(r[0]) + 1, at(r[1]) - 1]; let peak = (g || st)?.y;
+      if (g?.stage === 'glide' || st) { const i = g && Math.floor(g.v) < g.row ? 0 : 1; y[i] += Math.max(-6, Math.min(6, ((g || st).py - y[i]) * .2)); peak = y[i]; }
+      if (g || st) { const d = peak - fy; fy = picking() || g?.stage === 'press' ? peak : fy + d * k2; if (Math.abs(d) > .2) still = false; }
+      se = se.map((v, i) => { const d = y[i] - v; if (Math.abs(d) > .2) still = false; return v + d * k2; }); if (g || st) read(); }
     draw(); if (g || st || moving || !still || slack) raf = requestAnimationFrame(frame); else last = 0;
   }
   const run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -197,11 +218,10 @@ function pageView(wrap) {
   function bump(d, b) { if (d !== bumped) { bumped = d; sel.classList.toggle('stop', !!d); if (d) { buzz(28); const n = b && nodes.get(b.id); if (n) mv(n, [{ translate: '0 0' }, { translate: `0 ${d * 5}px` }, { translate: '0 0' }], 260, null); } } }
   const reason = q => q.why === 'taken' ? ['A box is already there', ''] : q.why === 'midnight' ? ['Too close to midnight', 'A box needs 30 minutes'] : [`Only ${q.left} min free here`, 'A box needs 30 minutes'];
   function read() {
-    let t, n = '', no = false; const d = (g || st).stop, e = d && (g ? g.sel() : { s: st.s, e: st.end() }), w = d && inWay(d > 0 ? e.e : e.s, d < 0);
-    if (g) { const q = g.sel(); if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) { t = 'Starts at ' + clock(q.s); n = q.pick === 5 ? 'Lift to set it' : g.stage === 'fives' ? 'Glide right for 5-minute blocks' : 'Keep still for 5-minute blocks'; } else t = `${clock(q.s)} to ${clock(q.e)}, ${dur(q.e - q.s)}`; }
-    else t = `${clock(st.s)} to ${clock(st.end())}, ${dur(st.n / 2)}`;
-    if (d) n = !w ? 'The day ends here' : d > 0 ? `${nameOf(w)} starts at ${clock(w.s)}` : `${nameOf(w)} ends at ${clock(w.e)}`; bump(d, w);
-    sel.classList.toggle('no', no); sel.style.visibility = picking() ? 'hidden' : 'visible'; if (t + n !== said) { said = t + n; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); buzz(4); }
+    let t = '', n = '', no = false; const d = (g || st).stop, q = g ? g.sel() : { ok: true, s: st.s, e: st.end() }, w = d && inWay(d > 0 ? q.e : q.s, d < 0);
+    if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) n = q.pick === 5 ? '' : g.stage === 'fives' ? 'Glide right for 5-minute blocks' : 'Keep still for 5-minute blocks'; else t = dur(q.e - q.s);
+    bump(d, w); const key = `${q.s} ${q.e} ${t}${n}`; // the length alone: the times stand on the hour column
+    sel.classList.toggle('no', no); sel.style.visibility = picking() ? 'hidden' : 'visible'; say.style.visibility = t || n ? 'visible' : 'hidden'; if (key !== said) { said = key; say.innerHTML = t + (n ? `<small>${esc(n)}</small>` : ''); buzz(4); }
     if (g && g.stage !== stage) { if (picking()) buzz(12); stage = g.stage; } blocks();
   }
 
@@ -228,11 +248,10 @@ function pageView(wrap) {
   function drop() { if (g || st || !armed) return; arm(false); fire('cancel'); }
 
   /* moving a box that was picked up */
-  function pickUp(b, x, cy) { const y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); moving = { b, py: y, off: idle.inv(y) - b.s, was: [b.s, b.e] }; own = true; hold = true; buzz(18); fy = y; reach = 40; say.textContent = `${clock(b.s)} to ${clock(b.e)}`; say.style.visibility = 'visible'; wrap.classList.add('touch'); run_(); }
+  function pickUp(b, x, cy) { const y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); moving = { b, py: y, off: idle.inv(y) - b.s, was: [b.s, b.e] }; own = true; hold = true; buzz(18); fy = y; reach = 40; say.textContent = dur(b.e - b.s); say.style.visibility = 'visible'; wrap.classList.add('touch'); run_(); }
   function carry(y) {
     const b = moving.b, len = b.e - b.s, s = r5(moving.was[0] + Math.round((idle.inv(y) - moving.off - moving.was[0]) * 2) / 2), ok = free(s, s + len, b); if (ok) { b.s = s; b.e = r5(s + len); }
     moving.py = Math.max(0, Math.min(T, ok ? y : idle.pos(Math.min(24, Math.max(0, b.s + moving.off))))); const d = ok ? 0 : s > b.s ? 1 : -1, w = d && S.boxes.find(q => q !== b && s < q.e - 1e-6 && s + len > q.s + 1e-6); if (d && !bumped) bump(d, w); else if (!d) bump(0);
-    say.textContent = `${clock(b.s)} to ${clock(b.e)}`;
   }
   function putDown(keep) { const m = moving; moving = null; calmDown(); run_(); if (!keep) { [m.b.s, m.b.e] = m.was; return; } sync(); if (m.was[0] !== m.b.s) { fire('moved'); if (S.tour < 0) toast('Moved to ' + clock(m.b.s), () => { [m.b.s, m.b.e] = m.was; page?.sync(); }); } }
 
@@ -524,7 +543,7 @@ const GOALS = [{ n: 'Two steady clients', c: 'blue', why: 'Income I don’t have
 V['week.hours'] = () => {
   const t = { blue: 0, plum: 0 }; S.acts.forEach(a => { if (a.deep) { const c = task(a.t)?.c || 'slate'; t[c] = (t[c] || 0) + a.e - a.s; } });
   const days = [{ blue: 1.5, plum: 1 }, { blue: 1.5 }, { blue: 2, plum: 1 }, t, {}, {}, {}], plan = [2.5, 2.5, 2.5, 3, 2.5, 0, 0], sum = o => Object.values(o).reduce((a, b) => a + b, 0), all = days.reduce((a, d) => a + sum(d), 0), K = 175 / 4;
-  pane.innerHTML = `<p class="big num">${dur(all)}</p><small>of deep work, against a target of 12 h</small><div id="bars" role="img" aria-label="${days.map((d, i) => DN[i] + ' ' + dur(sum(d))).join(', ')}">${days.map((d, i) => `<div>${plan[i] ? `<span class="goalp" style="height:${plan[i] * K + 4}px"></span>` : ''}${Object.entries(d).filter(x => x[1]).map(([c, h]) => `<i style="--c:${HUES[c]};height:${h * K - 2}px"></i>`).join('')}</div>`).join('')}</div><div class="dn">${DN.map((d, i) => `<span>${i === 3 ? `<b>${d}</b>` : d}<br><span class="num">${sum(days[i]) ? sum(days[i]).toFixed(1).replace('.0', '') + ' h' : ''}</span></span>`).join('')}</div>`
+  pane.innerHTML = `<p class="big num">${dur(all)}</p><small>of deep work, against a target of 12hr</small><div id="bars" role="img" aria-label="${days.map((d, i) => DN[i] + ' ' + dur(sum(d))).join(', ')}">${days.map((d, i) => `<div>${plan[i] ? `<span class="goalp" style="height:${plan[i] * K + 4}px"></span>` : ''}${Object.entries(d).filter(x => x[1]).map(([c, h]) => `<i style="--c:${HUES[c]};height:${h * K - 2}px"></i>`).join('')}</div>`).join('')}</div><div class="dn">${DN.map((d, i) => `<span>${i === 3 ? `<b>${d}</b>` : d}<br><span class="num">${sum(days[i]) ? sum(days[i]).toFixed(1).replace('.0', '') + 'hr' : ''}</span></span>`).join('')}</div>`
     + [['Client proposal', 'blue'], ['Website plan', 'plum']].map(([n, c]) => { const h = days.reduce((a, d) => a + (d[c] || 0), 0); return `<div class="item row"><i class="sw" style="--c:${HUES[c]}"></i><span class="f">${n}</span><b class="num">${dur(h)}</b></div>`; }).join('') + '<p class="s" style="margin-top:8px">Dashed lines show what you had planned.</p>';
   $$('#bars i').forEach((n, i) => mv(n, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, '--move', i * 45));
 };
@@ -538,7 +557,7 @@ V['week.next'] = () => {
   pane.onclick = e => { const b = e.target.closest('[data-j]'); if (b) { const j = +b.dataset.j, n = S.share[j] + +b.dataset.d; if (n < 0 || sum + +b.dataset.d > 10) return; S.share[j] = n; const y = pane.scrollTop; again(); pane.scrollTop = y; $(`[data-j="${j}"][data-d="${b.dataset.d}"]`).focus({ preventScroll: true }); } if (e.target.closest('[data-k]')) toast('Booked at 9:00, on the days with the most room.'); };
 };
 const dots = (g, on = g.done) => `<div class="ms" style="--c:${HUES[g.c]}" role="img" aria-label="${on} of ${g.ms.length} steps">${g.ms.map((_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
-V['month.goals'] = () => { pane.innerHTML = GOALS.map(g => `<div class="item"><div class="row sp"><h3>${g.n}</h3><b class="num">${g.h} h</b></div>${dots(g)}<small style="display:block;margin-top:8px">${g.last === 'today' ? 'Last worked on today' : `Quiet for ${g.last.replace(' ago', '')}. Want to book it some time?`}</small></div>`).join('') + '<p class="s">Hours are deep work this month.</p>'; };
+V['month.goals'] = () => { pane.innerHTML = GOALS.map(g => `<div class="item"><div class="row sp"><h3>${g.n}</h3><b class="num">${g.h}hr</b></div>${dots(g)}<small style="display:block;margin-top:8px">${g.last === 'today' ? 'Last worked on today' : `Quiet for ${g.last.replace(' ago', '')}. Want to book it some time?`}</small></div>`).join('') + '<p class="s">Hours are deep work this month.</p>'; };
 const book = (i, j, on) => { const d = 11 + i * 7 + j; if (d > 31) return; const l = S.plan[d]; if (!on) S.plan[d] = l.filter(b => !b.ahead); else if (!l.some(b => b.s < 10.5 && b.e > 9)) l.push(early(i, j)); };
 V['month.ahead'] = () => {
   pane.innerHTML = '<h2>Which mornings are for deep work?</h2><p class="s" style="margin:4px 0 8px">Each one books 90 minutes.</p>' + ['11 January', '18 January', '25 January', '1 February'].map((w, i) => `<div class="item"><div class="row sp" style="margin-bottom:8px"><h3>Week of ${w}</h3><small class="num">${dur(S.ahead[i].length * 1.5)}</small></div><div class="days">${DN.slice(0, 5).map((d, j) => `<button data-i="${i}" data-j="${j}" aria-pressed="${S.ahead[i].includes(j)}">${d}</button>`).join('')}</div></div>`).join('');
@@ -565,11 +584,11 @@ const nextFree = () => { let h = Math.max(9, Math.ceil(Math.max(9, ...S.boxes.ma
 const tourBox = () => { let b = sortB().find(x => task(x.t) && !task(x.t).rest); if (!b) { b = free(9, 10) ? box(9, 10, 'prop') : box(nextFree(), nextFree() + 1, 'prop'); S.boxes.push(b); } return b; };
 const click = s => () => $(s)?.click();
 const STEPS = [
-  { on: 'made', t: 'Make a box', p: () => '<b>Double tap</b> the 9:00 line, then glide down over 10:00 and lift. That’s two hours. Until you double tap, the page just scrolls.', show: () => page?.show(9.5, 10.5) },
+  { on: 'made', t: 'Make a box', p: () => '<b>Double tap</b> the 9:00 line, then glide down over 10:00 and lift. That’s two hours, and the start and end show on the left. Until you double tap, the page just scrolls.', show: () => page?.show(9.5, 10.5) },
   { on: 'task', skip: () => !(sheetOpen() && $('#sheet .tasks')), t: 'Give it a job', p: () => 'Pick what this time is for. A task keeps its color everywhere in the app.', show: click('#sheet [data-id=prop]') },
   { on: 'saved', skip: () => !(sheetOpen() && $('#pad')), t: 'Deep or shallow?', p: () => 'Pull the task <b>down for deep</b>: hard work that needs all of you. Leave it <b>up for shallow</b>: work you can pause. Deep is solid, shallow is an outline.', show: () => { $('#pad [data-d="1"]')?.click(); setTimeout(() => $('#sheet [data-a=ok]')?.click(), calm() ? 0 : 900); } },
   { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `<b>Double tap</b> ${clock(startAt)} and <b>keep still</b>. The hour opens into four quarters. Keep still on one, and 5-minute blocks open beside it. Glide right past them, move up or down to pick, then lift.`, show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showStart(startAt) },
-  { on: 'saved', skip: () => !page?.pending() && !sheetOpen(), t: 'Then set how long', p: () => 'It’s 30 minutes so far. Press on it and <b>glide down</b>. Each step adds 30 minutes. Lift, then give it a job.', show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showLonger() },
+  { on: 'saved', skip: () => !page?.pending() && !sheetOpen(), t: 'Then set how long', p: () => 'It’s 30 minutes so far. Press on it and <b>glide down</b>. Each step adds 30 minutes, and the end time on the left moves with you. Lift, then give it a job.', show: () => sheetOpen() ? ($('#sheet [data-id=small]') || $('#sheet [data-a=ok]'))?.click() : page?.showLonger() },
   { on: 'changed', t: 'Change your mind', p: () => 'Tap a box to change it. To move it, keep still on it until it lifts, then drag. Plans break, and fixing one is part of the method.', show: () => { const b = S.boxes[0]; if (b) editBox(b); }, next: 1 },
   { on: 'closer', enter: () => { closeSheet(); app.classList.add('tz'); }, t: 'Near and far', p: () => 'Scroll through your hours as usual. Tap <b>Whole day</b>, or pinch, to see them on one sheet.', show: () => page?.look(), next: 1 },
   { on: 'answered', enter: () => { app.classList.remove('tz'); const b = tourBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'The quiet dot', p: () => 'Now you’re working, in another app. Every 30 minutes this dot appears without a sound. Tap it, then <b>On it</b>. You can also ignore it.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(700); } $('#fan [data-f=on]')?.click(); } },

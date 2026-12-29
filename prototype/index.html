@@ -16,7 +16,7 @@
   --line:light-dark(#dbe3e4,#2b383a);
   --ink:light-dark(#16211f,#e9efee);
   --mute:light-dark(#54625f,#a3b2b0);
-  --now:light-dark(#f4603f,#ff8263);--onnow:#2b0d05;
+  --now:light-dark(#f4603f,#ff8263);--time:light-dark(#cc3a17,#ff8f73);--onnow:#2b0d05;
   --settle:cubic-bezier(.2,.8,.3,1);--move:cubic-bezier(.25,1.1,.4,1);--pop:cubic-bezier(.3,1.4,.5,1);
 }
 @supports (transition-timing-function:linear(0,1)){:root{
@@ -99,9 +99,13 @@ small,.s{font-size:14px;color:var(--mute)}
 #day svg{position:absolute;left:0;top:0;width:130px;height:100%;overflow:visible;pointer-events:none;z-index:4}
 #day polyline{fill:none;stroke:var(--mute);stroke-width:1.5;opacity:.55}
 .armed #day polyline,.touch #day polyline{stroke:var(--now);stroke-width:2.5;opacity:1}
-#day .lb{position:absolute;left:0;top:0;width:38px;height:18px;line-height:18px;text-align:right;font-size:13px;color:var(--mute);transform-origin:right center;pointer-events:none;z-index:5}
+#day .lb{position:absolute;left:0;top:0;width:38px;height:18px;line-height:18px;text-align:right;font-size:13px;color:var(--mute);transform-origin:right center;pointer-events:none;z-index:3;transition:opacity .14s}
 #day .lb.near{color:var(--ink);font-weight:700}
-#day .lb.near span{background:var(--bg);border-radius:6px;padding:1px 4px;margin-right:-4px}
+/* a box's start and end: orange-red on the hour column, with a mark at the exact height */
+#tms{position:absolute;inset:0;z-index:5;pointer-events:none}
+.tm b{position:absolute;left:0;top:0;width:38px;height:18px;line-height:18px;text-align:right;font-size:13px;font-weight:600;color:var(--time);transform-origin:right center;white-space:nowrap}
+.tm i{position:absolute;left:40px;top:-1px;width:9px;height:2px;border-radius:1px;background:var(--time)}
+.tm.live b{font-weight:700}
 #day>.bx{position:absolute;left:56px;right:0;top:0;border-radius:10px;overflow:hidden;contain:strict;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;font-size:16px;line-height:1.15;z-index:2;cursor:pointer;touch-action:inherit;transition:background-color .3s,color .3s}
 #day>.bx small{font-size:14px;color:inherit;font-weight:500;flex:none}
 #day>.bx.lg{align-items:flex-start;padding-top:13px;font-size:17px}
@@ -139,10 +143,12 @@ small,.s{font-size:14px;color:var(--mute)}
 .mc.now{box-shadow:inset 0 0 0 2px var(--now)}
 .mc>span{position:absolute;left:5px;right:5px;top:21px;bottom:5px}.mc .bx{border-radius:3px}.mc .shallow{box-shadow:inset 0 0 0 1.5px var(--cx)}.mc .rest,.wc .rest{background:var(--line)}
 .peek{position:absolute;left:50%;top:-54px;transform:translateX(-50%);z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:7px 16px;font-weight:600;font-size:16px;line-height:1.3;text-align:center;white-space:nowrap;visibility:hidden}#msay{top:-78px}.peek small{display:block;color:inherit;opacity:.85}
-#say small{display:block;font-size:14px;font-weight:500;color:inherit;opacity:.85}
-#say{text-align:center;position:absolute;left:0;top:0;z-index:8;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 16px;font-weight:600;font-size:17px;white-space:nowrap;visibility:hidden}
+#say small{display:block;font-size:15px;font-weight:600;color:inherit}
+#say{text-align:center;position:absolute;left:0;top:0;z-index:8;pointer-events:none;background:color-mix(in srgb,var(--ink) 70%,transparent);color:var(--bg);border-radius:12px;padding:5px 14px;font-weight:700;font-size:17px;white-space:nowrap;visibility:hidden}
 #nowl{position:absolute;left:50px;right:0;top:-1px;height:2px;background:var(--now);z-index:3;pointer-events:none}
-#nowl::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:5px;background:var(--now)}
+#nowl::before{content:"";position:absolute;left:-5px;top:-5px;width:12px;height:12px;border-radius:6px;background:var(--now);box-shadow:0 0 0 2px var(--bg)}
+#nowl b{position:absolute;right:64px;top:-9px;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--now);color:var(--onnow);font-size:13px;font-weight:700}
+.whole #nowl b,.touch #nowl b{display:none}
 #ghost{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid var(--now);background:color-mix(in srgb,var(--now) 30%,transparent);z-index:9;pointer-events:none;visibility:hidden}
 #empty{position:absolute;left:64px;right:8px;top:0;text-align:center;pointer-events:none;color:var(--mute);z-index:1}
 #empty span{background:var(--bg);padding:4px 10px;border-radius:8px}
