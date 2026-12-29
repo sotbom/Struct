@@ -1,3 +1,20 @@
-// the six ready routines, as boxes on the page
-const day = (o, n = 11) => async p => { await p.open(9, n); await p.js(o => { useRoutine({ ...Routine.fresh(), owl: false, salah: false, ...o }); }, o); await p.tab('today', 'plan'); await p.js(() => page.look()); await p.wait(800); };
-module.exports = [{ name: 'Own hours at home', go: day({ w: 'free', p: 'home' }) }, { name: 'Own hours on site', go: day({ w: 'free', p: 'site' }) }, { name: 'Fixed hours at home', go: day({ w: 'emp', p: 'home' }) }, { name: 'Fixed hours on site', go: day({ w: 'emp', p: 'site' }) }];
+// the six ready routines: read one, compare them, pick another, and change a box
+const use = (o, n = 11) => async p => { await p.open(9, n); await p.js(o => { useRoutine({ ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: false, ...o }); }, o); await p.tab('today', 'plan'); await p.wait(400); };
+const mine = (o, n) => async p => { await use(o, n)(p); await p.js(() => routineSheet()); await p.wait(900); };
+const list = (o, all) => async p => { await p.open(9, 11); await p.js(o => routineSheet({ ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: false, ...o }), o); await p.wait(700); await p.tap('.rd [data-a=back]'); await p.wait(900); if (all) { await p.js(() => document.querySelector('.rp [data-a=all]').click()); await p.wait(700); } };
+const end = f => async p => { await f(p); await p.js(() => { const d = document.querySelector('.rd'); d.scrollTop = 9999; }); await p.wait(200); };
+const moved = async p => { await use({})(p); await p.see(15); await p.js(() => { const b = S.boxes.find(b => b.role === 'close'); editBox(b); }); await p.wait(700); await p.js(() => { for (let i = 0; i < 6; i++) document.querySelector('#sheet [data-a=s][data-v="1"]').click(); }); await p.tap('#sheet [data-a=ok]'); await p.wait(700); };
+module.exports = [
+  { name: 'Your routine', go: mine({}) }, { name: 'Your routine, the end', go: end(mine({})) }, { name: 'Your routine with Salah', go: mine({ salah: true }) }, { name: 'Your routine with Salah, the end', go: end(mine({ salah: true })) },
+  { name: 'A shop owner', go: mine({ w: 'biz', p: 'site', open: [600, 1080] }) }, { name: 'Employed, some days on site', go: mine({ w: 'emp', p: 'both' }), film: async p => { await p.tap('.rd [data-a=d][data-i="1"]'); await p.wait(600); } }, { name: 'Night owl with Salah', go: mine({ owl: true, salah: true }) }, { name: 'Night owl with Salah, the end', go: end(mine({ owl: true, salah: true })) },
+  { name: 'Three that fit', go: list({}), film: async p => { await p.tap('.rc[data-r="5"]'); await p.wait(900); await p.tap('.rd [data-a=back]'); await p.wait(900); } },
+  { name: 'All six', go: list({}, 1) }, { name: 'All six, the end', dark: false, go: async p => { await list({}, 1)(p); await p.js(() => { document.querySelector('.rp').scrollTop = 9999; }); await p.wait(200); } }, { name: 'All six with Salah', go: list({ w: 'emp', p: 'site', salah: true }, 1) },
+  { name: 'Unfold, turned back half way', dark: false, go: list({}), film: async p => { await p.tap('.rc[data-r="1"]'); await p.wait(130); await p.js(() => document.querySelector('.rd [data-a=back]').click()); await p.wait(700); } },
+  { name: 'Unfold one with Salah', dark: false, go: list({ salah: true }), film: async p => { await p.tap('.rc[data-r="2"]'); await p.wait(900); } },
+  { name: 'No answers yet', go: async p => { await p.open(14.5); await p.js(() => routineSheet()); await p.wait(900); } },
+  { name: 'Use it', go: list({}), film: async p => { await p.tap('.rc[data-r="1"]'); await p.wait(700); await p.tap('#rfoot [data-a=use]'); await p.wait(900); } }, { name: 'After Use this day', go: async p => { await list({})(p); await p.tap('.rc[data-r="1"]'); await p.wait(800); await p.tap('#rfoot [data-a=use]'); await p.wait(900); } },
+  { name: 'A routine box opens', go: async p => { await use({})(p); await p.see(11); await p.tap(200, await p.hour(12.8)); await p.wait(700); } },
+  { name: 'Just today, or every day', go: moved, film: async p => { await p.tap('#rask [data-q=yes]'); await p.wait(700); } }, { name: 'Every day like this', dark: false, go: async p => { await moved(p); await p.tap('#rask [data-q=yes]'); await p.wait(600); } },
+  { name: 'What was changed', go: async p => { await moved(p); await p.tap('#rask [data-q=yes]'); await p.wait(300); await p.js(() => { hideAsk(); routineSheet(); }); await p.wait(900); }, film: async p => { await p.tap('.rd [data-a=undo]'); await p.wait(900); } },
+  { name: 'The filled day', go: async p => { await use({})(p); await p.js(() => page.look()); await p.wait(800); } }
+];
