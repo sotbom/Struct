@@ -69,7 +69,7 @@ function arrive(old, how, page_) { // how is a direction, or a point and a scale
     for (const [id, a, A, b, B] of l) { const f = flock.get(id) || new Flier(); if (id === 'nest') f.veil = into < 0; else a.n.style.opacity = 0; if (!f.n.isConnected) (id === 'nest' ? under : over_).append(f.n); f.aim(a, A, b, B); if (id === 'nest') b.n.style.opacity = ''; flock.set(id, f); used.add(id); pairs++; }
   }
   for (const [id, f] of flock) if (!used.has(id)) { flock.delete(id); f.b.n.style.opacity = ''; mv(f.n, [{ opacity: getComputedStyle(f.n).opacity }, { opacity: 0 }], 110, null).then(() => f.n.remove()); }
-  main.dataset.way = S.tab === 'today' ? 'in' : into < 0 ? 'out' : ''; // on a day, the line for now and the handles stay above the boxes that come if (pairs) soar();
+  main.dataset.way = S.tab === 'today' ? 'in' : into < 0 ? 'out' : ''; if (pairs) soar(); // on a day, the line for now and the handles stay above the boxes that come
   const z = Array.isArray(how), d = z ? 0 : Math.sign(how); pane.style.transformOrigin = n.style.transformOrigin = z ? `${how[0]}% ${how[1]}%` : '';
   if (page_) { $$('.leaving', main).forEach(q => { if (q === n) return; if (q._page !== d) return q.remove(); slide(q, { x: -2 * d * W }, { s: SP.page }).then(ok => ok && q.remove()); }); n._page = d; gone({ x: -d * W }, SP.page); return slide(pane, {}, { from: { x: at0.x + d * W, y: 0, k: 1, o: 1, v: { x: at0.v.x || 0 } }, s: SP.page }); }
   if (pairs) { gone({ k: 1 + .12 * near, o: 0 }); return slide(pane, {}, { from: { x: 0, y: 0, k: 1 - .07 * near, o: 0, v: {} }, delay: into > 0 ? 110 : 50 }); }

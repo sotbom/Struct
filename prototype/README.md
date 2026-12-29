@@ -9,6 +9,16 @@ Try it on your phone: [the latest version](https://claude.ai/artifact/RbTC3pMVvb
 
 To run a copy from here, keep the files together in one folder and open `index.html` in a browser.
 
+## How things move
+
+Springs are in `js/motion.js`, as stiffness and damping: `snap` follows a finger or a choice, `move` is for sheets and rows, `pop` for taking hold, `fly` for a box between two screens, `page` for the next day, week or month, `fade` and `gone` for coming and going.
+
+- `slide(node, { x, y, k, o })` moves, scales or fades one thing, and `slide(node)` brings it home. Called again half way, it turns round with the speed it has.
+- `turn(node, change, dir, side)` changes a title or a whole step: the old one leaves while the new one comes.
+- `roll(node)` is for a few changed words, `mv(node, frames, ms, ease)` for a short movement that nobody catches.
+- A thing that stands on two screens carries `data-b="box id"` or `data-same="any name"` on both. `go()` then flies it from one to the other.
+- Every button gives way under the finger by itself. `data-own` switches that off.
+
 ## Versions
 
 Every version is its own commit. The number opens the files as they were then. Dates are in 2026, Pakistan time, and the decision numbers are from [brain.md](../brain.md).
