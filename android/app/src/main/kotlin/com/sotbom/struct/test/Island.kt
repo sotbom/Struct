@@ -149,7 +149,7 @@ class Island(private val base: Context, private val store: Store, private val ac
                 "else" -> { over = "Instead of $name"; name = said.optString("n"); kind = if (said.optInt("d") == 1) "deep" else "shallow"; hue = store.tasks().firstOrNull { it.name == name }?.color ?: Days.color("slate") }
                 "break" -> { over = "Instead of $name"; name = "On a break"; kind = "rest"; hue = 0 }
             }
-            fun put(q: TextView, t: String) { if (q.text.toString() != t) { q.text = t; if (roll) { q.alpha = .1f } } }
+            fun put(q: TextView, t: String) { if (q.text.toString() != t) { q.text = t; if (roll && q === title) fresh = .1f } }
             put(title, name); put(top, over); put(sub, about); put(next, then)
             contentDescription = "$name. $about $then"
             if (roll && n.salah) { sheen = 0f; }
@@ -168,12 +168,12 @@ class Island(private val base: Context, private val store: Store, private val ac
         fun born(s: Size) { grow(s); val w1 = w.to; val h1 = h.to
             for (q in all) q.set(q.to); w.set(dp(26).toFloat()); h.set(dp(26).toFloat()); r.set(dp(13).toFloat()); ink.set(0f); for (q in listOf(head, words, keys, card)) { val t = q.to; q.set(0f); q.go(t) }
             hold = .22f; w.go(w1); h.go(h1); r.go(if (s == Size.SMALL) h1 / 2 else dp(34).toFloat().coerceAtMost(h1 / 2)); ink.go(1f) }
-        private var hold = 0f
+        private var hold = 0f; private var fresh = 1f // a new name comes up softly
 
         /** Not named "to": inside a list being built, Kotlin would take its own function of that name and do nothing */
         fun grow(s: Size) {
             val (sw, sh) = screen(); val full = min(sw - dp(16), dp(440)); val was = size; size = s; val P = dp(22); val salah = sky != null
-            if (s == Size.ASK && was != Size.ASK) fillAnswers(); if (s == Size.PICK && was != Size.PICK) pick(); if (s == Size.NEW && was != Size.NEW) fresh()
+            if (s == Size.ASK && was != Size.ASK) fillAnswers(); if (s == Size.PICK && was != Size.PICK) pick(); if (s == Size.NEW && was != Size.NEW) blank()
             val (cw, ch) = measure(clock, full); title.maxWidth = Int.MAX_VALUE; val mark = if (salah) 0 else dp(22)
             val W: Int; val H: Int
             if (s == Size.SMALL) {
@@ -216,8 +216,7 @@ class Island(private val base: Context, private val store: Store, private val ac
             override fun doFrame(t: Long) {
                 if (!alive) return; val dt = if (last == 0L) .016f else ((t - last) / 1e9f).coerceIn(.001f, .034f); last = t; var m = false
                 if (hold > 0) { hold -= dt; m = true } else for (q in all) m = q.step(dt) || m
-                for (q in listOf(title, top, sub, next)) if (q.alpha < 1f && q === title) q.alpha = min(1f, q.alpha + dt * 5)
-                if (title.alpha < 1f) m = true; if (sheen >= 0) { sheen += dt / 1.7f; if (sheen > 2f) sheen = -1f else m = true }
+                if (fresh < 1f) { fresh = min(1f, fresh + dt * 5); m = true }; if (sheen >= 0) { sheen += dt / 1.7f; if (sheen > 2f) sheen = -1f else m = true }
                 place(); invalidate(); if (m) Choreographer.getInstance().postFrameCallback(this) else { going = false; last = 0; still() }
             }
         }
@@ -226,8 +225,8 @@ class Island(private val base: Context, private val store: Store, private val ac
 
         private fun place() {
             val x0 = (width - w.x) / 2; val y0 = M.toFloat(); fun p(q: View, x: Float, y: Float, a: Float) { q.translationX = x0 + x; q.translationY = y0 + y; q.alpha = a.coerceIn(0f, 1f) }
-            val a = head.x * ((ink.x - .55f) / .4f).coerceIn(0f, 1f); val roll = title.alpha.takeIf { it < 1f && a >= 1f } ?: 1f
-            title.scaleX = tk.x; title.scaleY = tk.x; p(title, tx.x, ty.x, min(a, roll)); clock.scaleX = ck.x; clock.scaleY = ck.x; p(clock, cx.x + (w.x - w.to), cy.x, a)
+            val a = head.x * ((ink.x - .55f) / .4f).coerceIn(0f, 1f)
+            title.scaleX = tk.x; title.scaleY = tk.x; p(title, tx.x, ty.x, a * fresh); clock.scaleX = ck.x; clock.scaleY = ck.x; p(clock, cx.x + (w.x - w.to), cy.x, a)
             val b = ((words.x - .35f) / .6f) * a; p(top, dp(22).toFloat(), topY, b); p(sub, dp(22).toFloat(), subY, b); p(next, dp(22).toFloat(), nextY, b)
             p(answers, dp(14).toFloat(), keysY + (1 - keys.x) * dp(-14), ((keys.x - .3f) / .6f) * a); p(scroll, 0f, (1 - card.x) * dp(-10), (card.x - .3f) / .6f)
         }
@@ -301,7 +300,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         private fun option(t: Task) = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(54); setPadding(dp(14), dp(8), dp(10), dp(8)); background = pressable(rounded(0x1fffffff, dp(18)), white); isClickable = true
             addView(View(ctx).apply { val c = mix(t.color, white, .45f); background = if (t.deep) rounded(c, dp(5)) else rounded(0, dp(5), c, dp(2)) }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(10) }); addView(ctx.words(t.name, 16, white, 600)); setOnClickListener { reply("else", t) } }
 
-        private fun fresh() = sheet.run {
+        private fun blank() = sheet.run {
             removeAllViews(); setPadding(dp(14), dp(20), dp(14), dp(14)); addView(ctx.words("Add new", 20, white, 600), gap(dp(8), 12))
             val name = EditText(ctx).apply { hint = "Name of the task"; setHintTextColor(soft); setTextColor(white); textSize = 17f; typeface = ctx.figtree(400); isSingleLine = true; background = rounded(0x1fffffff, dp(16)); setPadding(dp(16), 0, dp(16), 0) }
             addView(name, LinearLayout.LayoutParams(MATCH, dp(54)).apply { bottomMargin = dp(10) })
