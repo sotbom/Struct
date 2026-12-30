@@ -75,17 +75,17 @@ const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
 function chooseTask(b, fresh) {
   hero.fresh = !!fresh;
-  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${TASKS.map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><button class="btn wide" style="margin-top:8px" data-a="rm">Remove this box</button>`, {
+  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${tasksAt(b.s).map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><button class="btn wide" style="margin-top:8px" data-a="rm">Remove this box</button>`, {
     rm: () => removeBox(b, fresh), x: () => { closeSheet(); if (fresh) toast(`Added ${clock(b.s)} to ${clock(b.e)}.`, () => removeBox(b)); },
     t: x => { const from = x.getBoundingClientRect(), t = task(x.dataset.id); unrole(b); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh, from); },
     new: () => newTask(t => { unrole(b); b.t = t.id; page?.sync(); fire('task', t); depth(b, fresh); }, () => chooseTask(b, fresh))
   }, b); hero.fresh = false;
 }
 function newTask(then, back) {
-  const used = TASKS.map(t => t.c); let c = Object.keys(HUES).find(k => !used.includes(k)) || 'slate';
+  let c = freeHue();
   openSheet(top_('New task', '', 'Back') + `<input class="in" id="nt" placeholder="Name" aria-label="Name of the task" autocomplete="off"><p class="s" style="margin:14px 0 8px">Its color</p><div class="row w">${Object.entries(HUES).map(([k, v]) => `<button class="ic" data-a="c" data-c="${k}" aria-label="${k}" aria-pressed="${k === c}" style="background:${v};color:#fff">${k === c ? '✓' : ''}</button>`).join('')}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Add task</button>`, {
     c: x => { c = x.dataset.c; $$('[data-c]', sheet).forEach(y => { y.textContent = y === x ? '✓' : ''; y.setAttribute('aria-pressed', y === x); }); },
-    ok: () => { const n = $('#nt').value.trim(); if (!n) return $('#nt').focus(); const t = { id: 't' + ++uid, n, c, deep: 0 }; TASKS.splice(-2, 0, t); then(t); }, x: back
+    ok: () => { const n = $('#nt').value.trim(); if (!n) return $('#nt').focus(); then(addTask(n, c)); }, x: back
   }); $('#nt').focus();
 }
 /* deep or shallow: pull the task down to go deep, or tap a half */

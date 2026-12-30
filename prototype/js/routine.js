@@ -1,5 +1,5 @@
 /* Routines: the first questions in, a ready day out. Fixed rules only, no drawing, no internet, no location.
-   Minutes count from midnight and may pass 1440 for the hours after it. Days are numbered through 2027: 1 is 1 January, a Friday.
+   Minutes count from midnight and may pass 1440 for the hours after it. Days are whole numbers: 1 is 1 January 2027, a Friday, and they go on in both directions.
 
    who = { w: 'free' | 'biz' | 'emp', p: 'home' | 'site' | 'both', days: [weekdays on site], open: [from, to], trip,
            owl, salah, city, asr: 'h' | 's', cong: { F, Z, J, A, I } or null, typed: the day they were typed, walk,
@@ -16,8 +16,8 @@ function sun(jd) {
   let eq = q / 15 - mod(deg(Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l))), 360) / 15; if (eq > 12) eq -= 24; if (eq < -12) eq += 24; return [Math.asin(Math.sin(e) * Math.sin(l)), eq];
 }
 const memo = new Map();
-function times(n, city, asr = 'h', tz = 5) { // minutes from midnight
-  const key = n + city + asr; if (memo.has(key)) return memo.get(key); const [lat, lng] = CITY[city], jd = 2461405.5 + n, la = rad(lat);
+function times(n, city, asr = 'h', tz = globalThis.Routine?.zone?.(n) ?? 5) { // minutes from midnight, on a clock tz hours ahead of UTC
+  const key = n + city + asr + tz; if (memo.has(key)) return memo.get(key); const [lat, lng] = CITY[city], jd = 2461405.5 + n, la = rad(lat);
   const ha = (angle, dec) => deg(Math.acos(Math.max(-1, Math.min(1, (Math.sin(rad(angle)) - Math.sin(la) * Math.sin(dec)) / (Math.cos(la) * Math.cos(dec)))))) / 15;
   const solve = (f, t) => { for (let i = 0; i < 4; i++) { const [dec, eq] = sun(jd + (t - tz) / 24); t = f(dec, 12 + tz - lng / 15 - eq); } return t * 60; }, k = asr === 's' ? 1 : 2;
   const r = { F: solve((d, m) => m - ha(-18, d), 5), S: solve((d, m) => m - ha(-.833, d), 6), Z: solve((d, m) => m, 12), A: solve((d, m) => m + ha(deg(Math.atan(1 / (k + Math.tan(Math.abs(la - d))))), d), 15), M: solve((d, m) => m + ha(-.833, d), 18), I: solve((d, m) => m + ha(-18, d), 19) };
@@ -26,7 +26,7 @@ function times(n, city, asr = 'h', tz = 5) { // minutes from midnight
 /* a prayer block runs from the adhaan until you're back: the congregation, 15 to 20 minutes, and the walk. It rounds outward to 5 minutes.
    Jumu'ah has 40 minutes between the adhaan and the congregation, for the sermon. No adhaan, and no congregation, comes before its prayer begins */
 function prayers(n, who) {
-  const s = times(n, who.city, who.asr), fri = wday(n) === 4 && who.jum !== false, c = who.cong, t0 = who.typed || n, o = {};
+  const s = times(n, who.city, who.asr), fri = wday(n) === 4 && who.jum !== false, c = who.cong, t0 = who.typed ?? n, o = {};
   for (const k of ['F', 'Z', 'A', 'M', 'I']) {
     const J = fri && k === 'Z'; let j = s[k] + (J ? 40 : 15); if (k === 'M') j = s.M + 5; else if (c) j = k === 'Z' ? (J ? c.J : c.Z) : n === t0 ? c[k] : Math.round((s[k] + c[k] - times(t0, who.city, who.asr)[k]) / 5) * 5; // the mosque keeps its gap to the adhaan until you change it
     j = Math.max(j, s[k] + 5); const a = k === 'M' ? s.M : Math.max(s[k], j - (J ? 40 : 15)), len = J ? 30 : LEN[k];
@@ -175,7 +175,7 @@ function tune(o, adj, kept = []) {
   return kept.length ? hold.filter(x => !kept.includes(x)) : hold;
 }
 /* the hour a page begins: midnight, the hour a night owl wakes, or the hour of the year's earliest Fajr */
-function pageStart(who) { if (!who) return 0; if (lateOwn(who)) return 10; if (who.salah) { let m = 1e9; for (let n = 1; n < 366; n += 3) m = Math.min(m, times(n, who.city, who.asr).F); return Math.floor(m / 60); } return who.owl ? Math.floor(wakeOf(who) / 60) : 0; }
-const fresh = () => ({ w: '', p: '', days: [0, 2], open: [540, 1020], trip: 45, owl: null, salah: null, city: 'Lahore', asr: 'h', cong: null, typed: 0, walk: 5, jum: true, bf: 'between', lunch: 'after', short: 'auto', adj: {} });
+function pageStart(who) { if (!who) return 0; if (lateOwn(who)) return 10; if (who.salah) { let m = 1e9; for (let n = 1; n < 367; n += 3) m = Math.min(m, times(n, who.city, who.asr).F); return Math.floor(m / 60); } return who.owl ? Math.floor(wakeOf(who) / 60) : 0; }
+const fresh = () => ({ w: '', p: '', days: [0, 2], open: [540, 1020], trip: 45, owl: null, salah: null, city: 'Lahore', asr: 'h', cong: null, typed: null, walk: 5, jum: true, bf: 'between', lunch: 'after', short: 'auto', adj: {} });
 globalThis.Routine = { times, prayers, build, tune, kindOf, pageStart, fresh, wday, CITY, NAME, TITLE, siteOn };
 })();

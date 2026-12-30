@@ -13,11 +13,11 @@ function dayAnew(n, who = S.who) {
   S.plan[n] = [...own, ...o.map(x => { const b = roleBox(x); if (ids.has(x.role)) b.id = ids.get(x.role); return b; })];
 }
 /* a day the person planned: its own boxes, and not only deep blocks booked ahead */
-const dayPlanned = n => !!S.mine[n] || S.plan[n].some(b => !b.role && !b.ahead) && !S.plan[n].some(b => b.role);
+const dayPlanned = n => !!S.mine[n] || S.plan[n].some(b => !b.role && !b.ahead && b.k !== 'pray') && !S.plan[n].some(b => b.role);
 /* fills the days from `from` on. A day the person has changed (S.mine[n]) is never written over. With keep, a day that already has a plan
    stays too. Returns a way back */
 function useRoutine(who, from = TODAY, days = 28, keep) {
   const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; if (!keep) delete who.ask; if (S.who && Routine.kindOf(S.who) !== Routine.kindOf(who)) who.adj = {}; /* new answers make a new suggestion, and changes belong to the routine they were made in */ S.who = who; S.mine ??= {};
-  for (let n = from; n < Math.min(366, from + days); n++) if (keep ? !dayPlanned(n) : !S.mine[n]) keep ? dayAnew(n, who) : S.plan[n] = readyDay(n, who);
+  for (let n = from; n < from + days; n++) if (keep ? !dayPlanned(n) : !S.mine[n]) keep ? dayAnew(n, who) : S.plan[n] = readyDay(n, who);
   globalThis.routineSeen?.(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; globalThis.routineSeen?.(); };
 }

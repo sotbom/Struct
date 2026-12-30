@@ -24,7 +24,7 @@ function pick(back = askCard) {
   const y = $('.body', card), n = $('.newt', card), more = () => n.classList.toggle('more', y.scrollHeight - y.scrollTop - y.clientHeight > 8); more(); y.onscroll = () => n.isConnected && more();
 }
 function howLong(n, id, deep, back) { // a new name joins your tasks, with a color of its own, once it is saved
-  const s = sinceWhen(), all = Math.round((S.now - s) * 60), c = task(id)?.c; let m = 9; onCard = { x: back, m: x => { m = +x.dataset.v; $$('.pill', card).forEach(p => p.setAttribute('aria-pressed', p === x)); }, ok: () => { if (!id) { const used = TASKS.map(t => t.c); id = 't' + ++uid; TASKS.splice(-2, 0, { id, n, c: Object.keys(HUES).find(k => !used.includes(k)) || 'slate', deep }); } log(id, null, m, deep); leave(); } };
+  const s = sinceWhen(), all = Math.round((S.now - s) * 60), c = task(id)?.c; let m = 9; onCard = { x: back, m: x => { m = +x.dataset.v; $$('.pill', card).forEach(p => p.setAttribute('aria-pressed', p === x)); }, ok: () => { if (!id) id = addTask(n, null, deep).id; log(id, null, m, deep); leave(); } };
   swap(card, top_(`${c ? `<i class="sw" style="--c:${HUES[c]};display:inline-block;margin-right:10px"></i>` : ''}${esc(n)}`, `Since ${clock(s)}, how much of it?`, 'Back') + `<div class="row">${[[9, 'All of it'], [1 / 3, '20 min'], [1 / 6, '10 min'], [1 / 12, 'Just now']].filter(([v]) => v > 1 || v < .1 || v * 60 < all - .5).map(([v, l], i) => `<button class="pill f" style="text-align:center;padding:0" data-a="m" data-v="${v}" aria-pressed="${!i}">${l}</button>`).join('')}</div><button class="btn go wide" style="margin-top:16px" data-a="ok">Save</button>`);
 }
 /* the dot and its three answers. Every part is on a spring, so it can be caught, thrown to an edge, or closed half way */

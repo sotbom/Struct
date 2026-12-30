@@ -1,9 +1,20 @@
 /* ---------- sample data ---------- */
 const HUES = { blue: '#1f65a8', plum: '#9a4795', teal: '#0b7270', ochre: '#8a5a00', indigo: '#5f59c2', pink: '#b0346b', green: '#3d6e2c', slate: '#566a7a' };
-const TASKS = [
-  { id: 'prop', n: 'Client proposal', c: 'blue', deep: 1 }, { id: 'web', n: 'Website plan', c: 'plum', deep: 1 }, { id: 'form', n: 'Order form test', c: 'teal', deep: 0 },
-  { id: 'calls', n: 'Client calls', c: 'ochre', deep: 0 }, { id: 'small', n: 'Small tasks', c: 'green', deep: 0 }, { id: 'inv', n: 'Invoices', c: 'pink', deep: 0 }, { id: 'read', n: 'Read a hard book', c: 'indigo', deep: 1 },
-  { id: 'lunch', n: 'Lunch', rest: 1 }, { id: 'break', n: 'Break', rest: 1 }];
+/* The app comes with general tasks only: two kinds of work, a meal and a break. Everything else is the person's own. The sample has made-up work of
+   its own, and it is on the screen only while you look at the sample or an example */
+const GENERAL = () => [{ id: 'small', n: 'Small tasks', c: 'green', deep: 0 }, { id: 'read', n: 'Read a hard book', c: 'indigo', deep: 1 }], RESTS = () => [{ id: 'lunch', n: 'Lunch', rest: 1 }, { id: 'dinner', n: 'Dinner', rest: 1 }, { id: 'break', n: 'Break', rest: 1 }];
+const sampleTasks = () => { const [small, read] = GENERAL(); return [{ id: 'prop', n: 'Client proposal', c: 'blue', deep: 1 }, { id: 'web', n: 'Website plan', c: 'plum', deep: 1 }, { id: 'form', n: 'Order form test', c: 'teal', deep: 0 }, { id: 'calls', n: 'Client calls', c: 'ochre', deep: 0 }, small, { id: 'inv', n: 'Invoices', c: 'pink', deep: 0 }, read, ...RESTS()]; };
+const sampleGoals = () => [{ n: 'Two steady clients', c: 'blue', t: 'prop', why: 'Income I don’t have to chase every month', ms: ['Write the proposal', 'Send it to three firms', 'Hold two calls', 'Agree on terms', 'Sign one client'], done: 2 },
+  { n: 'New website live', c: 'plum', t: 'web', why: 'People can find me and see the work', ms: ['Plan the pages', 'Write the text', 'Build it', 'Put it online'], done: 1 },
+  { n: 'Read six hard books', c: 'indigo', t: 'read', why: 'My focus gets stronger', ms: ['Book 1', 'Book 2', 'Book 3', 'Book 4', 'Book 5', 'Book 6'], done: 1 }];
+let TASKS = sampleTasks(), GOALS = sampleGoals(), ACT = [], HOLD = []; // ACT and HOLD: the projects that are active, and the ones that wait
+const sampleWork = () => { TASKS = sampleTasks(); GOALS = sampleGoals(); ACT = [['Client proposal', 'blue'], ['Website plan', 'plum'], ['Order form', 'teal']]; HOLD = [['Price list as a PDF', 'ochre'], ['Reading notes', 'indigo'], ['Portfolio photos', 'pink']]; S.share = [3, 2, 1]; };
+/* a person's own list starts with the general tasks alone, and what they add stays while the app is open. Nothing of the plan is saved yet */
+const ownWork = () => { TASKS = [...GENERAL(), ...RESTS()]; GOALS = []; ACT = []; HOLD = []; S.share = []; };
+const addTask = (n, c, deep = 0) => { const t = { id: 't' + ++uid, n, c: c || freeHue(), deep, mine: 1 }; TASKS.splice(TASKS.findIndex(q => q.rest), 0, t); return t; };
+const freeHue = () => { const used = TASKS.map(t => t.c), l = Object.keys(HUES).filter(k => !used.includes(k)); return l.find(k => !S.who?.w || !['blue', 'plum', 'teal', 'ochre'].includes(k)) || l[0] || 'slate'; }; // the routine's own boxes have four colors, so those come last
+/* a meal goes by the hour a box starts: Lunch by day, Dinner from 17:00 on and through the night */
+const mealAt = s => { const h = (s % 24 + 24) % 24; return h >= 17 || h < 4 ? 'dinner' : 'lunch'; }, tasksAt = s => TASKS.filter(t => !['lunch', 'dinner'].includes(t.id) || t.id === mealAt(s));
 const task = id => TASKS.find(t => t.id === id), hue = t => t?.c ? HUES[t.c] : 'transparent';
 const hueB = b => b.c ? HUES[b.c] : hue(task(b.t)); // a box from a routine has its own color until you give it a task
 const kind = b => { if (b.k === 'pray') return 'pray'; if (b.t === 'away') return 'rest'; const t = task(b.t); if (!t && b.role) return b.k === 'life' || b.k === 'go' ? 'rest' : b.deep ? 'deep' : 'shallow'; return !t ? 'none' : t.rest ? 'rest' : b.deep ? 'deep' : 'shallow'; };
@@ -13,23 +24,23 @@ const sample = () => [box(9, 11, 'prop'), box(11, 11.5, 'break'), box(11.5, 12, 
 const FIN = 17.5, WORK = [9, 18];
 const HIST = [[9, 11, 'prop'], [11, 11.5, 'break'], [11.5, 12, null, 'Urgent request'], [12, 13, 'web'], [13, 14, 'lunch'], [14, 15, 'calls'], [15, 16, 'form'], [16, 16.5, null, ''], [16.5, 17, 'inv']];
 const LINES = { 9: 'Pricing table still needs the shipping cost.', 11.5: 'A client needed a quote today.', 12: 'Page list is settled. The home page text comes next.', 15: 'Works on the phone. Check it on the PC.' };
-/* days are numbered through 2027: 1 is 1 January, a Friday, and 365 is 31 December. Every day has its own boxes. S.boxes is the
-   day being looked at, and every screen but the page looks at today. S.done holds the deep hours of the days that have passed */
-const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ML = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], M0 = ML.map((_, i) => ML.slice(0, i).reduce((a, b) => a + b, 0));
-const doy = (m, d) => M0[m] + d, dm = n => { if (n < 1) return n > -31 ? [n + 31, 11] : n > -61 ? [n + 61, 10] : [n + 92, 9]; let m = 11; while (M0[m] >= n) m--; return [n - M0[m], m]; }, dnum = n => dm(n)[0], dname = n => `${dnum(n)} ${MN[dm(n)[1]]}`, wd = n => ((n + 3) % 7 + 7) % 7, weekOf = n => n - wd(n), weekName = w => `${dm(w)[1] === dm(w + 6)[1] ? dnum(w) : dname(w)} to ${dname(w + 6)}`;
-let TODAY = 7; const LATER = doy(4, 27), AHEAD = [[0, 1, 2, 4], [0, 2, 3], [1, 3], [2]];
+/* Every day has its own boxes. S.boxes is the day being looked at, and every screen but the page looks at today. S.done holds the deep hours of the
+   days that have passed, by color. The sample is laid around whatever today is: the week it falls in, two months before it, and four weeks after */
+let TODAY = deviceDay()[0]; const AHEAD = [[0, 1, 2, 4], [0, 2, 3], [1, 3], [2]];
 const early = (i, j) => Object.assign(box(9, 10.5, (i + j) % 2 ? 'web' : 'prop', 1), { ahead: 1 });
-const offDay = n => FIXED.some(e => e[5] && n >= doy(e[2], e[3]) && n < doy(e[2], e[3]) + e[4]);
-function month() {
-  const m = {}, w0 = weekOf(TODAY); for (let d = 1; d <= 365; d++) { const w = wd(d); m[d] = w > 4 || d === 1 || offDay(d) || d > w0 + 6 ? [] : [box(9, 10.5, 'prop'), box(10.5, 11.5, 'web'), box(11.5, 12, 'small'), box(13, 14, 'lunch'), box(14, 15 + w % 2, w % 2 ? 'form' : 'calls'), ...(w % 3 ? [] : [box(16 + 1 / 12, 16 + 7 / 12, 'inv')])]; }
-  m[TODAY] = sample(); m[w0 + 5] = [box(10, 11, 'small')]; AHEAD.forEach((a, i) => a.forEach(j => m[w0 + 7 + i * 7 + j].push(early(i, j)))); m[w0 + 8].push(box(14 + 35 / 60, 16 + 5 / 60, 'calls')); m[w0 + 9].push(box(11, 12, 'form')); m[w0 + 25].push(Object.assign(box(9, 10.5, 'read', 1), { ahead: 1 })); return m;
+const offDay = n => fixedOn(n).some(e => e.off);
+const sinceOf = long => TODAY - (long ? 177 : 67); // the first day of the sample's records. An example shows six months of them
+function month(long) {
+  const m = {}, w0 = weekOf(TODAY), add = (n, b) => (m[n] ??= []).push(b); for (let d = weekOf(sinceOf(long)); d <= w0 + 6; d++) { const w = wd(d); m[d] = w > 4 || dm(d)[0] === 1 && dm(d)[1] === 0 || offDay(d) ? [] : [box(9, 10.5, 'prop'), box(10.5, 11.5, 'web'), box(11.5, 12, 'small'), box(13, 14, 'lunch'), box(14, 15 + w % 2, w % 2 ? 'form' : 'calls'), ...(w % 3 ? [] : [box(16 + 1 / 12, 16 + 7 / 12, 'inv')])]; }
+  if (TODAY !== w0 + 5) m[w0 + 5] = [box(10, 11, 'small')]; m[TODAY] = sample(); AHEAD.forEach((a, i) => a.forEach(j => add(w0 + 7 + i * 7 + j, early(i, j)))); add(w0 + 8, box(14 + 35 / 60, 16 + 5 / 60, 'calls')); add(w0 + 9, box(11, 12, 'form')); add(w0 + 25, Object.assign(box(9, 10.5, 'read', 1), { ahead: 1 })); return m;
 }
-function past() { // sample deep hours. The three days before today match the Hours screen
-  const o = {}, w0 = weekOf(TODAY), free = offDay; for (let n = 4; n < w0; n++) { if (free(n)) continue; const q = (n * 37 + n % 5 * 3) % 11; if (wd(n) > 4) { if (n % 17 === 0) o[n] = { indigo: 1 }; continue; } if (q > 1) o[n] = { blue: q > 6 ? 1.5 : q > 3 ? 1 : .5, plum: q > 8 ? 1.5 : q > 4 ? .5 : 0, indigo: n % 6 === 0 ? .5 : 0 }; }
-  for (let n = -60; n < 1; n++) { const q = (-n * 29 + (-n) % 6 * 5) % 11; if (n === -6 || n > -3 || wd(n) > 4) { if (wd(n) === 5 && -n % 3 === 0) o[n] = { indigo: 1 }; continue; } if (q > 2) o[n] = { blue: q > 6 ? 1.5 : 1, plum: q > 8 ? 1 : q > 4 ? .5 : 0, indigo: n % 7 === 0 ? .5 : 0 }; } // November and December before it, for the comparisons
-  Object.assign(o, { [-3]: { blue: 1.5 }, [-2]: { blue: 1.5, plum: .5 }, [-1]: { blue: 1.5, plum: 1 }, 0: { blue: 1, indigo: .5 } }); o[w0] = { blue: 1.5, plum: 1 }; o[w0 + 1] = { blue: 1.5 }; o[w0 + 2] = { blue: 2, plum: 1 }; return o;
+function past(long) { // sample deep hours, worked out for a week that began on day 4 (or 116 for the long one) and moved to the week we are in
+  const o = {}, w0 = long ? 116 : 4, k = weekOf(TODAY) - w0, free = n => offDay(n + k); for (let n = 4; n < w0; n++) { if (free(n)) continue; const q = (n * 37 + n % 5 * 3) % 11; if (wd(n) > 4) { if (n % 17 === 0) o[n] = { indigo: 1 }; continue; } if (q > 1) o[n] = { blue: q > 6 ? 1.5 : q > 3 ? 1 : .5, plum: q > 8 ? 1.5 : q > 4 ? .5 : 0, indigo: n % 6 === 0 ? .5 : 0 }; }
+  for (let n = -60; n < 1; n++) { const q = (-n * 29 + (-n) % 6 * 5) % 11; if (n > -3 || free(n) || wd(n) > 4) { if (wd(n) === 5 && -n % 3 === 0) o[n] = { indigo: 1 }; continue; } if (q > 2) o[n] = { blue: q > 6 ? 1.5 : 1, plum: q > 8 ? 1 : q > 4 ? .5 : 0, indigo: n % 7 === 0 ? .5 : 0 }; }
+  Object.assign(o, { [-3]: { blue: 1.5 }, [-2]: { blue: 1.5, plum: .5 }, [-1]: { blue: 1.5, plum: 1 }, 0: { blue: 1, indigo: .5 } }); o[w0] = { blue: 1.5, plum: 1 }; o[w0 + 1] = { blue: 1.5 }; o[w0 + 2] = { blue: 2, plum: 1 }; return Object.fromEntries(Object.entries(o).map(([n, v]) => [+n + k, v]).filter(([n]) => n < TODAY));
 }
-const S = { day: TODAY, week: 4, mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: [], done: {}, at: null, arm: false, whole: false, plan: {}, threads: false, get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', stats: 'compare', goals: 'season' }, cmp: 'week', rw: 4, rm: 0, since: -60, now: 14.5, acts: [], lines: { ...LINES }, notes: [], todos: [], show: [1, 0, 0, 0], draft: { n: '', imp: 0, urg: 0 }, tby: 'q', tdone: false, hold: null, nk: null, who: null, mine: {}, tour: -1, share: [3, 2, 1] };
+const S = { day: TODAY, week: weekOf(TODAY), mon: 0, sets: { pk: 1, is: 1, in: 1 }, events: [], hol: {}, done: {}, log: {}, at: null, arm: false, whole: false, get plan() { return this.plan_; }, set plan(v) { this.plan_ = plansOf(v); }, threads: false, get boxes() { return this.plan[this.day]; }, set boxes(v) { this.plan[this.day] = v; }, tab: 'today', sub: { today: 'plan', week: 'plan', month: 'plan', stats: 'compare', goals: 'season' }, cmp: 'week', rw: 4, rm: 0, since: -60, now: 14.5, acts: [], lines: { ...LINES }, notes: [], todos: [], show: [1, 0, 0, 0], draft: { n: '', imp: 0, urg: 0 }, tby: 'q', tdone: false, hold: null, nk: null, who: null, mine: {}, tour: -1, share: [3, 2, 1] };
+S.plan = {};
 const history = upto => HIST.filter(h => h[0] < upto).map(([s, e, t, n]) => ({ s, e: Math.min(e, upto), t, n, deep: task(t)?.deep || 0 }));
 const cur = () => S.boxes.find(b => S.now >= b.s && S.now < b.e), sortB = () => S.boxes.sort((a, b) => a.s - b.s);
 const least = b => b?.k === 'life' || b?.k === 'go' ? 1 / 12 : .5; // a break, a meal or a trip that a routine placed can be any 5 minutes long

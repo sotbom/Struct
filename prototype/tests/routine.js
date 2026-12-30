@@ -1,10 +1,10 @@
-// node tests/routine.js [oracle.json]   every routine over the whole year: no overlaps, no lost prayers, work in 30-minute steps
+// node tests/routine.js [oracle.json]   every routine over three whole years, 2026 to 2028: no overlaps, no lost prayers, work in 30-minute steps
 require('../js/routine.js'); const R = globalThis.Routine, fs = require('fs'); let bad = 0, days = 0; const say = (...a) => { if (bad++ < (+process.env.MAX || 14)) console.log('BAD', ...a); };
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, show = q => q.o.map(x => `${hm(x.a)}-${hm(x.b)} ${x.n}`).join('\n  ');
-const span = {};
+const span = {}, N0 = -364, N1 = 731; // 1 January 2026 to 31 December 2028
 for (const w of ['free', 'biz', 'emp']) for (const p of ['home', 'site', 'both']) for (const owl of [false, true]) for (const salah of [false, true]) for (const city of salah ? ['Lahore', 'Karachi', 'Islamabad'] : ['Lahore']) for (const opt of [{}, { bf: 'first', lunch: 'before' }, { asr: 's', walk: 15 }, { open: [600, 1200], trip: 30 }, { cong: { F: 380, Z: 810, J: 820, A: 960, I: 1155 }, typed: 4 }]) {
   const who = { ...R.fresh(), w, p, owl, salah, city, ...opt }, r = R.kindOf(who), off = R.pageStart(who) * 60;
-  for (let n = 1; n <= 365; n++) {
+  for (let n = N0; n <= N1; n++) {
     const q = R.build(n, who), o = q.o, id = `${w} ${p} owl ${owl} salah ${salah} ${city} ${JSON.stringify(opt).slice(0, 40)} day ${n}`; days++;
     for (let i = 0; i < o.length; i++) { const x = o[i], y = o[i + 1]; if (!(x.b > x.a) || x.a % 5 || x.b % 5) say(id, 'odd', x); if (y && y.a < x.b) say(id, 'overlap', hm(x.a), hm(x.b), x.n, '|', hm(y.a), y.n); if ((x.k === 'deep' || x.k === 'work') && (x.b - x.a) % 30) say(id, 'not in steps', x.n, x.b - x.a); if (x.a < off || x.b > off + 1440) say(id, 'off the page', hm(x.a), x.n); }
     if (salah && o.filter(x => x.k === 'pray').length !== 5) say(id, 'prayers'); if (R.wday(n) > 4) continue;
@@ -17,7 +17,7 @@ for (const w of ['free', 'biz', 'emp']) for (const p of ['home', 'site', 'both']
   }
 }
 /* every prayer, every day of the year, in every city: no adhaan and no congregation before the prayer begins. Fridays leave room for the sermon */
-let fri = 0, pr = 0, first = 1e9; for (const city of Object.keys(R.CITY)) for (const asr of ['h', 's']) for (const cong of [null, { F: 380, Z: 810, J: 820, A: 960, I: 1155 }, { F: 330, Z: 725, J: 720, A: 930, I: 1110 }]) for (const walk of [0, 5, 20]) for (let n = 1; n <= 365; n++) {
+let fri = 0, pr = 0, first = 1e9; for (const city of Object.keys(R.CITY)) for (const asr of ['h', 's']) for (const cong of [null, { F: 380, Z: 810, J: 820, A: 960, I: 1155 }, { F: 330, Z: 725, J: 720, A: 930, I: 1110 }]) for (const walk of [0, 5, 20]) for (let n = N0; n <= N1; n++) {
   const who = { ...R.fresh(), salah: true, city, asr, cong, typed: cong ? 4 : null, walk }, s = R.times(n, city, asr), q = R.prayers(n, who); let end = 0;
   for (const k of ['F', 'Z', 'A', 'M', 'I']) { const x = q[k], id = `${city} ${asr} day ${n} ${x.n} ${cong ? 'mosque ' + cong.J : 'calculated'}`; pr++; if (x.a < Math.floor(s[k] / 5) * 5) say(id, 'adhaan', hm(x.a), 'before it begins', hm(Math.round(s[k]))); if (x.at < s[k]) say(id, 'congregation before it begins'); if (x.at < x.a || x.b < x.at + 15 + walk) say(id, 'no room to pray'); if (x.a < end) say(id, 'runs into the prayer before'); end = x.b;
     if (x.n === 'Jumu’ah') { fri++; first = Math.min(first, x.at - s.Z); if (R.wday(n) !== 4) say(id, 'not a Friday'); if (!cong && (x.at - x.a < 35 || x.b - x.a < 70 + walk)) say(id, 'no time for the sermon', x.a, x.at, x.b); } }
@@ -29,7 +29,7 @@ for (const k in plan) { const q = R.build(4, { ...R.fresh(), owl: false, salah: 
 /* "every day like this": any change, on any day, leaves a day without overlaps and with its five prayers */
 let rnd = 7; const dice = n => (rnd = rnd * 16807 % 2147483647) % n, KIND = [['free', 'home'], ['biz', 'site'], ['emp', 'home'], ['emp', 'site'], ['free', 'home', true], ['emp', 'site', true]]; let turns = 0, lost = 0;
 for (let i = 0; i < 6000; i++) {
-  const [w, p, owl = false] = KIND[dice(6)], who = { ...R.fresh(), w, p, owl, salah: !!dice(2), adj: {} }, n = 1 + dice(365); if (R.wday(n) > 4) continue; const o0 = R.build(n, who).o.filter(x => x.k !== 'pray');
+  const [w, p, owl = false] = KIND[dice(6)], who = { ...R.fresh(), w, p, owl, salah: !!dice(2), adj: {} }, n = N0 + dice(N1 - N0 + 1); if (R.wday(n) > 4) continue; const o0 = R.build(n, who).o.filter(x => x.k !== 'pray');
   for (let j = 0; j <= dice(3); j++) { const x = o0[dice(o0.length)]; who.adj[x.role] = dice(4) ? { d: (dice(37) - 18) * 5, ...(dice(3) ? {} : { len: (1 + dice(4)) * 30 }) } : { off: 1 }; } const o = R.build(n, who).o; turns++; const id = `${w} ${p} owl ${owl} salah ${who.salah} day ${n} ${JSON.stringify(who.adj)}`;
   o.forEach((x, j) => { if (o[j + 1] && o[j + 1].a < x.b) say(id, 'overlap after a change', hm(x.a), x.n, hm(o[j + 1].a), o[j + 1].n); if ((x.k === 'deep' || x.k === 'work') && (x.b - x.a) % 30 || x.b <= x.a) say(id, 'length after a change', x); if (who.adj[x.role]?.off) say(id, 'it came back', x.n); }); if (who.salah && o.filter(x => x.k === 'pray').length !== 5) say(id, 'prayers after a change'); lost += o0.filter(x => !who.adj[x.role] && !o.some(y => y.role === x.role)).length;
 }

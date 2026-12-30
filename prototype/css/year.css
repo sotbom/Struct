@@ -8,3 +8,4 @@
 .ym i.hol,.ykey i.hol{background:var(--hol)}.ym i.own::after,.ykey i.own::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:2px;border-radius:1px;background:var(--ink)}.ykey i.own::after{left:0;right:0;bottom:4px}.ym i.now{box-shadow:0 0 0 1.5px var(--now)}.ym i.up{outline:2px solid var(--ink);outline-offset:1px}
 .key_{height:auto;padding-top:6px;padding-bottom:14px}.key_ .s{transition:opacity .16s}
 .ykey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.ykey span{display:inline-flex;align-items:center;gap:6px}.ykey i{width:15px;height:15px}
+.ym i.b::before{width:3px;height:3px;background:var(--rim);opacity:.55}
