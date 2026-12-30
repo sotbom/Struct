@@ -11,7 +11,7 @@ Struct hands the next seven days to the bubble each time something changes. That
 
 - `Day.kt` works out what is on now, what ended and what comes next. `BubbleService.kt` keeps it running, `Island.kt` draws it, and `Quiet.kt` silences the phone during Salah.
 - The countdown in the notification is Android's own, so the app wakes only when something begins or ends.
-- Silence is a Do Not Disturb rule of Struct's own, named Salah. It never touches the phone's sound switch, so there is nothing to give back wrongly. Alarms still ring.
+- Silence is a Do Not Disturb rule of Struct's own, named Salah. Android gives the sound back as it was when the rule goes off, and it stays on if you switch it on yourself. Alarms still ring.
 - When Struct opens without the boxes it had, the bubble keeps to the earlier plan, and the page says so and lets you choose.
 
 ## Updates

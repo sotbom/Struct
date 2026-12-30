@@ -16,6 +16,10 @@ object Quiet {
     private val ID = Uri.parse("condition://com.sotbom.struct.test/salah")
     fun allowed(c: Context) = c.service<NotificationManager>().isNotificationPolicyAccessGranted
 
+    private var since = 0L
+    /** Silent now? Switching the sound on yourself during Salah takes Do Not Disturb off, and that stays your choice. Android needs a moment to tell that the rule is on */
+    fun holds(c: Context, s: Store) = s.quiet && (System.currentTimeMillis() - since in 0..3000 || c.service<NotificationManager>().currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL)
+
     private fun make(c: Context): AutomaticZenRule {
         val page = ComponentName(c, DesignActivity::class.java)
         return if (Build.VERSION.SDK_INT >= 35) AutomaticZenRule.Builder("Salah", ID).setConfigurationActivity(page).setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
@@ -31,7 +35,7 @@ object Quiet {
             if (id == null) { if (!on) { s.quiet = false; return false }; id = nm.addAutomaticZenRule(make(c)) }
             s.rule = id
             nm.setAutomaticZenRuleState(id!!, Condition(ID, if (on) "During Salah" else "After Salah", if (on) Condition.STATE_TRUE else Condition.STATE_FALSE))
-            s.quiet = on; on
+            if (on) since = System.currentTimeMillis(); s.quiet = on; on
         }.getOrElse { s.add("quiet failed: ${it.javaClass.simpleName} ${it.message}"); s.quiet = false; false }
     }
 }

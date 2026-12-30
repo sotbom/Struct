@@ -40,7 +40,7 @@ class BubbleService : Service(), Island.Acts {
 
     override fun onCreate() {
         super.onCreate(); me = this; store = Store(this); island = Island(this, store, this); island.awake = !locked()
-        registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) })
+        registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED) })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, id: Int): Int {
@@ -118,7 +118,7 @@ class BubbleService : Service(), Island.Acts {
         var title = when (n.phase) { Phase.FREE -> "Free time"; Phase.DONE -> "${n.ended?.name} has ended"; Phase.NONE -> "Struct"; else -> b!!.name }
         val about = when (n.phase) {
             Phase.TASK -> "${long(b!!.end - b.start)}, until ${Store.clock(b.end)}"; Phase.FREE -> "Until ${Store.clock(n.until)}"; Phase.DONE -> "Nothing more is planned today"; Phase.NONE -> "Getting your day"
-            Phase.ADHAAN -> "Make wudu. Congregation at ${Store.clock(b!!.stand)}"; Phase.SALAH -> if (store.quiet) "The phone is silent until ${Store.clock(b!!.end)}" else "Until ${Store.clock(b!!.end)}"
+            Phase.ADHAAN -> "Make wudu. Congregation at ${Store.clock(b!!.stand)}"; Phase.SALAH -> if (Quiet.holds(this, store)) "The phone is silent until ${Store.clock(b!!.end)}" else "Until ${Store.clock(b!!.end)}"
         }.let { if (what == "else" || what == "break") "Instead of $title, until ${Store.clock(n.until)}" else it }
         if (what == "else") title = said.optString("n"); if (what == "break") title = "On a break"
         val then = n.next?.takeIf { n.phase != Phase.DONE && n.phase != Phase.NONE }?.let { "Next: ${it.name} at ${Store.clock(it.start)}" }

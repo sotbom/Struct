@@ -67,10 +67,10 @@ class Island(private val base: Context, private val store: Store, private val ac
     private var v: Shape? = null
     private val at = LayoutParams()
     private val hand = Handler(Looper.getMainLooper())
-    private val shrink = Runnable { v?.let { if (it.size == Size.BIG || it.size == Size.ASK) if (now?.phase == Phase.DONE) leave() else it.grow(Size.SMALL) } }
+    private val shrink = Runnable { v?.let { if (it.size != Size.SMALL && it.size != Size.NEW) if (now?.phase == Phase.DONE) leave() else it.grow(Size.SMALL) } }
     private val tick = object : Runnable { override fun run() { v?.time(); if (v != null && awake) hand.postDelayed(this, 1000 - System.currentTimeMillis() % 1000 + 5) } }
     private var now: Now? = null
-    var awake = true; set(on) { field = on; hand.removeCallbacks(tick); if (on) { hand.post(tick); if (v?.size == Size.BIG) rest(8000) } else hand.removeCallbacks(shrink) }
+    var awake = true; set(on) { field = on; hand.removeCallbacks(tick); if (on) { hand.post(tick); if (v?.size == Size.BIG) rest(8000) } else { hand.removeCallbacks(shrink); v?.let { if (it.size != Size.SMALL && it.size != Size.BIG) it.grow(Size.SMALL) } } } // with the screen off nothing stays open, the keyboard least of all
     val up get() = v != null
     val size get() = v?.size
 
@@ -142,7 +142,7 @@ class Island(private val base: Context, private val store: Store, private val ac
                 Phase.FREE -> { name = "Free time"; about = "${long(n.until - n.from)}, until ${Store.clock(n.until)}" }
                 Phase.DONE -> { name = "${e!!.name} has ended"; over = ""; about = "Nothing more is planned today."; then = "" }
                 Phase.ADHAAN -> { over = if (e != null) "${e.name} pauses here" else "Adhaan, ${Store.clock(b!!.start)}"; about = "Close your laptop and make wudu."; then = "Congregation at ${Store.clock(b!!.stand)}" }
-                Phase.SALAH -> { over = "Congregation at ${Store.clock(b!!.stand)}"; about = if (store.quiet) "Your phone is silent until ${Store.clock(b.end)}." else "Until ${Store.clock(b.end)}. Your phone isn’t on silent." }
+                Phase.SALAH -> { over = "Congregation at ${Store.clock(b!!.stand)}"; about = if (Quiet.holds(base, store)) "Your phone is silent until ${Store.clock(b.end)}." else "Until ${Store.clock(b.end)}. Your phone isn’t on silent." }
                 Phase.NONE -> {}
             }
             if (n.phase == Phase.TASK || n.phase == Phase.FREE) when (what) {
@@ -253,7 +253,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         /* ---------- the finger: a tap opens the answers, a swipe up or to a side sends it into the notifications ---------- */
         private var x0 = 0f; private var y0 = 0f; private var moved = false; private var vel: VelocityTracker? = null
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) { x0 = e.rawX; y0 = e.rawY; moved = false }
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) { x0 = e.rawX; y0 = e.rawY; moved = false; if (size == Size.PICK) rest(60_000) }
             return (size == Size.SMALL || size == Size.BIG || size == Size.ASK) && (e.actionMasked == MotionEvent.ACTION_MOVE && hypot(e.rawX - x0, e.rawY - y0) > dp(9))
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -291,7 +291,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         private fun reply(what: String, t: Task?) { acts.said(what, t); now?.let { say(it, true) }; grow(Size.BIG); this@Island.rest(2500) }
 
         private fun pick() = sheet.run {
-            removeAllViews(); setPadding(dp(14), dp(20), dp(14), dp(14)); scroll.scrollTo(0, 0)
+            removeAllViews(); setPadding(dp(14), dp(20), dp(14), dp(14)); scroll.scrollTo(0, 0); this@Island.rest(60_000)
             addView(ctx.words("What instead?", 20, white, 600), gap(dp(8), 12)); val run = now?.box?.name
             val l = store.tasks().filter { it.name != run }; for (two in l.chunked(2)) addView(LinearLayout(ctx).apply { two.forEachIndexed { i, t -> addView(option(t), LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i == 0) rightMargin = dp(8) }) }; if (two.size == 1) addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f)) }, gap(0, 8))
             addView(key("Add new", false) { grow(Size.NEW) }, LinearLayout.LayoutParams(MATCH, dp(50))); addView(link("Back") { grow(Size.ASK) })
