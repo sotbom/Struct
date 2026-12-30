@@ -1,7 +1,7 @@
 /* ---------- the guide: five small steps on your own day. Everything else is a lesson you can pick, or a hint when you first meet it ---------- */
 const coach = $('#coach'), welcome = $('#welcome'), hintBox = $('#hint');
 let own = false, stash = null; // own: the person's own days are on the screen, not the sample. stash: those days, kept while the sample is shown
-const KEPT = ['day', 'week', 'mon', 'events', 'done', 'plan', 'now', 'acts', 'lines', 'notes', 'todos', 'hold', 'nk', 'who', 'mine', 'since', 'rw', 'rm', 'cmp', 'tab', 'show', 'draft', 'pray', 'hol', 'log', 'tby', 'tdone', 'threads'];
+const KEPT = ['day', 'week', 'mon', 'events', 'done', 'plan', 'now', 'acts', 'lines', 'notes', 'todos', 'hold', 'nk', 'who', 'mine', 'since', 'rw', 'rm', 'cmp', 'tab', 'show', 'draft', 'pray', 'hol', 'log', 'habits', 'tby', 'tdone', 'threads'];
 const keepAll = () => { const o = { TODAY, own, live, work: [TASKS, GOALS, ACT, HOLD, S.share], sub: { ...S.sub }, whole: S.whole }; KEPT.forEach(k => { o[k] = S[k]; }); return o; }, bringBack = o => { TODAY = o.TODAY; own = o.own; live = o.live; [TASKS, GOALS, ACT, HOLD, S.share] = o.work; KEPT.forEach(k => { S[k] = o[k]; }); S.sub = { ...o.sub }; S.whole = o.whole; };
 const openPage = (whole, at) => { offPage?.(); offPage = null; S.whole = !!whole; S.at = at ?? null; go('today', 'plan', true); }; // the page that is left writes down how it was looked at, so it goes first
 const aside = () => { if (own) stash = keepAll(); own = false; }, comeHome = () => { if (!stash) return; quiet(); bringBack(stash); stash = null; S.day = TODAY; openPage(false); minute(); };

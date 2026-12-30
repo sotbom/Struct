@@ -8,9 +8,9 @@ const sampleGoals = () => [{ n: 'Two steady clients', c: 'blue', t: 'prop', why:
   { n: 'New website live', c: 'plum', t: 'web', why: 'People can find me and see the work', ms: ['Plan the pages', 'Write the text', 'Build it', 'Put it online'], done: 1 },
   { n: 'Read six hard books', c: 'indigo', t: 'read', why: 'My focus gets stronger', ms: ['Book 1', 'Book 2', 'Book 3', 'Book 4', 'Book 5', 'Book 6'], done: 1 }];
 let TASKS = sampleTasks(), GOALS = sampleGoals(), ACT = [], HOLD = []; // ACT and HOLD: the projects that are active, and the ones that wait
-const sampleWork = () => { TASKS = sampleTasks(); GOALS = sampleGoals(); ACT = [['Client proposal', 'blue'], ['Website plan', 'plum'], ['Order form', 'teal']]; HOLD = [['Price list as a PDF', 'ochre'], ['Reading notes', 'indigo'], ['Portfolio photos', 'pink']]; S.share = [3, 2, 1]; };
+const sampleWork = () => { TASKS = sampleTasks(); GOALS = sampleGoals(); ACT = [['Client proposal', 'blue'], ['Website plan', 'plum'], ['Order form', 'teal']]; HOLD = [['Price list as a PDF', 'ochre'], ['Reading notes', 'indigo'], ['Portfolio photos', 'pink']]; S.share = [3, 2, 1]; S.habits = ['Read 20 pages', 'Walk for 30 minutes', 'Phone out of the bedroom']; };
 /* a person's own list starts with the general tasks alone, and what they add stays while the app is open. Nothing of the plan is saved yet */
-const ownWork = () => { TASKS = [...GENERAL(), ...RESTS()]; GOALS = []; ACT = []; HOLD = []; S.share = []; };
+const ownWork = () => { TASKS = [...GENERAL(), ...RESTS()]; GOALS = []; ACT = []; HOLD = []; S.share = []; S.habits = []; };
 const addTask = (n, c, deep = 0) => { const t = { id: 't' + ++uid, n, c: c || freeHue(), deep, mine: 1 }; TASKS.splice(TASKS.findIndex(q => q.rest), 0, t); return t; };
 const freeHue = () => { const used = TASKS.map(t => t.c), l = Object.keys(HUES).filter(k => !used.includes(k)); return l.find(k => !S.who?.w || !['blue', 'plum', 'teal', 'ochre'].includes(k)) || l[0] || 'slate'; }; // the routine's own boxes have four colors, so those come last
 /* a meal goes by the hour a box starts: Lunch by day, Dinner from 17:00 on and through the night */
@@ -22,6 +22,12 @@ let uid = 0;
 const box = (s, e, t, deep) => ({ id: 'b' + ++uid, s: r5(s), e: r5(e), t, deep: deep ?? task(t)?.deep ?? 0 });
 const sample = () => [box(9, 11, 'prop'), box(11, 11.5, 'break'), box(11.5, 12, 'small'), box(12, 13, 'web'), box(13, 14, 'lunch'), box(14, 15, 'calls'), box(15, 16.5, 'form'), box(16.5, 17, 'inv')];
 const FIN = 17.5, WORK = [9, 18];
+/* "Fill my day": the routine's boxes, or deep work first and then the rest, out of the person's own tasks. Hours that have passed stay empty */
+const fillPlan = n => {
+  if (!own) return sample(); if (S.who?.w) return readyDay(n, S.who).filter(b => b.k !== 'pray' && (n !== TODAY || b.s >= S.now - 1e-6));
+  const l = TASKS.filter(t => t.mine), d = l.filter(t => t.deep).map(t => t.id), s = l.filter(t => !t.deep).map(t => t.id), day = [box(9, 10.5, d[0] || 'read'), box(10.5, 11, 'break'), ...(d.length ? [box(11, 12.5, d[1] || d[0])] : []), box(12.5, 13.5, 'lunch'), box(13.5, 14.5, s[0] || 'small'), ...(s[1] ? [box(14.5, 15.5, s[1])] : [])];
+  return day.filter(b => n !== TODAY || b.s >= S.now - 1e-6);
+};
 const HIST = [[9, 11, 'prop'], [11, 11.5, 'break'], [11.5, 12, null, 'Urgent request'], [12, 13, 'web'], [13, 14, 'lunch'], [14, 15, 'calls'], [15, 16, 'form'], [16, 16.5, null, ''], [16.5, 17, 'inv']];
 const LINES = { 9: 'Pricing table still needs the shipping cost.', 11.5: 'A client needed a quote today.', 12: 'Page list is settled. The home page text comes next.', 15: 'Works on the phone. Check it on the PC.' };
 /* Every day has its own boxes. S.boxes is the day being looked at, and every screen but the page looks at today. S.done holds the deep hours of the
