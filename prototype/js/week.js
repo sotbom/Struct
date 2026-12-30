@@ -48,7 +48,7 @@ V['week.plan'] = () => {
   const calmY = l => Y0 + SAG * Math.min(1.3, l), hours = (i, not) => plan(i).reduce((t, b) => t + (work(b) && b !== not ? b.e - b.s : 0), 0), deepOf = i => plan(i).reduce((t, b) => t + (kind(b) === 'deep' ? b.e - b.s : 0), 0);
   const buzz = (ms, sure) => { try { if (f || sure) navigator.vibrate?.(ms); } catch {} }, run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function measure() { // the hours in use get the room, so the names can be read
-    O = Math.min(...days.map(dawn)); let a = Math.max(8, O), z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); }));
+    O = Math.min(...days.map(dawn)); let a = Math.max(8, O), z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); })); if (days.includes(TODAY) && S.now >= Math.max(5, O) && S.now <= 24) { a = Math.min(a, Math.floor(S.now)); z = Math.max(z, Math.ceil(S.now)); } // and the hour it is now
     runs = []; days.forEach((d, i) => { const l = eventsOn(d), e = l.find(q => q.off) || l[0]; if (e && runs.at(-1)?.e === e) runs.at(-1).z = i; else if (e) runs.push({ e, a: i, z: i }); });
     const n = z - a, spare = (a - O) * H - 16 * (24 - n); ln = new Lines({ P: H, o: O, work: [a, z], tall: 2, low: runs.length && a > O ? Math.max(.13, spare > 0 ? Math.min(.6, 32 * n / spare) : .6) : .13 }); // a line for the holidays above the first hour
     const glide_ = (n, t) => { const o = n._t; n.style.transform = n._t = t; if (o && o !== t && wk.shown) mv(n, [{ transform: o }, { transform: t }], 400, '--move'); }; // when the hours in use change, the lines move together with the boxes
@@ -141,7 +141,7 @@ V['week.plan'] = () => {
   /* another week: the line bends to its new load, while the days themselves slide past. A second tap catches it on its way */
   function turn(w) {
     if (w === S.week || g || car) return; const d = Math.sign(w - S.week); arm(false); clearTimeout(openT); lastTap = null; if (land) landed(); if (f) quietly();
-    if (!calm()) { const n = sheet_.cloneNode(true); n.inert = true; n.classList.add('old'); $$('[data-b],[data-d]', n).forEach(q => { q.removeAttribute('data-b'); q.removeAttribute('data-d'); }); view.insertBefore(n, sheet_); was_.push([n, sheetN]); } sheetN += d; slide.go(sheetN); if (calm()) slide.set(sheetN); S.week = w; days = days.map((_, i) => w + i); seen.clear(); sync(); draw(); const t = $('#hs'); globalThis.turn(t, () => { t.textContent = weekName(w); }, d);
+    if (!calm()) { const n = sheet_.cloneNode(true); n.inert = true; n.classList.add('old'); $$('[data-b],[data-d]', n).forEach(q => { q.removeAttribute('data-b'); q.removeAttribute('data-d'); }); view.insertBefore(n, sheet_); was_.push([n, sheetN]); } sheetN += d; slide.go(sheetN); if (calm()) slide.set(sheetN); S.week = w; days = days.map((_, i) => w + i); seen.clear(); sync(); draw(); const t = $('#hs'); globalThis.turn(t, () => { t.textContent = shortWeek(w); }, d);
   }
 
   /* adding a box: the same double tap and glide as on a day, in whole hours. A hold goes into that day for an exact start */
@@ -172,7 +172,7 @@ V['week.plan'] = () => {
     const G = $('#ghost', B), at0 = [(xs[src] + xs[src + 1]) / 2, TOP + (ln.pos(b.s) + ln.pos(b.e)) / 2]; let x = at0[0], y = at0[1]; const put_ = () => G.style.transform = `translate(${x}px,${y}px)`; put_(); G.style.visibility = 'visible'; await mv(G, [{ opacity: 0 }, { opacity: 1 }], 300, null); if (dead) return; await wait(420); if (dead || f) return;
     f = { id: 'show', x, y, x0: x, y0: y, t: now() }; lift(b, src); const x1 = X0 + (dst + .5) * W / 7, t0 = now(); await new Promise(res => { const s = () => { const q = Math.min(1, (now() - t0) / 1100), k = q * q * (3 - 2 * q); x = at0[0] + (x1 - at0[0]) * k; put_(); if (!dead) { f.x = x; f.y = y; carry(); } q < 1 && !dead ? requestAnimationFrame(s) : res(); }; requestAnimationFrame(s); }); await wait(300); G.style.visibility = 'hidden'; if (!dead) { put(true); quietly(); }
   }
-  page = { sync, demo, turn, fly, where: b => { const q = seen.get(b.id); return q && [xs[q[0]] + 1.5, q[1] + TOP, xs[q[0] + 1] - xs[q[0]] - 3, q[2]]; }, look() {}, drop: () => arm(false), pending: () => false, armed: () => armed, busy: () => !!(g || car), geometry: () => ({ xs, ln, TOP, y: wk.y, armed, car, g, amp }) }; weekView = sync;
+  page = { sync, time: () => { if (!(g || car)) sync(); }, demo, turn, fly, where: b => { const q = seen.get(b.id); return q && [xs[q[0]] + 1.5, q[1] + TOP, xs[q[0] + 1] - xs[q[0]] - 3, q[2]]; }, look() {}, drop: () => arm(false), pending: () => false, armed: () => armed, busy: () => !!(g || car), geometry: () => ({ xs, ln, TOP, y: wk.y, armed, car, g, amp }) }; weekView = sync;
   offPage = () => { dead = true; clearTimeout(openT); clearTimeout(f?.timer); ro?.disconnect(); page = weekView = null; };
   wk.shown = 0; sync(); fx = X0 + W / 2; if (calm()) { wk.y = loads().map(h => calmY(h / FULL_.day)); wk.v = Array(7).fill(0); } else if (!wk.y.length) { wk.y = Array(7).fill(Y0); wk.v = Array(7).fill(0); } draw();
 };
@@ -182,9 +182,6 @@ function targets() { // the two numbers behind the line and the bar
   const turn = k => x => { FULL_[k] = Math.max(1, Math.min(k === 'day' ? 14 : 40, FULL_[k] + +x.dataset.v)); $('#t' + k).textContent = dur(FULL_[k]); weekView?.(); };
   openSheet(top_('Your targets', '', '') + `<div class="stack" style="gap:18px">${row('deep', 'Deep work a week', 'The bar fills toward it')}${row('day', 'A full day', 'The dashed line')}</div><button class="btn go wide" style="margin-top:20px" data-a="x">Done</button>`, { deep: turn('deep'), day: turn('day') });
 }
-const GOALS = [{ n: 'Two steady clients', c: 'blue', t: 'prop', why: 'Income I don’t have to chase every month', ms: ['Write the proposal', 'Send it to three firms', 'Hold two calls', 'Agree on terms', 'Sign one client'], done: 2, h: 14, last: 'today' },
-  { n: 'New website live', c: 'plum', t: 'web', why: 'People can find me and see the work', ms: ['Plan the pages', 'Write the text', 'Build it', 'Put it online'], done: 1, h: 8, last: 'today' },
-  { n: 'Read six hard books', c: 'indigo', t: 'read', why: 'My focus gets stronger', ms: ['Book 1', 'Book 2', 'Book 3', 'Book 4', 'Book 5', 'Book 6'], done: 1, h: 2, last: '16 days ago' }];
 /* Review: what was done beside what was planned, then two questions */
 const RV = {}; // what the person wrote, for each week
 V['week.review'] = () => {
@@ -200,12 +197,13 @@ V['week.review'] = () => {
 /* Next week: each goal gets sessions, and the days below show where they land before anything is booked */
 const SES = 1.5, ADAY = 2;
 function sessions() { // what next week holds for each goal, and a place for every session that isn't booked yet
-  const w = weekOf(TODAY) + 7, days = range_(w, w + 6).filter(n => n <= 365), out = GOALS.map(() => []), rest = days.map(() => []); days.forEach((n, i) => S.plan[n].forEach(b => { if (kind(b) !== 'deep') return; const j = GOALS.findIndex(g => HUES[g.c] === hueB(b)); (j < 0 ? rest[i] : out[j]).push({ i, s: b.s, e: b.e, j, on: 1 }); }));
+  const w = weekOf(TODAY) + 7, days = range_(w, w + 6), out = GOALS.map(() => []), rest = days.map(() => []); days.forEach((n, i) => S.plan[n].forEach(b => { if (kind(b) !== 'deep') return; const j = GOALS.findIndex(g => g.c === task(b.t)?.c); (j < 0 ? rest[i] : out[j]).push({ i, s: b.s, e: b.e, j, on: 1 }); }));
   const had = out.map(l => l.length), at = i => [...rest[i], ...out.flat().filter(q => q.i === i)], place = () => { let best = null; days.forEach((n, i) => { if (wd(n) > 4 || dayOff(n)) return; const l = at(i), h = l.reduce((t, q) => t + q.e - q.s, 0); if (l.length >= ADAY || best && h >= best.h - 1e-6) return; const busy = [...S.plan[n], ...l]; for (let s = 9; s <= WORK[1] - SES; s += .5) if (!busy.some(b => s < b.e - 1e-6 && s + SES > b.s + 1e-6)) { best = { i, s, h }; return; } }); return best; };
-  GOALS.forEach((g, j) => { while (out[j].length < S.share[j]) { const p = place(); if (!p) break; out[j].push({ i: p.i, s: p.s, e: p.s + SES, j }); } }); return { w, days, out, had, rest, room: !!place() };
+  GOALS.forEach((g, j) => { while (out[j].length < (S.share[j] ?? 1)) { const p = place(); if (!p) break; out[j].push({ i: p.i, s: p.s, e: p.s + SES, j }); } }); return { w, days, out, had, rest, room: !!place() };
 }
 V['week.next'] = () => {
-  const T0 = sessions(), nodes = new Map(), H = 26; S.share = S.share.map((n, j) => Math.max(n, T0.had[j]));
+  if (!GOALS.length) { pane.innerHTML = '<div class="tnone"><h2>Who gets your deep hours?</h2><p class="s">Add a goal first. Then this page finds time for it next week, before other things fill the days.</p><button class="btn go wide" data-ng>Add a goal</button></div>'; pane.onclick = e => { if (e.target.closest('[data-ng]')) goalSheet(null, again); }; return; }
+  const T0 = sessions(), nodes = new Map(), H = 26; S.share = GOALS.map((_, j) => Math.max(S.share[j] ?? 1, T0.had[j]));
   pane.innerHTML = `<h2>Who gets your deep hours?</h2><div class="nxt"><div class="row sp"><span><b class="num" id="nf"></b> <span class="s" id="nc"></span></span><span class="s num">target ${dur(FULL_.deep)}</span></div><div class="dbar" id="nbar"></div></div>` + GOALS.map((g, j) => `<div class="item nx row sp"><i class="sw" style="--c:${HUES[g.c]}"></i><span class="f"><b>${esc(g.n)}</b><small class="num" id="n${j}"></small></span><div class="step"><button data-j="${j}" data-d="-1" aria-label="One session less for ${esc(g.n)}">−</button><b class="num" id="c${j}" aria-live="polite"></b><button data-j="${j}" data-d="1" aria-label="One session more for ${esc(g.n)}">+</button></div></div>`).join('') + `<div id="nw" role="img">${T0.days.map((n, i) => `<div class="nd${dayOff(n) ? ' hol' : ''}"><span>${DN[i]}</span><b class="num">${dnum(n)}</b></div>`).join('')}<div id="nb"></div></div><p class="s" id="nstat" role="status"></p><button class="btn go wide" data-k><span></span></button>`;
   const show = first => {
     const q = sessions(), all = q.out.flat(), fresh = all.filter(x => !x.on).length, hrs = l => l.reduce((t, x) => t + x.e - x.s, 0), full = !q.room, by = {}; q.out.forEach((l, j) => { S.share[j] = l.length; if (l.length) by[HUES[GOALS[j].c]] = hrs(l); }); const other = hrs(q.rest.flat()); if (other) by[HUES.slate] = (by[HUES.slate] || 0) + other; const sum = hrs(all) + other;

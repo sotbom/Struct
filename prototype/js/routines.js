@@ -10,7 +10,7 @@ function whoFor(r, who) {
 }
 /* the days worth showing: an ordinary one, and one more for each thing that makes a day different */
 function rDays(who) {
-  const next = f => { for (let n = Math.max(1, TODAY); n < 366; n++) if (Routine.wday(n) < 5 && f(n)) return n; return 4; }, fri = n => Routine.wday(n) === 4, plain = n => !who.salah || !fri(n), l = who.p === 'both' ? [['On site', next(n => plain(n) && Routine.siteOn(who, n))], ['At home', next(n => plain(n) && !Routine.siteOn(who, n))]] : [['Most days', next(plain)]];
+  const next = f => { for (let n = TODAY; n < TODAY + 366; n++) if (Routine.wday(n) < 5 && f(n)) return n; return 4; }, fri = n => Routine.wday(n) === 4, plain = n => !who.salah || !fri(n), l = who.p === 'both' ? [['On site', next(n => plain(n) && Routine.siteOn(who, n))], ['At home', next(n => plain(n) && !Routine.siteOn(who, n))]] : [['Most days', next(plain)]];
   if (who.salah && who.jum !== false) l.push(['Friday', next(fri)]); return l;
 }
 const rFacts = (q, who) => { const d = q.o.find(x => x.k === 'deep'), z = q.r === 5 && who.p === 'home' ? q.o.filter(isWork).at(-1) : q.o.find(x => x.role === 'close') || q.o.filter(isWork).at(-1), s = q.sleep; return [['Deep work at', d ? Rm(d.a) : 'None'], ['Work ends', z ? Rm(z.b) : 'None'], ['Sleep', s ? `${Rm(s[0])} to ${Rm(s[1])}` : '']]; };
@@ -97,7 +97,7 @@ rout.onclick = e => {
   if (a === 'all') { const y = rPick.scrollTop, had = $$('.rc', rPick).map(n => n.dataset.r); RT.all = true; rDrawPick(); rPick.scrollTop = y; return appear($$('.rc', rPick).filter(n => !had.includes(n.dataset.r)), 40); }
   if (a === 'r') { const same = RT.map && RT.r === +b.dataset.r; if (same) return rMorph(1); if (RT.map) { RT.p.set(0); rRest(); } /* another card, tapped while one still folds */ RT.r = +b.dataset.r; RT.who = S.who && RT.r === Routine.kindOf(S.who) ? S.who : whoFor(RT.r, RT.base); RT.day = 0; RT.from = true; rDrawDay(); rDay.scrollTop = 0; return rMorph(1); }
   if (a === 'pick' || a === 'back') { RT.from = true; return rMorph(0); }
-  if (a === 'use') { closeSheet(); const back = useRoutine(RT.who, TODAY, 28, true), n = Object.keys(S.plan).map(Number).filter(d => d >= TODAY && S.plan[d].some(x => x.role)).sort((x, y) => x - y)[0] ?? TODAY; keepWho(); closeRoutine(); S.day = n; S.at = S.plan[n].find(x => x.k !== 'pray')?.s ?? null; go('today', 'plan', true); toast(n === TODAY ? 'Your days are ready.' : `Ready from ${FULL[wd(n)]} ${dname(n)} on. Days you planned stay.`, () => { back(); keepWho(); S.day = TODAY; go('today', 'plan', true); }); }
+  if (a === 'use') { closeSheet(); const back = useRoutine(RT.who, TODAY, 28, true), n = daysFrom(TODAY).find(d => S.plan[d].some(x => x.role)) ?? TODAY; keepWho(); closeRoutine(); S.day = n; S.at = S.plan[n].find(x => x.k !== 'pray')?.s ?? null; go('today', 'plan', true); toast(n === TODAY ? 'Your days are ready.' : `Ready from ${FULL[wd(n)]} ${dname(n)} on. Days you planned stay.`, () => { back(); keepWho(); S.day = TODAY; go('today', 'plan', true); }); }
   if (a === 'undo') { closeRoutine(); closeSheet(); suggested(); } if (a === 'ask') { closeRoutine(); closeSheet(); Setup.start(); }
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !rout.inert) closeRoutine(); });
@@ -107,7 +107,7 @@ const lower = s => s[0].toLowerCase() + s.slice(1), rName = role => Routine.buil
 const rMoved = (n, a) => a.off ? `${n} is left out` : [a.d && `${n} starts ${Rl(Math.abs(a.d))} ${a.d > 0 ? 'later' : 'earlier'}`, a.len && `${a.d ? 'it' : n} takes ${Rl(a.len)}`].filter(Boolean).join(', and ');
 const rChanges = () => [...Object.entries(S.who.adj || {}).map(([r, a]) => rMoved(rName(r), a) + '.'), ...(S.mine[TODAY] && S.plan[TODAY].some(b => b.role) ? ['Some boxes are different today only.'] : [])];
 function refill(who) { // every day to come that the person hasn't changed, and a way back
-  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; S.who = who; for (let n = TODAY; n < Math.min(366, TODAY + 28); n++) if (!dayPlanned(n) && S.plan[n].some(b => b.role)) dayAnew(n, who); keepWho(); routineSeen(); rShow(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; keepWho(); routineSeen(); rShow(); };
+  const was = { who: S.who, plan: { ...S.plan }, mine: { ...S.mine } }; S.who = who; for (let n = TODAY; n < TODAY + 28; n++) if (!dayPlanned(n) && S.plan[n].some(b => b.role)) dayAnew(n, who); keepWho(); routineSeen(); rShow(); return () => { S.who = was.who; S.plan = was.plan; S.mine = was.mine; keepWho(); routineSeen(); rShow(); };
 }
 const keepWho = () => { if (typeof own === 'boolean' && own && S.who) store('dw-who', JSON.stringify(S.who)); }; // on the person's own days the answers are kept on the phone, never on the sample's
 const rShow = () => { if (S.tab === 'today' && S.sub.today === 'plan') page?.sync(); else go(S.tab, null, true); };
@@ -115,7 +115,7 @@ function suggested() { const m = { ...S.mine }, back = (delete S.mine[TODAY], re
 /* What each day looked like when the routine or the person last settled it. A box that differs afterwards was changed by hand,
    from the page, a sheet or the keyboard, and only then a question comes */
 let seenDays = new Map(), seenPlan = null;
-function routineSeen(only) { seenPlan = S.plan; if (!only || !S.who) seenDays = new Map(); if (!S.who) return; for (const n of only ? [only] : Array.from({ length: 28 }, (_, i) => TODAY + i)) if (S.plan[n]?.some(b => b.role)) seenDays.set(+n, new Map(S.plan[n].map(b => [b.id, { ...b }]))); else seenDays.delete(+n); }
+function routineSeen(only) { seenPlan = S.plan; if (!only || !S.who) seenDays = new Map(); if (!S.who) return; for (const n of only != null ? [only] : Array.from({ length: 28 }, (_, i) => TODAY + i)) if (S.plan[n]?.some(b => b.role)) seenDays.set(+n, new Map(S.plan[n].map(b => [b.id, { ...b }]))); else seenDays.delete(+n); }
 function rWatch() {
   if (!S.who || S.tour >= 0 || !rout.inert || sheetOpen()) return; if (seenPlan !== S.plan) return routineSeen(); const out = []; for (const [n, old] of seenDays) { const now = S.plan[n]; if (!now) continue; let same = now.length === old.size; const ids = new Set(now.map(b => b.id)); for (const b of now) { const o = old.get(b.id); if (!o || o.s !== b.s || o.e !== b.e || o.role !== b.role) { same = false; if (o?.role && b.role && b.k !== 'pray') out.push([n, b, o.e - o.s === b.e - b.s || Math.abs(o.e - o.s - b.e + b.s) < 1e-6 ? 'moved' : 'long', o]); } } for (const o of old.values()) if (!ids.has(o.id) && o.role && o.k !== 'pray' && !Object.values(S.plan).some(l => l.some(b => b.id === o.id))) out.push([n, o, 'off', o]); if (!same) { RT.first = !S.mine[n]; S.mine[n] = 1; routineSeen(n); } }
   if (out.length === 1 && S.sub[S.tab] === 'plan') routineAsk(out[0][1], out[0][2], out[0][3], out[0][0]); // carried to another day, stopped early in Now, or several at once: it stays a change of that day

@@ -10,3 +10,5 @@
 .gopen{padding-bottom:10px}.gopen>p b{color:var(--ink);font-weight:600}.gopen .mile{line-height:1.3}
 .ph{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px}.item+.ph{margin-top:26px}
 .proj{position:relative;background:var(--bg);gap:12px;padding:13px 0}.proj b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.proj small{display:block}.proj .pill{min-width:78px;text-align:center}
+
+.gmore{gap:6px 18px;flex-wrap:wrap}.gmore .link{padding:0;font-size:15px}.tnone .btn{margin-top:18px}

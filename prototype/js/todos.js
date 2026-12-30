@@ -13,7 +13,7 @@ const hum = ms => { try { navigator.vibrate?.(ms); } catch {} };
 const trow = (t, sub) => { const k = task(t.t), on = t.done != null, s = sub ?? (k ? esc(k.n) : ''); return `<div class="td${on ? ' did' : ''}${k ? ' has' : ''}" data-e="${t.id}" data-td="${t.id}"${k ? ` style="--c:${hue(k)}"` : ''}><button class="tk" data-k="${t.id}" aria-pressed="${on}" aria-label="Done: ${esc(t.n)}"><span class="tick">${TICK}</span></button><button class="tn${s ? ' two' : ''}" data-ed="${t.id}"><span data-mo="${t.id}"><b class="tx">${esc(t.n)}</b></span>${s ? `<small>${s}</small>` : ''}<small class="num">${on ? clock(t.done) : t.m + ' min'}</small></button></div>`; };
 let lift = null, tickT = 0; const ticked = new Set(); // ticked just now, and still in its old place
 function tick(id) { // the circle fills and a line runs through the words. The rows stay where they are until you pause, so nothing slides under your finger
-  const t = todo(id); if (!t) return; const on = t.done == null; t.done = on ? S.now : null; hum(on ? 14 : 6); on ? ticked.add(id) : ticked.delete(id);
+  const t = todo(id); if (!t) return; const on = t.done == null; t.done = on ? S.now : null; t.on = on ? TODAY : undefined; hum(on ? 14 : 6); on ? ticked.add(id) : ticked.delete(id);
   $$(`[data-td="${id}"]`).forEach(n => { n.classList.toggle('did', on); const b = $('.tk', n); b.setAttribute('aria-pressed', on); mv($('.tick', b), [{ transform: 'scale(.8)' }, { transform: 'none' }], 420, '--pop'); });
   clearTimeout(tickT); tickT = setTimeout(settle, ticked.size ? 900 : 350);
 }
@@ -61,7 +61,7 @@ function fill(list) {
   [...pane.childNodes].forEach(n => { if (!keep.has(n)) n.remove(); }); l.forEach((n, i) => { if (pane.childNodes[i] !== n) pane.insertBefore(n, pane.childNodes[i] || null); });
 }
 V['today.todo'] = () => {
-  const o = openT(), v = S.tby, done = S.todos.filter(t => t.done != null).sort((a, b) => b.done - a.done), L = [addBar]; addSync();
+  const o = openT(), v = S.tby, done = S.todos.filter(t => t.done != null).sort((a, b) => (b.on ?? TODAY) - (a.on ?? TODAY) || b.done - a.done), L = [addBar]; addSync();
   if (o.length) { const i = ['q', 'grid', 'task'].indexOf(v); views.style.setProperty('--i', i); [...views.children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); L.push(views); }
   if (o.length && v === 'grid') L.push(`<div class="q4" data-e="q4">${QD.map((x, i) => { const l = o.filter(t => qOf(t) === i); return `<button data-q="${i}" aria-label="${x[0]}, ${x[1]}, ${l.length} to-dos"><i class="tile"></i><b data-mo="g${i}">${x[0]}</b><small>${x[1]}</small>${l.slice(0, l.length > 4 ? 3 : 4).map(t => `<span><u data-mo="${t.id}">${esc(t.n)}</u></span>`).join('')}${l.length > 4 ? `<small class="mo">${l.length - 3} more</small>` : l.length ? '' : '<small class="mo">Nothing here</small>'}</button>`; }).join('')}</div>`);
   else for (const [n, l, k, sub, i] of v === 'task' ? [[null, 'General'], ...TASKS.filter(t => !t.rest).map(t => [t.id, t.n])].map(([id, n]) => [n, o.filter(t => (t.t || null) === id), id, '']) : QD.map((x, i) => [x[0], o.filter(t => qOf(t) === i), null, x[1], i])) if (l.length) {
@@ -69,7 +69,7 @@ V['today.todo'] = () => {
   }
   if (!o.length) L.push(done.length ? `<div class="tnone" data-e="none"><i class="tick">${TICK}</i><h2>All done</h2><p class="s">Add something when it comes to mind.</p></div>` : '<div class="tnone" data-e="none"><h2>Nothing here yet</h2><p class="s">Write down the small things that cross your mind. They come back in your breaks, so you can forget them until then.</p></div>');
   if (o.length && !S.carried && v !== 'grid') L.push('<p class="s" data-e="hint" style="margin:16px 0 0">Keep still on a to-do to carry it to another group.</p>');
-  if (done.length) L.push(`<button class="link tdn" data-e="dn" data-dn aria-expanded="${!!S.tdone}">${CHEV}<span>${done.length} done today</span></button>`, ...(S.tdone ? done.map(t => trow(t)) : []));
+  if (done.length) L.push(`<button class="link tdn" data-e="dn" data-dn aria-expanded="${!!S.tdone}">${CHEV}<span>${done.length} done${done.some(t => (t.on ?? TODAY) !== TODAY) ? '' : ' today'}</span></button>`, ...(S.tdone ? done.map(t => trow(t)) : []));
   if (S.todos.length) L.push(`<button class="wh" data-e="where" data-when><span><b>When they show up</b><small>${showsTxt()}</small></span>${CHEV}</button>`);
   fill(L);
   pane.onclick = e => {

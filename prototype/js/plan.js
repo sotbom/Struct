@@ -39,6 +39,7 @@ function pageView(wrap) {
   const place = v => { const r = big() / 24, t = v - H * .3 / r + .06, c = S.boxes.find(b => b.s < t && b.e > t); return c && (t - c.s) * r < ROW * 1.3 ? (v - c.s) * r + 12 : H * .3; };
   const look = v => { const w = whole(); v ??= S.day === TODAY ? S.now : (S.boxes[0]?.s ?? 9); if (w) zoomTo(big(), v, place(v)); else zoomTo(H, idle.inv(sc() + H / 2), H / 2); fire(w ? 'closer' : 'whole'); };
 
+  const nowHide = () => { nowl.hidden = S.day !== TODAY || S.tour >= 0 || S.now < O || S.now >= O + 24; };
   function sync() { // one button for each box
     if (pend && !new Lines(geo()).startAt(pend.s).ok) pend = null; let ref = $('#ghost', P);
     const keep = new Set(S.boxes.map(b => b.id));
@@ -51,7 +52,7 @@ function pageView(wrap) {
       let nx = ref.nextElementSibling; while (nx?.inert) nx = nx.nextElementSibling; if (nx !== n) ref.after(n); ref = n; // a box that stays put in the page keeps its running color change
     }
     const d = total(b => kind(b) === 'deep'), s = total(b => kind(b) === 'shallow'); const all = total(() => true), sm = $('#sums'), t = !all ? 'Nothing<br>planned yet' : d || s ? `Deep ${dur(d)}<br>Shallow ${dur(s)}` : `${dur(all)}<br>planned`; if (sm._t !== t) { sm.innerHTML = t; if (sm._t) mv(sm, [{ opacity: .15 }, { opacity: 1 }], 220, null); sm._t = t; }
-    first_ = false; adopt = null; nowl.hidden = S.day !== TODAY || S.tour >= 0 || S.now >= O + 24; ui(); run_(); draw();
+    first_ = false; adopt = null; nowHide(); ui(); run_(); draw();
   }
   function ui() { // what the page says it is waiting for
     settle(); const m = armed || pend; bar.hidden = !pend; if (!m || pend) note.hidden = true; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
@@ -263,7 +264,7 @@ function pageView(wrap) {
     } G.style.visibility = 'hidden';
   }
   page = {
-    sync, look, home: () => P.scrollTo?.({ top: Math.max(0, idle.pos(S.now) - H * .4), behavior: calm() ? 'auto' : 'smooth' }), drop: () => arm(false), pending: () => !!pend, armed: () => armed, busy: () => !!(g || st), geometry: () => ({ H, T, W, O, lines, amp, fy, pend, se, g, sc: sc(), whole: whole(), shifts: [...nodes].map(([id, n]) => [id, n._x]), SL, qs, fs, ring, open, nodes, off, fy, amp, at, label, T }),
+    sync, time: () => { nowHide(); run_(); }, look, home: () => P.scrollTo?.({ top: Math.max(0, idle.pos(S.now) - H * .4), behavior: calm() ? 'auto' : 'smooth' }), drop: () => arm(false), pending: () => !!pend, armed: () => armed, busy: () => !!(g || st), geometry: () => ({ H, T, W, O, lines, amp, fy, pend, se, g, sc: sc(), whole: whole(), shifts: [...nodes].map(([id, n]) => [id, n._x]), SL, qs, fs, ring, open, nodes, off, fy, amp, at, label, T }),
     show: (a, b) => finger(a, [[null, 80], [(x, cy) => [x, cy + idle.pos(b) - idle.pos(a)], 850], [null, 200]]),
     showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [x => [x + 24, g.top + g.rows()[g.q].y + g.rows()[g.q].h / 2 - sc()], 400], [(x, y) => [x, y + g.F], 400], [null, 450]]),
     showLonger: () => pend && finger(pend.s + .5, [[null, 80], [(x, cy) => [x, cy + idle.pos(pend.s + 1) - idle.pos(pend.s)], 900], [null, 250]])

@@ -32,6 +32,7 @@
 <main id="app">
   <section id="coach" aria-live="polite" hidden></section>
   <div id="main">
+    <div id="ex" role="status" hidden><span class="num"></span><button data-m="real">Back to now</button></div>
     <div class="head"><div><h1 id="h"></h1><small id="hs"></small></div><button class="ic" data-m="prev" aria-label="Earlier"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7"/></svg></button><button class="ic" data-m="next" aria-label="Later"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M8 4l7 7-7 7"/></svg></button><button class="ic" data-m="help" aria-label="How this screen works">?</button><button class="ic" data-m="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 7h14M4 15h14"/></svg></button></div>
     <div id="subs" role="tablist"></div>
     <div id="pane"></div>
@@ -56,6 +57,7 @@
 <script src="js/glide.js"></script>
 <script src="js/routine.js"></script>
 <script src="js/base.js"></script>
+<script src="js/clock.js"></script>
 <script src="js/sample.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/day.js"></script>
