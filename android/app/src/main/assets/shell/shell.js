@@ -78,5 +78,5 @@
   }
   window.bubbleRow = () => { const q = state(), no = q.on && q.steps.some(s => s.on === false); return `<div class="row sp" style="margin-top:8px"><span class="f">Bubble${no ? '<small style="display:block">Something is still to allow</small>' : ''}</span><button class="pill" data-a="bub">${q.on ? 'On' : 'Set up'}</button></div>`; };
   window.bubbleActs = { bub: bubbleSheet };
-  function first() { if (state().asked || sheetOpen() || inHand() || !$('#hint').hidden || !$('#coach').hidden) return; Shell.seen(); bubbleSheet(); }
+  function first() { if (state().asked || S.tab !== 'today' || !S.boxes.some(b => b.k !== 'pray') || sheetOpen() || inHand() || !$('#hint').hidden || !$('#coach').hidden) return; Shell.seen(); bubbleSheet(); }
 })();

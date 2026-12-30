@@ -10,7 +10,7 @@ sh('logcat -c');
 
 await part('design', async () => {
 /* ---------- the design ---------- */
-sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500);
+sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); await js('() => window.Shell.seen()');
 const place = async () => { const top = await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136; setTop(top); note(`the page starts ${top}px down`); }; await place();
 const first = Date.now(); await until(() => js(`() => { const n = document.querySelector('[data-w=setup]'); let v = n ? 1 : 0; for (let p = n; p; p = p.parentElement) v *= getComputedStyle(p).opacity; return v > .95; }`), 20000); note(`the first screen stood ${Date.now() - first + 1500} ms after the page opened`); await wait(1200);
 shot('welcome');
@@ -29,10 +29,10 @@ check('every question comes', new Set(asked).size === 7, asked.join(' > '));
 await touch('#welcome input[type=time]'); await wait(1200); shot('phone-clock'); check('a time opens the phone\'s own clock', !!find('Cancel') || !!find('CANCEL')); await back();
 await touch('[data-w=next]'); await wait(900); shot('day-ready'); await touch('[data-w=use]'); await wait(2500); shot('my-day');
 const mine = await js('() => __dw.S.boxes.length'); check('the ready day lands on the page', mine > 8, `${mine} boxes`); await unhint(); await tabsStay('mine'); await wait(3000);
-sh(`am force-stop ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); check('the answers and the day are still there after closing', await js(`() => !document.querySelector('#welcome').classList.contains('on') && __dw.S.boxes.length`) === mine);
+sh(`am force-stop ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); await js('() => window.Shell.seen()'); check('the answers and the day are still there after closing', await js(`() => !document.querySelector('#welcome').classList.contains('on') && __dw.S.boxes.length`) === mine);
 
 /* the sample day, for the gestures */
-sh(`pm clear ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(4500); shot('today'); await tabsStay('sample'); await unhint();
+sh(`pm clear ${PKG}`); sh(`am start -W -n ${PKG}/.DesignActivity`); await attach(); await wait(1500); await js('() => window.Shell.seen()'); await touch('[data-w=skip]'); await wait(4500); shot('today'); await tabsStay('sample'); await unhint();
 sh('cmd vibrator_manager cancel || true');
 const count = () => js('() => __dw.S.boxes.length'), before = await count(), ends = '() => Math.max(...[...document.querySelectorAll("#page .bx")].map(n => n.getBoundingClientRect().bottom))';
 await js(`() => { document.querySelector('#page').scrollTop += (${ends})() - document.querySelector('#page').getBoundingClientRect().top - 90; }`); await wait(600); // the evening, where nothing is planned

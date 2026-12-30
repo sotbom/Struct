@@ -27,7 +27,7 @@ function howLong(n, id, deep, back) { // a new name joins your tasks, with a col
 /* one shape all the way: from a dot to a cylinder, small, open for the answers, and up into the notifications. Its size is on springs, and the color, the
    name and the countdown are the same three things in every size */
 const I = { w: new Spring(26), h: new Spring(26), r: new Spring(13), x: new Spring(0), y: new Spring(0), f: null, size: '', t: 0, run: false };
-isle.innerHTML = '<div class="pass"></div><i class="mk"></i><b class="nm"></b><b class="ck num"></b><div class="wd"><small class="ov"></small><p class="ab"></p><small class="th"></small></div><div class="an"></div>';
+isle.innerHTML = '<div class="pass"></div><i class="mk"></i><b class="nm"></b><b class="ck num"></b><div class="wd"><small class="ov"></small><p class="ab"></p><small class="isn"></small></div><div class="an"></div>';
 const mmss = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, q = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${q}` : `${m}:${q}`; };
 const nextOf = (b, s = b?.e ?? S.now) => { const n = sortB().find(x => x !== b && x.s >= s - 1e-6); return n ? `Next: ${nameOf(n)}${n.s - s > 1 / 60 || n.k === 'pray' ? ` at ${clock(n.s)}` : ''}` : 'Nothing after this today'; };
 const taskFace = b => { const was = sortB().filter(x => x.e <= b.s + 1e-6 && b.s - x.e < 1 / 6).at(-1); return { b, k: kind(b), name: nameOf(b), over: was ? was.k === 'pray' ? `After ${was.n}` : `${nameOf(was)} has ended` : '', about: `${dur(b.e - b.s)}, until ${clock(b.e)}`, then: nextOf(b), from: b.s, until: b.e }; };
@@ -40,14 +40,14 @@ function paintIsle() {
 }
 const isleRun = () => { if (I.run) return; I.run = true; flow(dt => { let m = false; for (const k of 'whrxy') m = I[k].step(dt) || m; paintIsle(); if (!m) { I.run = false; if (I.size === '') isle.style.visibility = 'hidden'; } return m; }); };
 function isleTick() { clearTimeout(I.c); if (!I.f) return; const t = mmss(isleLeft()), f = I.f; for (const n of [$('.ck', isle), $('.ck', note)]) if (n) n.textContent = t; $('.pass', isle).style.width = Math.max(0, Math.min(100, 100 - isleLeft() / 36 / (f.until - f.from))).toFixed(2) + '%'; if (I.size || !note.hidden) I.c = setTimeout(isleTick, 1000); }
-function isleTo(size) { // every size: where the name and the countdown stand, and what else is seen
+function isleTo(size) { if (!I.f) return; // every size: where the name and the countdown stand, and what else is seen
   clearTimeout(I.z); const f = I.f, W = Math.min((other.clientWidth || 360) - 16, 440); I.size = size; isle.className = size + ' ' + f.k; const nm = $('.nm', isle), ck = $('.ck', isle), P = f.k === 'pray', x0 = P ? 0 : 22; let w = W, h = 44;
   if (size === 'small') { const n = Math.min(nm.scrollWidth || 80, 188) * .8, c = (ck.scrollWidth || 60) * .54; w = 18 + x0 * .9 + n + 12 + c + 18; isle.style.setProperty('--nx', 18 + x0 * .9 + 'px'); isle.style.setProperty('--cx', w - 18 - c + 'px'); nm.style.maxWidth = '188px'; }
   else { const wd = $('.wd', isle); isle.style.setProperty('--fw', W + 'px'); isle.style.setProperty('--ot', f.over ? '22px' : '0px'); isle.style.setProperty('--nx', 22 + x0 + 'px'); isle.style.setProperty('--cx', W - 22 - (ck.scrollWidth || 60) + 'px'); nm.style.maxWidth = (W - 44 - x0 - (ck.scrollWidth || 60) - 12) / (P ? 1.35 : 1) + 'px'; h = 16 + (wd.offsetHeight || 90) + 16 + (size === 'ask' ? ($('.an', isle).offsetHeight || 108) + 14 - 4 : 0); }
   isleTick(); I.w.go(w); I.h.go(h); I.r.go(size === 'small' ? 22 : 34); $('.an', isle).inert = size !== 'ask'; isle.setAttribute('aria-expanded', size === 'ask'); isleRun(); if (size === 'big') I.z = setTimeout(() => I.size === 'big' && isleTo('small'), 8000);
 }
 function isleSay(f, roll_) {
-  I.f = f; I.t = performance.now(); isle.style.setProperty('--c', f.k === 'pray' || !f.b ? 'var(--mute)' : hueB(f.b)); isle.dataset.q = f.k === 'pray' ? f.b.key : ''; for (const [q, t] of [['.nm', f.name], ['.ov', f.over], ['.ab', f.about], ['.th', f.then]]) { const n = $(q, isle); if (n.textContent !== t) { n.textContent = t; if (roll_) roll(n); } }
+  I.f = f; I.t = performance.now(); isle.style.setProperty('--c', f.k === 'pray' || !f.b ? 'var(--mute)' : hueB(f.b)); isle.dataset.q = f.k === 'pray' ? f.b.key : ''; for (const [q, t] of [['.nm', f.name], ['.ov', f.over], ['.ab', f.about], ['.isn', f.then]]) { const n = $(q, isle); if (n.textContent !== t) { n.textContent = t; if (roll_) roll(n); } }
   isle.setAttribute('aria-label', `${f.name}. ${f.about} ${f.then}`); $('.an', isle).innerHTML = f.k === 'pray' ? '<button data-f="back">I’m back</button>' : '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; isleTick();
 }
 function isleIn(f, size = 'big') { // out of a dot, or from one task to the next without closing

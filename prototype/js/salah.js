@@ -128,7 +128,7 @@ const prayerOn = (t = S.now) => {
   if (!praying(S.who)) return null; const l = (S.plan[TODAY] || []).filter(b => b.k === 'pray' && b.s <= t + EPS_), p = l.sort((a, b) => a.s - b.s).at(-1);
   return p && (t < p.e - EPS_ || S.pray?.p === p.id && S.tour < 0) ? p : null;
 };
-const hush = p => toast(`It’s quiet for ${p.n}. Questions wait until you’re back.`);
+const hush = p => toast(`It’s quiet for ${p.n} until you’re back.`);
 const afterPrayer = t => Math.max(t, ...S.boxes.filter(b => b.k === 'pray' && b.e <= S.now + EPS_).map(b => b.e)); // time spent praying belongs to no box
 const running = p => S.boxes.find(b => worky(b) && b.s < p.s - EPS_ && Math.abs(b.e - p.s) < EPS_), restOfIt = (p, id) => S.boxes.find(b => b.part && b.s >= p.e - EPS_ && b.from === id);
 function adhaan() {

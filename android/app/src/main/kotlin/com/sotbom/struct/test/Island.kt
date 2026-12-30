@@ -98,7 +98,7 @@ class Island(private val base: Context, private val store: Store, private val ac
     }
 
     /** The answers, from the bubble itself or from the notification */
-    fun ask() { v?.let { it.to(if (it.size == Size.ASK) Size.SMALL else Size.ASK); rest(20_000) } }
+    fun ask() { v?.let { it.to(if (it.size == Size.ASK) Size.SMALL else Size.ASK); rest(30_000) } }
     fun clear() { hand.removeCallbacksAndMessages(null); v?.let { it.alive = false; runCatching { wm.removeViewImmediate(it) } }; v = null }
     /** Up into the notifications */
     fun leave() { v?.fly() }

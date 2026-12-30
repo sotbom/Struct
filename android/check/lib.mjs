@@ -15,6 +15,9 @@ export const tap = p => sh(`input tap ${p.x} ${p.y}`);
 export const press = async t => { const p = await until(() => find(t)); if (!p) { check(`"${t}" is on the screen`, false); return false; } tap(p); await wait(700); return true; };
 export const front = () => sh('dumpsys activity activities').match(/topResumedActivity=.*? ([\w.]+\/[\w.]+)/)?.[1] ?? '';
 
+/* the bubble's own window. Asking Android for it is quicker than reading the screen, which waits until nothing moves */
+export const isle = () => { const w = sh('dumpsys window windows').split(/\n(?=\s*Window #\d+ )/).find(w => w.includes(`package=${PKG}`) && w.includes('ty=APPLICATION_OVERLAY') && !/isOnScreen=false/.test(w)), m = w?.match(/ frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/)?.slice(1).map(Number); return m && { b: m, w: m[2] - m[0], h: m[3] - m[1], x: (m[0] + m[2]) / 2 | 0, y: (m[1] + m[3]) / 2 | 0 }; };
+
 /* the page inside the app. Test images of Android let a computer look into it, a normal phone doesn't */
 let ws, id = 0; const waiting = new Map(); export const errors = [];
 export async function attach() {

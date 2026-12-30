@@ -2,7 +2,7 @@
 
 Every decision about the app, newest state first. "Yours" means you said it. "Suggested" means Claude proposed it and you haven't confirmed it yet. Working title only, since the app has no name yet.
 
-Last updated: 30 December 2026, 08:16 PKT
+Last updated: 30 December 2026, 21:40 PKT
 
 ## What we are building
 
@@ -14,9 +14,9 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 | --- | --- |
 | 1. Analyze the techniques | Done: 40 techniques |
 | 2. Plan the features | Written, waits for your read |
-| 2b. Design the look and motion | Version 14 joins the work of all eleven agents, version 15 adds two fixes to Salah timing, and version 16 fixes a closed box that stayed over other screens. You tried it on your phone on 30 December, and version 17 brings the real date and time (86) and only general tasks (88). It is ready for the next app update |
+| 2b. Design the look and motion | Version 14 joins the work of all eleven agents, version 15 adds two fixes to Salah timing, and version 16 fixes a closed box that stayed over other screens. You tried it on your phone on 30 December, and version 17 brings the real date and time (86) and only general tasks (88). You said the day and time are right |
 | 2c. Routines and Salah times | Planned and settled (67 to 75, 79 to 83), and in the prototype since version 14 |
-| 3. Build | The first test app for your phone is ready to try (77) and updates itself (85): [0.1.18](https://github.com/sotbom/struct/releases/tag/test-0.1.18), with version 15 of the design. The finished app comes later |
+| 3. Build | The first test app for your phone is ready to try (77) and updates itself (85): [0.1.19](https://github.com/sotbom/struct/releases/tag/test-0.1.19), with version 17 of the design. After using it you asked for a new bubble (91 to 98), which is being built now. The finished app comes later |
 
 ## Decisions
 
@@ -24,10 +24,10 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 | --- | --- | --- | --- |
 | 1 | 28 Dec 2026 | No AI in the app. Everything runs on rules, timers and sums. | Yours |
 | 2 | 28 Dec 2026 | Cover everything in Deep Work, plus Newport's newer techniques where they work better. | Yours |
-| 3 | 28 Dec 2026 | A floating screen asks what you were doing every 30 minutes. | Yours |
+| 3 | 28 Dec 2026 | A floating screen asks what you were doing every 30 minutes. (Replaced by 94.) | Yours |
 | 4 | 28 Dec 2026 | Order of work: analysis, then features, then building. | Yours |
 | 5 | 28 Dec 2026 | Deep blocks stay silent until they end. | Yours |
-| 6 | 28 Dec 2026 | A small dot appears with three options: on it, something else, on a break. | Yours |
+| 6 | 28 Dec 2026 | A small dot appears with three options: on it, something else, on a break. (The options stay, but they open only on your tap, see 94.) | Yours |
 | 7 | 28 Dec 2026 | "Something else" opens the tasks already listed, or lets you add a new one. | Yours |
 | 8 | 28 Dec 2026 | Work hours are planned by the minute, with a light plan for the evening. | Suggested, you agreed |
 | 9 | 28 Dec 2026 | The first version holds the eight core techniques. The rest come later. | Suggested, you agreed |
@@ -111,6 +111,15 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 | 87 | 30 Dec 2026 | The test app doesn't save your boxes on the phone yet. | Yours |
 | 88 | 30 Dec 2026 | The app starts with only general tasks: Small tasks, Read a hard book, Break, and Lunch by day or Dinner by night. Everything else people add themselves, so the sample work tasks go. | Yours |
 | 89 | 30 Dec 2026 | A box that starts before 17:00 offers Lunch, and one from 17:00 on offers Dinner. | Suggested |
+| 90 | 30 Dec 2026 | With Salah on, the app's day turns at Fajr, not at midnight. | Yours |
+| 91 | 30 Dec 2026 | You can always tell which task is running now, which one has ended and which is about to start. | Yours |
+| 92 | 30 Dec 2026 | When a new task begins, the bubble opens into a rounded cylinder at the top of the screen. It tells the time allocated for the block and starts the countdown. | Yours |
+| 93 | 30 Dec 2026 | Swiping the cylinder away moves the task and its countdown to the notification panel, where they stay. | Yours |
+| 94 | 30 Dec 2026 | The dot no longer appears every 30 minutes. The same options open when you tap the cylinder or the running task's notification. | Yours |
+| 95 | 30 Dec 2026 | At the adhaan the bubble comes back and tells you to close your laptop and make wudu and get ready. | Yours |
+| 96 | 30 Dec 2026 | During Salah the bubble shows the name of the Salah. | Yours |
+| 97 | 30 Dec 2026 | The phone is put on silent during Salah. | Yours |
+| 98 | 30 Dec 2026 | "Something else" on the bubble shows no sample tasks. | Yours |
 
 ## The eight core techniques in the first version
 
@@ -145,13 +154,10 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 - The day's deep work goal, for a full moon in the year view. Suggested: a fifth of the weekly target.
 - The weekly deep hours target. The prototype shows 12 hours as a sample, while the feature plan starts at 1 hour a workday.
 - What privacy first means in practice. Suggested: no account, and the schedule stays on the phone. How the phone and PC would share it privately is still open.
-- The dot appears without sound every 30 minutes and can be ignored. This is Claude's reading of decision 6. Say so if you meant it differently.
 - The app's name. Suggested: Struct in the test app, after your repo.
 - The tool used to build it. Suggested: Kotlin with Compose Multiplatform instead of Tauri 2, because the floating screen and timers need Android's own code anyway.
 - Defaults suggested in the feature plan, yours to change:
-  - A check-in comes 30 minutes after your last answer, not on the half hour.
-  - The dot stays until you tap it or the block ends.
-  - One vibration for a check-in, and a soft sound only when a block ends.
+  - A soft sound only when a block ends. (The three defaults about the 30-minute check-in are gone with 94.)
   - A great day needs the deep hours target and at least 70% plan match. The first target is 1 deep hour a workday.
   - A day ends at 4 AM, so late work counts for the day it began.
   - Minutes without a job are allowed, and counted.
@@ -195,7 +201,7 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
   - In the Night owl routine with fixed hours, the deep session moves to where an hour is free.
 - Small choices in version 17. Suggested:
   - Dinner is offered from 17:00 through the night, until 4:00.
-  - The day turns at midnight. With Salah on it turns at Fajr, and for a night owl at their waking hour.
+  - Without Salah the day turns at midnight, and for a night owl at their waking hour. With Salah on, see 90.
   - Goals, projects and habits start empty. Fill my day and Close the day use only what you added.
   - The sample stays only in the menu's examples, the lessons and Look around first.
   - Eid and other moon dates are forecasts for 2027 and 2028. Later years show none.
