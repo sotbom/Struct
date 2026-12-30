@@ -1,10 +1,11 @@
-const at = h => `__demo.time(${h}, true)`, H = [5.2, 7.1, 7.6, 10, 12.6, 15.3, 17.6, 17.95, 18.6, 21.9];
-const app = (tab, sub) => H.map(h => [`app-${tab}-${sub}-${h}`, `if (S.tab !== '${tab}' || S.sub.${tab} !== '${sub}') go('${tab}', '${sub}', true); ${at(h)}; page?.home?.(); 0`, 1300]);
+const at = h => `__demo.time(${h}, true)`, crop = { x: 0, y: 0, width: 360, height: 330 }, H = [7.6, 10, 12.4, 14.5, 17.2, 17.95, 18.45, 21.9];
+const app = (tab, sub, l) => l.map(h => [`app-${tab}-${sub}-${h}`, `if (S.tab !== '${tab}' || S.sub.${tab} !== '${sub}') go('${tab}', '${sub}', true); ${at(h)}; page?.home?.(); 0`, 1000]);
+const D = '__demo.D', open = [`v`, `${at(12)}; __demo.view('bubble'); 0`, 1500];
 module.exports = [
-  { name: 'app', shots: [...app('today', 'plan')] },
-  { name: 'week', shots: app('week', 'plan').filter((_, i) => [3, 6, 8].includes(i)) },
-  { name: 'others', shots: [['today', 'now'], ['today', 'todo'], ['today', 'journal'], ['month', 'plan'], ['month', 'year'], ['stats', 'compare'], ['goals', 'season']].flatMap(([t, s]) => app(t, s).filter((_, i) => [4, 6, 9].includes(i))) },
-  { name: 'bubble', shots: [['b-open', `${at(12)}; __demo.view('bubble'); 0`, 1600], ...H.map(h => [`b-big-${h}`, `${at(h)}; __demo.bubble(true); isleTo('big'); 0`, 1200]), ...[10, 12.6, 15.3, 17.6, 18.45, 21.9].map(h => [`b-small-${h}`, `${at(h)}; isleTo('small'); 0`, 900]), ['b-ask-17.6', `${at(17.2)}; isleTo('ask'); 0`, 900]] },
-  { name: 'note', shots: [...[10, 17.6, 17.95, 21.9].map((h, i) => [`n-${h}`, `${at(h)}; __demo.view('note'); __demo.D.tall = ${i > 1}; __demo.time(${h}, true); 0`, 900])] },
-  { name: 'wide', w: 1100, h: 860, k: 1, shots: [['wide-day', at(16.5) + '; 0', 900], ['wide-night', at(21.9) + '; 0', 1200]] }
+  { name: 'app', shots: [...app('today', 'plan', [5.2, 7.6, 12.4, 17.6, 18.05, 18.6, 21.9, 24.5]), ...app('week', 'plan', [18.6]), ...app('today', 'now', [14.5, 21.9]), ...app('today', 'journal', [12.4]), ...app('month', 'year', [21.9]), ...app('stats', 'compare', [21.9]), ...app('goals', 'season', [12.4])] },
+  { name: 'more', shots: [['whole-10', `go('today','plan',true); ${at(10)}; page.look(); 0`, 1300], ['whole-21', `${at(21.9)}; 0`, 1300], ['opts', `document.querySelector('#more').click(); 0`, 500], ['off-21', `__demo.D.on=false; __demo.set('on', false); document.querySelector('#more').click(); 0`, 1100], ['owl', `__demo.set('on', true); __demo.set('owl', true); ${at(26)}; page.home(); 0`, 1300], ['sheet', `${at(22.2)}; menu(); 0`, 1200]] },
+  { name: 'bubble', shots: [open, ...H.map(h => [`b-big-${h}`, `${at(h)}; __demo.bubble(true); isleTo('big'); 0`, 900, crop]), ...[7.6, 10, 12.7, 14.5, 17.2, 17.95, 18.45, 21.9].map(h => [`b-small-${h}`, `${at(h)}; isleTo('small'); 0`, 800, crop]), ['b-ask-14.5', `${at(14.5)}; isleTo('ask'); 0`, 900, crop], ['b-ask-21.9', `${at(21.9)}; __demo.set('phone', 'dark'); ${at(21.9)}; isleTo('ask'); 0`, 1200, crop]] },
+  { name: 'light', shots: [open, ['x', `__demo.set('face', 'light'); 0`, 800, crop], ...[7.6, 10, 14.5, 17.2, 17.95, 21.9].flatMap(h => [[`l-big-${h}`, `${at(h)}; __demo.bubble(true); isleTo('big'); 0`, 900, crop], [`l-small-${h}`, `isleTo('small'); 0`, 700, crop]]), ['l-ask', `${at(14.5)}; isleTo('ask'); 0`, 900, crop]] },
+  { name: 'note', shots: [...[10, 14.5, 17.95, 21.9].map((h, i) => [`n-${h}`, `${at(h)}; __demo.view('note'); __demo.D.tall = ${i > 1}; __demo.time(${h}, true); 0`, 900]), ['n-dark', `__demo.D.tall = true; __demo.set('phone', 'dark'); ${at(9.5)}; 0`, 1100]] },
+  { name: 'wide', w: 1100, h: 860, k: 1, shots: [['wide-night', at(21.9) + '; 0', 1200]] }
 ];

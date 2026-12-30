@@ -16,15 +16,16 @@ function fresh(h) {
 const face = () => { const p = S.boxes.find(b => b.k === 'pray' && S.now >= b.s && S.now < b.e), b = p || cur(); if (b) return b.k === 'pray' ? isleSalah(b) : taskFace(b); const a = sortB().filter(x => x.e <= S.now).at(-1), z = sortB().find(x => x.s > S.now); return a && z ? { b: null, k: 'rest', name: 'Free time', over: '', about: `${dur(z.s - a.e)}, until ${clock(z.s)}`, then: nextOf(null, S.now), from: a.e, until: z.s } : null; };
 let was = '';
 function bubble(open) {
-  if (D.view !== 'bubble') return; const f = face(), key = f && f.name + f.from + f.over; Q('#none').hidden = !!f; if (!f) { was = ''; if (I.size) { I.size = ''; isle.style.visibility = 'hidden'; skyIsle(); } return; }
+  if (D.view !== 'bubble') return; const f = face(), key = f && f.name + f.from + f.over; Q('#none').hidden = !!f; if (!f) { was = ''; I.f = null; clearTimeout(I.z); clearTimeout(I.c); if (I.size) { I.size = ''; isle.style.visibility = 'hidden'; skyIsle(); } return; }
   if (key !== was || !I.size) { was = key; isleIn(f, open ? 'big' : I.size && I.size !== 'dot' ? I.size : 'big'); } else { I.f = f; I.t = performance.now(); isleTick(); isleTo(I.size === 'dot' ? 'big' : I.size); if (I.size === 'big' && !open) clearTimeout(I.z); }
 }
-const lines = new WeakMap();
+{ const a = exampleBar; exampleBar = () => { a(); $('#other .fake p').textContent = 'Another app on your phone (simulated)'; }; }
+SKY.quick = true; const lines = new WeakMap();
 function pill(host, f, tall) { // what the notification shows: the bubble again, resting in the panel
-  if (!host.firstChild) { host.innerHTML = '<div class="np"><div class="np-w"></div><div class="np-p"></div><i class="mk"></i><b class="np-n"></b><b class="np-c num"></b><div class="np-t"><p></p><p></p><p></p></div></div>'; lines.set(host, new DayLine(host.firstChild, 'd-note')); }
-  const n = host.firstChild, st = SKY.st, l = lines.get(host), w = n.clientWidth || 280, P = f.k === 'pray', r = tall ? 26 : 23; n.className = `np ${f.k}${tall ? ' tall' : ''}`; n.dataset.q = P ? f.b.key : ''; n.style.setProperty('--c', P || !f.b ? 'var(--np-s)' : hueB(f.b));
+  if (!host.firstChild) { host.innerHTML = '<div class="np"><div class="np-w"><div class="np-p"></div></div><i class="mk"></i><b class="np-n"></b><b class="np-c num"></b><div class="np-t"><p></p><p></p><p></p></div></div>'; lines.set(host, new DayLine(host.firstChild, 'd-note')); }
+  const n = host.firstChild, st = SKY.st, l = lines.get(host), w = n.clientWidth || 280, P = f.k === 'pray', r = tall ? 26 : 21; n.className = `np ${f.k}${tall ? ' tall' : ''}`; n.dataset.q = P ? f.b.key : ''; n.style.setProperty('--c', P || !f.b ? 'var(--np-s)' : hueB(f.b));
   $('.np-n', n).textContent = f.name; $('.np-c', n).textContent = mmss((f.until - S.now) * 3600); $('.np-p', n).style.width = Math.max(0, Math.min(100, (S.now - f.from) / (f.until - f.from) * 100)) + '%'; const [a, b, c] = $$('.np-t p', n); a.textContent = f.about; b.textContent = f.then; c.textContent = SKY.on && !st.up ? st.sun ? `Daylight until ${clock(st.next)}` : `Night until ${clock(st.next)}` : '';
-  if (SKY.on) l.draw(st, topEdge(w, r), q => Sun.way(q, w, r), .92); const [x, y] = Sun.way(st.f, w, r); n.style.setProperty('--x', x + 'px'); n.style.setProperty('--y', y + 'px'); n.style.setProperty('--o', st.sun ? st.oSun : st.oMoon * .5);
+  if (SKY.on) l.draw(st, topEdge(w, r), q => Sun.way(q, w, r), .92); const [x, y] = Sun.way(st.f, w, r); n.style.setProperty('--r', r + 'px'); n.style.setProperty('--x', x + 'px'); n.style.setProperty('--y', y + 'px'); n.style.setProperty('--o', st.sun ? st.oSun : st.oMoon * .5);
 }
 function shade() { if (D.view !== 'note') return; const f = face(); Q('#sh-t').textContent = clock(S.now); Q('#sh-d').textContent = headDay(TODAY); Q('#sh-c').hidden = !f; Q('#sh-n').hidden = !!f; if (f) pill(Q('#sh-p'), f, D.tall); Q('#sh-c').classList.toggle('tall', D.tall); }
 /* ---------- time ---------- */
