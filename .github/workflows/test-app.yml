@@ -84,6 +84,12 @@ jobs:
       - name: Try an update on it
         if: always()
         run: node android/check/update.mjs pair
+      # Last, because it changes the phone's date
+      - name: Try its clock, coming from the released version
+        if: always()
+        run: |
+          curl -fsSL -o latest.json "https://github.com/$GITHUB_REPOSITORY/releases/download/updates/latest.json" && curl -fsSL -o before.apk "$(python3 -c "import json; print(json.load(open('latest.json'))['url'])")"
+          node android/check/clock.mjs out/*.apk before.apk
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: pictures }

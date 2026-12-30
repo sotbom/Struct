@@ -2,7 +2,7 @@
 
 Every decision about the app, newest state first. "Yours" means you said it. "Suggested" means Claude proposed it and you haven't confirmed it yet. Working title only, since the app has no name yet.
 
-Last updated: 30 December 2026, 00:11 PKT
+Last updated: 30 December 2026, 08:16 PKT
 
 ## What we are building
 
@@ -14,9 +14,9 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 | --- | --- |
 | 1. Analyze the techniques | Done: 40 techniques |
 | 2. Plan the features | Written, waits for your read |
-| 2b. Design the look and motion | Version 14 joins the work of all eleven agents, and version 15 adds two fixes to Salah timing. It waits for your try |
+| 2b. Design the look and motion | Version 14 joins the work of all eleven agents, version 15 adds two fixes to Salah timing, and version 16 fixes a closed box that stayed over other screens. You tried it on your phone on 30 December, and version 17 brings the real date and time (86) and only general tasks (88). It is ready for the next app update |
 | 2c. Routines and Salah times | Planned and settled (67 to 75, 79 to 83), and in the prototype since version 14 |
-| 3. Build | The first test app for your phone is ready to try (77) and updates itself (85): [0.1.13](https://github.com/sotbom/struct/releases/tag/test-0.1.13). The finished app comes later |
+| 3. Build | The first test app for your phone is ready to try (77) and updates itself (85): [0.1.18](https://github.com/sotbom/struct/releases/tag/test-0.1.18), with version 15 of the design. The finished app comes later |
 
 ## Decisions
 
@@ -107,6 +107,10 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
 | 83 | 29 Dec 2026 | The first version has the first questions, the six routines, daily Salah and Fridays. Ramadan, travel and far-north places come right after. | Suggested, you agreed |
 | 84 | 29 Dec 2026 | One agent works on each feature in parallel, and one only on motion and fluidity. They look at real pictures of their work. | Yours |
 | 85 | 29 Dec 2026 | New releases reach the installed app by themselves, with no download from GitHub by hand. They come straight from struct's public releases on GitHub. | Yours |
+| 86 | 30 Dec 2026 | The app goes by the phone's own clock and date, not a sample day. | Yours |
+| 87 | 30 Dec 2026 | The test app doesn't save your boxes on the phone yet. | Yours |
+| 88 | 30 Dec 2026 | The app starts with only general tasks: Small tasks, Read a hard book, Break, and Lunch by day or Dinner by night. Everything else people add themselves, so the sample work tasks go. | Yours |
+| 89 | 30 Dec 2026 | A box that starts before 17:00 offers Lunch, and one from 17:00 on offers Dinner. | Suggested |
 
 ## The eight core techniques in the first version
 
@@ -189,6 +193,12 @@ A phone app that runs Cal Newport's deep work techniques and tracks how the day 
   - From the adhaan until you tap I'm back, no check-in, dot, break card or to-do comes up.
   - On Fridays, the At home routine shortens its summer rest when Asr comes early.
   - In the Night owl routine with fixed hours, the deep session moves to where an hour is free.
+- Small choices in version 17. Suggested:
+  - Dinner is offered from 17:00 through the night, until 4:00.
+  - The day turns at midnight. With Salah on it turns at Fajr, and for a night owl at their waking hour.
+  - Goals, projects and habits start empty. Fill my day and Close the day use only what you added.
+  - The sample stays only in the menu's examples, the lessons and Look around first.
+  - Eid and other moon dates are forecasts for 2027 and 2028. Later years show none.
 
 ## Documents
 

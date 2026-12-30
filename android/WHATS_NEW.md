@@ -1,1 +1,1 @@
-Every screen has a new look, and it all moves more smoothly. Answer four short questions and get a ready day, with Salah times if you want them. You can also pick from six ready routines. A shorter guide shows you around.
+The app now goes by your phone's own date, time and time zone, instead of a sample day in January. The sample work tasks are gone, so the list starts with a few general ones and you add your own. A box offers Lunch by day and Dinner in the evening.
