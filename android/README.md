@@ -2,8 +2,17 @@
 
 An Android app for trying two things on a real phone. It runs on sample data and is not the finished app.
 
-- **Struct** shows the design from [prototype](../prototype) full screen, with the phone's real vibration. The boxes you make stay until Android closes the app or the phone restarts.
-- **Struct tests** starts the floating dot, and lists when each check-in was due, when it showed and what you answered.
+- **Struct** shows the design from [prototype](../prototype) full screen, with the phone's real vibration, and switches the bubble on. The boxes you make stay until Android closes the app or the phone restarts.
+- **Struct tests** lists what the phone still has to allow, shows an example of the bubble and of Salah, and keeps a list of what happened.
+
+## The bubble
+
+Struct hands the next seven days to the bubble each time something changes. That copy stays on the phone, and holds only what the bubble needs: names, times, colors and Salah.
+
+- `Day.kt` works out what is on now, what ended and what comes next. `BubbleService.kt` keeps it running, `Island.kt` draws it, and `Quiet.kt` silences the phone during Salah.
+- The countdown in the notification is Android's own, so the app wakes only when something begins or ends.
+- Silence is a Do Not Disturb rule of Struct's own, named Salah. It never touches the phone's sound switch, so there is nothing to give back wrongly. Alarms still ring.
+- When Struct opens without the boxes it had, the bubble keeps to the earlier plan, and the page says so and lets you choose.
 
 ## Updates
 

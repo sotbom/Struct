@@ -4,4 +4,4 @@ If you have a version with updates, you don't need anything here. For a first in
 
 1. Download the `.apk` file below on the phone and open it.
 2. If the phone asks, allow installs from the browser. If a Struct test app is already there and the phone refuses the new one, remove the old one first.
-3. Two icons appear. **Struct** is the design. **Struct tests** is the floating dot, with the settings it needs.
+3. Two icons appear. **Struct** is the design, and its menu sets up the bubble. **Struct tests** has an example of it and the settings it needs.

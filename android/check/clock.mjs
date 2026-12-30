@@ -18,6 +18,7 @@ await part('clock', async () => {
   adb('install', old ?? now); await open(); await attach(); await place(); await wait(2500); if (old) { note(`version before: "${await js(`() => document.querySelector('#app .head').innerText.replace(/\\s+/g, ' ')`)}"`); }
   await touch('[data-w=setup]'); for (const v of ['free', 'home', 0, 1, 'Lahore', 'h']) { await touch(`#welcome .w-ans [data-v="${v}"]`); await wait(500); } await touch('[data-w=next]'); await wait(900); await touch('[data-w=use]'); await wait(2500); shot('clock-before');
   if (old) { check('it installs over the version before', /Success/.test(adb('install', '-r', now))); await wait(1000); await open(); await attach(); await wait(2000); }
+  await js('() => { window.Shell.seen(); closeSheet(); }'); await wait(600); // the bubble's own sheet, which comes up once
   const a = await app(); check('it opens on the person\'s own day, not the sample', a.own && await js(`() => !document.querySelector('#welcome').classList.contains('on') && document.querySelector('#ex').hidden && S.boxes.length > 8`)); await agrees('the date, the time and the time zone are the phone\'s'); shot('clock-own-day');
   const names = await js('() => TASKS.map(t => t.n)'); check('only general tasks to start with', !names.some(n => /client|website|order form|invoice/i.test(n)), names.join(', '));
 

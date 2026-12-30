@@ -79,7 +79,7 @@ class Store(c: Context) {
         fun tell(o: JSONObject): Pair<String, String> {
             val at = clock(o.getLong("at"), true); val n = o.optString("n")
             return when (o.getString("k")) {
-                "show" -> "$at, $n" to "The bubble opened" + (if (o.optLong("late") > 5000) ", ${o.getLong("late") / 1000} seconds late" else " on time") + (if (o.optBoolean("locked")) ", with the screen off." else ".")
+                "show" -> "$at, $n" to "The bubble opened" + (if (o.optLong("late") > 90_000) ", ${long(o.getLong("late"))} after the start" else if (o.optLong("late") > 5000) ", ${o.getLong("late") / 1000} seconds late" else " on time") + (if (o.optBoolean("locked")) ", with the screen off." else ".")
                 "hidden" -> "$at, $n" to "Only the notification. “Show over other apps” is off."
                 "swipe" -> "$at, $n" to "You swiped it into the notifications."
                 "pulled" -> "$at, $n" to "The notification was swiped away, so it came back."

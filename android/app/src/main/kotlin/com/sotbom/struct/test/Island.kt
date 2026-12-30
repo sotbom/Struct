@@ -67,7 +67,7 @@ class Island(private val base: Context, private val store: Store, private val ac
     private var v: Shape? = null
     private val at = LayoutParams()
     private val hand = Handler(Looper.getMainLooper())
-    private val shrink = Runnable { v?.let { if (it.size == Size.BIG || it.size == Size.ASK) if (now?.phase == Phase.DONE) leave() else it.to(Size.SMALL) } }
+    private val shrink = Runnable { v?.let { if (it.size == Size.BIG || it.size == Size.ASK) if (now?.phase == Phase.DONE) leave() else it.grow(Size.SMALL) } }
     private val tick = object : Runnable { override fun run() { v?.time(); if (v != null && awake) hand.postDelayed(this, 1000 - System.currentTimeMillis() % 1000 + 5) } }
     private var now: Now? = null
     var awake = true; set(on) { field = on; hand.removeCallbacks(tick); if (on) { hand.post(tick); if (v?.size == Size.BIG) rest(8000) } else hand.removeCallbacks(shrink) }
@@ -91,18 +91,18 @@ class Island(private val base: Context, private val store: Store, private val ac
                     @Suppress("DEPRECATION") run { softInputMode = LayoutParams.SOFT_INPUT_ADJUST_NOTHING }
                 }
                 s.say(n, false); s.born(if (big) Size.BIG else Size.SMALL); wm.addView(s, at); v = s; s.run(); hand.removeCallbacks(tick); hand.post(tick)
-            } else { was.say(n, big); if (big && was.size != Size.PICK && was.size != Size.NEW) was.to(Size.BIG) else was.to(was.size) }
+            } else { was.say(n, big); if (big && was.size != Size.PICK && was.size != Size.NEW) was.grow(Size.BIG) else was.grow(was.size) }
             if (big) rest(if (n.phase == Phase.ADHAAN) 20_000 else if (n.phase == Phase.DONE) 6_000 else 8_000)
             null
         }.getOrElse { it.javaClass.simpleName }
     }
 
     /** The answers, from the bubble itself or from the notification */
-    fun ask() { v?.let { it.to(if (it.size == Size.ASK) Size.SMALL else Size.ASK); rest(30_000) } }
+    fun ask() { v?.let { it.grow(if (it.size == Size.ASK) Size.SMALL else Size.ASK); rest(30_000) } }
     fun clear() { hand.removeCallbacksAndMessages(null); v?.let { it.alive = false; runCatching { wm.removeViewImmediate(it) } }; v = null }
     /** Up into the notifications */
     fun leave() { v?.fly() }
-    fun again() { val n = now; val s = v?.size; if (n != null && s != null) { clear(); show(n, false); if (s != Size.SMALL) v?.to(if (s == Size.ASK) Size.ASK else Size.SMALL) } }
+    fun again() { val n = now; val s = v?.size; if (n != null && s != null) { clear(); show(n, false); if (s != Size.SMALL) v?.grow(if (s == Size.ASK) Size.ASK else Size.SMALL) } }
 
     private inner class Shape(c: Context) : FrameLayout(c) {
         var size = Size.SMALL; var alive = true
@@ -158,19 +158,20 @@ class Island(private val base: Context, private val store: Store, private val ac
         fun time() {
             val n = now ?: return; val t = System.currentTimeMillis(); val s = if (n.phase == Phase.DONE || n.phase == Phase.NONE) "" else left(n.until - t); val was = clock.text.length
             if (clock.text.toString() != s) clock.text = s
-            if (was != s.length && alive && isAttachedToWindow) to(size); invalidate()
+            if (was != s.length && alive && isAttachedToWindow) grow(size); invalidate()
         }
 
         /* ---------- where everything stands in each size ---------- */
         private fun measure(q: View, max: Int): Pair<Int, Int> { q.measure(MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED); return q.measuredWidth to q.measuredHeight }
         private fun screen(): Pair<Int, Int> = wm.currentWindowMetrics.let { m -> val i = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); (m.bounds.width() - i.left - i.right) to (m.bounds.height() - i.top - i.bottom) }
 
-        fun born(s: Size) { to(s); val w1 = w.to; val h1 = h.to
+        fun born(s: Size) { grow(s); val w1 = w.to; val h1 = h.to
             for (q in all) q.set(q.to); w.set(dp(26).toFloat()); h.set(dp(26).toFloat()); r.set(dp(13).toFloat()); ink.set(0f); for (q in listOf(head, words, keys, card)) { val t = q.to; q.set(0f); q.go(t) }
             hold = .22f; w.go(w1); h.go(h1); r.go(if (s == Size.SMALL) h1 / 2 else dp(34).toFloat().coerceAtMost(h1 / 2)); ink.go(1f) }
         private var hold = 0f
 
-        fun to(s: Size) {
+        /** Not named "to": inside a list being built, Kotlin would take its own function of that name and do nothing */
+        fun grow(s: Size) {
             val (sw, sh) = screen(); val full = min(sw - dp(16), dp(440)); val was = size; size = s; val P = dp(22); val salah = sky != null
             if (s == Size.ASK && was != Size.ASK) fillAnswers(); if (s == Size.PICK && was != Size.PICK) pick(); if (s == Size.NEW && was != Size.NEW) fresh()
             val (cw, ch) = measure(clock, full); title.maxWidth = Int.MAX_VALUE; val mark = if (salah) 0 else dp(22)
@@ -180,9 +181,9 @@ class Island(private val base: Context, private val store: Store, private val ac
                 mx.go(dp(18).toFloat()); my.go((H - dp(14)) / 2f); tx.go(dp(18) + mark * .9f); ty.go((H - th * k) / 2f); tk.go(k); cx.go(W - dp(18) - cw * ks); cy.go((H - ch * ks) / 2f); ck.go(ks); r.go(H / 2f)
                 head.go(1f); words.go(0f); keys.go(0f); card.go(0f)
             } else if (s == Size.BIG || s == Size.ASK) {
-                val k = if (salah) 1.35f else 1f; val (_, th) = measure(title, ((full - 2 * P - mark - (if (cw > 0) cw + dp(12) else 0)) / k).toInt()); var y = dp(16).toFloat(); W = full
+                val k = if (salah) 1.35f else 1f; val kc = if (clock.text.length > 5) .8f else 1f /* hours need room beside a long name */; val (_, th) = measure(title, ((full - 2 * P - mark - (if (cw > 0) cw * kc + dp(12) else 0f)) / k).toInt()); var y = dp(16).toFloat(); W = full
                 val (_, oh) = measure(top, full - 2 * P); top.x = P.toFloat(); topY = y; if (top.text.isNotEmpty()) y += oh + dp(5)
-                mx.go(P.toFloat()); my.go(y + (th * k - dp(14)) / 2 + dp(1)); tx.go((P + mark).toFloat()); ty.go(y); tk.go(k); cx.go((W - P - cw).toFloat()); cy.go(y + (th * k - ch) / 2); ck.go(1f); y += th * k + dp(6)
+                mx.go(P.toFloat()); my.go(y + (th * k - dp(14)) / 2 + dp(1)); tx.go((P + mark).toFloat()); ty.go(y); tk.go(k); cx.go(W - P - cw * kc); cy.go(y + (th * k - ch * kc) / 2); ck.go(kc); y += th * k + dp(6)
                 subY = y; val (_, uh) = measure(sub, full - 2 * P); if (sub.text.isNotEmpty()) y += uh + dp(4); nextY = y; val (_, nh) = measure(next, full - 2 * P); if (next.text.isNotEmpty()) y += nh; y += dp(16)
                 if (s == Size.ASK) { answers.measure(MeasureSpec.makeMeasureSpec(full - 2 * dp(14), MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED); keysY = y; y += answers.measuredHeight + dp(14) }
                 H = y.toInt(); r.go(min(H / 2f, dp(34).toFloat())); head.go(1f); words.go(1f); keys.go(if (s == Size.ASK) 1f else 0f); card.go(0f)
@@ -195,7 +196,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         }
         private var topY = 0f; private var subY = 0f; private var nextY = 0f; private var keysY = 0f
 
-        override fun onMeasure(a: Int, b: Int) { for (i in 0 until childCount) { /* measured in to() */ }; setMeasuredDimension(MeasureSpec.getSize(a), MeasureSpec.getSize(b)) }
+        override fun onMeasure(a: Int, b: Int) { for (i in 0 until childCount) { /* measured in grow() */ }; setMeasuredDimension(MeasureSpec.getSize(a), MeasureSpec.getSize(b)) }
         override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) { for (i in 0 until childCount) getChildAt(i).let { it.layout(0, 0, it.measuredWidth, it.measuredHeight) }; place() }
 
         /** The window is as large as the bubble and no larger, because Android gives no touch to an app under another app's window. While it grows or shrinks it takes the larger of the two */
@@ -257,7 +258,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
-                MotionEvent.ACTION_OUTSIDE -> if (size == Size.ASK || size == Size.PICK || size == Size.NEW) to(Size.SMALL)
+                MotionEvent.ACTION_OUTSIDE -> if (size == Size.ASK || size == Size.PICK || size == Size.NEW) grow(Size.SMALL)
                 MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; moved = false; vel = VelocityTracker.obtain().also { it.addMovement(raw(e)) }; hand.removeCallbacks(shrink) }
                 MotionEvent.ACTION_MOVE -> { val dx = e.rawX - x0; val dy = e.rawY - y0; if (vel == null) vel = VelocityTracker.obtain(); vel?.addMovement(raw(e))
                     if (size == Size.PICK || size == Size.NEW) return true; if (moved || hypot(dx, dy) > dp(9)) { moved = true; at.x = dx.toInt(); at.y = dp(6) - M + (if (dy < 0) dy else dy / 5).toInt(); wm.updateViewLayout(this, at) } }
@@ -277,7 +278,7 @@ class Island(private val base: Context, private val store: Store, private val ac
                 addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(x: android.animation.Animator) { runCatching { wm.removeViewImmediate(this@Shape) } } }) }.start()
         }
         override fun performClick(): Boolean { super.performClick(); return true }
-        override fun dispatchKeyEvent(e: KeyEvent) = if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP) to(Size.PICK); true } else super.dispatchKeyEvent(e)
+        override fun dispatchKeyEvent(e: KeyEvent) = if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP) grow(Size.PICK); true } else super.dispatchKeyEvent(e)
 
         /* ---------- the answers ---------- */
         private fun key(t: String, main: Boolean, tap: () -> Unit) = ctx.words(t, 16, if (main) look.ink.takeIf { !look.isDark } ?: 0xff16211f.toInt() else white, 600).apply { gravity = Gravity.CENTER; background = pressable(rounded(if (main) white else 0x29ffffff, dp(22)), if (main) 0xff000000.toInt() else white); isClickable = true; setOnClickListener { tap() } }
@@ -285,15 +286,15 @@ class Island(private val base: Context, private val store: Store, private val ac
             removeAllViews(); val n = now ?: return@run; fun full(t: String, f: () -> Unit) = addView(key(t, true, f), LinearLayout.LayoutParams(MATCH, dp(50)))
             if (n.salah) { full("I’m back") { acts.back() }; return@run }
             if (n.phase == Phase.TASK) full("On it") { reply("on", null) }
-            addView(LinearLayout(ctx).apply { addView(key("Something else", false) { to(Size.PICK) }, LinearLayout.LayoutParams(0, dp(50), 1.25f).apply { rightMargin = dp(8) }); addView(key("On a break", false) { reply("break", null) }, LinearLayout.LayoutParams(0, dp(50), 1f)) }, LinearLayout.LayoutParams(MATCH, WRAP).apply { if (n.phase == Phase.TASK) topMargin = dp(8) })
+            addView(LinearLayout(ctx).apply { addView(key("Something else", false) { grow(Size.PICK) }, LinearLayout.LayoutParams(0, dp(50), 1.25f).apply { rightMargin = dp(8) }); addView(key("On a break", false) { reply("break", null) }, LinearLayout.LayoutParams(0, dp(50), 1f)) }, LinearLayout.LayoutParams(MATCH, WRAP).apply { if (n.phase == Phase.TASK) topMargin = dp(8) })
         }
-        private fun reply(what: String, t: Task?) { acts.said(what, t); now?.let { say(it, true) }; to(Size.BIG); this@Island.rest(2500) }
+        private fun reply(what: String, t: Task?) { acts.said(what, t); now?.let { say(it, true) }; grow(Size.BIG); this@Island.rest(2500) }
 
         private fun pick() = sheet.run {
             removeAllViews(); setPadding(dp(14), dp(20), dp(14), dp(14)); scroll.scrollTo(0, 0)
             addView(ctx.words("What instead?", 20, white, 600), gap(dp(8), 12)); val run = now?.box?.name
             val l = store.tasks().filter { it.name != run }; for (two in l.chunked(2)) addView(LinearLayout(ctx).apply { two.forEachIndexed { i, t -> addView(option(t), LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i == 0) rightMargin = dp(8) }) }; if (two.size == 1) addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f)) }, gap(0, 8))
-            addView(key("Add new", false) { to(Size.NEW) }, LinearLayout.LayoutParams(MATCH, dp(50))); addView(link("Back") { to(Size.ASK) })
+            addView(key("Add new", false) { grow(Size.NEW) }, LinearLayout.LayoutParams(MATCH, dp(50))); addView(link("Back") { grow(Size.ASK) })
         }
         private fun option(t: Task) = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(54); setPadding(dp(14), dp(8), dp(10), dp(8)); background = pressable(rounded(0x1fffffff, dp(18)), white); isClickable = true
             addView(View(ctx).apply { val c = mix(t.color, white, .45f); background = if (t.deep) rounded(c, dp(5)) else rounded(0, dp(5), c, dp(2)) }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(10) }); addView(ctx.words(t.name, 16, white, 600)); setOnClickListener { reply("else", t) } }
@@ -304,7 +305,7 @@ class Island(private val base: Context, private val store: Store, private val ac
             addView(name, LinearLayout.LayoutParams(MATCH, dp(54)).apply { bottomMargin = dp(10) })
             fun save(deep: Boolean) { val n = name.text.toString().trim(); if (n.isEmpty()) { name.requestFocus(); return }; store.addTask(n, deep); reply("else", store.tasks().firstOrNull { it.name == n } ?: Task(null, n, Days.color("slate"), deep)) }
             addView(LinearLayout(ctx).apply { addView(key("Shallow", false) { save(false) }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { rightMargin = dp(8) }); addView(key("Deep", true) { save(true) }, LinearLayout.LayoutParams(0, dp(50), 1f)) })
-            addView(link("Back") { to(Size.PICK) }); name.requestFocus(); name.postDelayed({ if (name.isAttachedToWindow) name.windowInsetsController?.show(WindowInsets.Type.ime()) }, 200)
+            addView(link("Back") { grow(Size.PICK) }); name.requestFocus(); name.postDelayed({ if (name.isAttachedToWindow) name.windowInsetsController?.show(WindowInsets.Type.ime()) }, 200)
         }
         private fun gap(left: Int, bottom: Int) = LinearLayout.LayoutParams(MATCH, WRAP).apply { leftMargin = left; bottomMargin = dp(bottom) }
         private fun link(t: String, tap: () -> Unit) = ctx.words(t, 16, soft, 600).apply { gravity = Gravity.CENTER; minHeight = dp(46); background = pressable(rounded(0, dp(16)), white); setOnClickListener { tap() } }
