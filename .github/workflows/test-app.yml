@@ -88,10 +88,15 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: pages, path: pages, if-no-files-found: error }
 
+  # Three phones side by side: the design and the updates, new pages, and a whole day with the bubble
   phone:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [design, pages, day]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -101,25 +106,26 @@ jobs:
       - name: Start an Android 15 phone
         run: bash android/check/phone.sh
       - name: Try the app on it
+        if: matrix.part == 'design'
         run: node android/check/phone.mjs out/*.apk
       - name: Try an update on it
-        if: always()
+        if: always() && matrix.part == 'design'
         run: node android/check/update.mjs pair
       - name: Try new pages without an install
-        if: always()
+        if: matrix.part == 'pages'
         run: node android/check/pages.mjs pair
-      # These two come last, because they change the phone's date
+      # These two change the phone's date
       - name: Try the bubble through a day
-        if: always()
+        if: matrix.part == 'day'
         run: node android/check/bubble.mjs out/*.apk
       - name: Try its clock, coming from the released version
-        if: always()
+        if: always() && matrix.part == 'day'
         run: |
           curl -fsSL -o latest.json "https://github.com/$GITHUB_REPOSITORY/releases/download/updates/latest.json" && curl -fsSL -o before.apk "$(python3 -c "import json; print(json.load(open('latest.json'))['url'])")"
           node android/check/clock.mjs out/*.apk before.apk
       - if: always()
         uses: actions/upload-artifact@v5
-        with: { name: pictures, path: pictures }
+        with: { name: "pictures-${{ matrix.part }}", path: pictures }
       # Small copies, so that the pictures can also be read from this log
       - name: Pictures as text
         if: always()

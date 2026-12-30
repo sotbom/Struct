@@ -44,5 +44,5 @@ await part('updates by itself', async () => {
   await start('DesignActivity'); check('it says what changed, the next time you open it', !!await until(() => find('Updated to 0.1.90002'), 8000));
   const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG)); check('no crash', !crash.length, crash.slice(0, 3).join(' | '));
 });
-const asked = [...new Set(seen)]; note('everything it asked for: ' + asked.join(' | ')); check('it sends nothing about the phone', asked.every(s => /^GET \/(latest\.json|\d+\.apk) Struct$/.test(s)));
+const asked = [...new Set(seen)]; note('everything it asked for: ' + asked.join(' | ')); check('it sends nothing about the phone', asked.every(s => /^GET \/(latest\.json|pages\.json|\d+\.apk) Struct$/.test(s)));
 finish('updates');
