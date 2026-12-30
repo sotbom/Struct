@@ -29,7 +29,7 @@ app.addEventListener('click', e => {
 look(store('dw-look') || ''); { const c = store('dw-calm'); if (c) calmSet = c === '1'; } S.threads = store('dw-threads') === '1'; setCalm(); osCalm.addEventListener?.('change', setCalm);
 [sheet, card, other, ask, $('#fold'), welcome].forEach(x => x.inert = true);
 reset(); hinting = store('dw-hints') === '1'; hinted = (store('dw-seen') || '').split(',').filter(Boolean);
-{ const w = store('dw-who'); if (w) try { const who = JSON.parse(w); if (who?.cong && store('dw-clock') !== '1') who.typed = TODAY; ownDay(who); } catch { reset(); } } store('dw-clock', '1'); minute(); // a person who set up their day finds it again
+if (store('dw-who') || store('dw-start')) { let who = null; try { who = JSON.parse(store('dw-who') || 'null'); } catch {} if (who?.cong && store('dw-clock') !== '1') who.typed = TODAY; ownDay(who); } store('dw-clock', '1'); minute(); // whoever has been here before finds a day of their own, with their routine or empty. The sample comes back only when they ask for it
 if (!store('dw-start')) hello();
 addEventListener('pagehide', () => { if (own || stash) store('dw-who', JSON.stringify((stash || S).who)); });
 globalThis.__dw = { S, page: () => page, stats: () => statsView, versus };
