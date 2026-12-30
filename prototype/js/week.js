@@ -141,7 +141,7 @@ V['week.plan'] = () => {
   /* another week: the line bends to its new load, while the days themselves slide past. A second tap catches it on its way */
   function turn(w) {
     if (w === S.week || g || car) return; const d = Math.sign(w - S.week); arm(false); clearTimeout(openT); lastTap = null; if (land) landed(); if (f) quietly();
-    if (!calm()) { const n = sheet_.cloneNode(true); n.inert = true; n.classList.add('old'); $$('[data-b],[data-d]', n).forEach(q => { q.removeAttribute('data-b'); q.removeAttribute('data-d'); }); view.insertBefore(n, sheet_); was_.push([n, sheetN]); } sheetN += d; slide.go(sheetN); if (calm()) slide.set(sheetN); S.week = w; days = days.map((_, i) => w + i); seen.clear(); sync(); draw(); const t = $('#hs'); globalThis.turn(t, () => { t.textContent = weekName(w); }, d);
+    if (!calm()) { const n = sheet_.cloneNode(true); n.inert = true; n.classList.add('old'); $$('[data-b],[data-d]', n).forEach(q => { q.removeAttribute('data-b'); q.removeAttribute('data-d'); }); view.insertBefore(n, sheet_); was_.push([n, sheetN]); } sheetN += d; slide.go(sheetN); if (calm()) slide.set(sheetN); S.week = w; days = days.map((_, i) => w + i); seen.clear(); sync(); draw(); const t = $('#hs'); globalThis.turn(t, () => { t.textContent = shortWeek(w); }, d);
   }
 
   /* adding a box: the same double tap and glide as on a day, in whole hours. A hold goes into that day for an exact start */

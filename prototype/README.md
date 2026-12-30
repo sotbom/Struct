@@ -1,10 +1,10 @@
 # The design prototype
 
-Try it on your phone: [the latest version](https://claude.ai/artifact/RbTC3pMVvbmVWAUPShcjCM). It runs on made-up sample data. The link opens only for people the owner has shared it with, but you can run the files here yourself.
+Try it on your phone: [the latest version](https://claude.ai/artifact/RbTC3pMVvbmVWAUPShcjCM). It goes by your device's own date and time, and sample data shows only in the examples, the lessons and Look around first. The link opens only for people the owner has shared it with, but you can run the files here yourself.
 
 - `index.html` loads the styles in `css/` and the scripts in `js/`, one file per feature and in a fixed order. There is no build step.
-- `js/glide.js` holds the rules for the finger glide, `js/motion.js` the springs behind the movement, `js/routine.js` the prayer times and the six ready routines, and `js/shell.js` the tabs and the way from one screen to the next.
-- `tests/` holds the checks. `bash tests/all.sh` runs them all in a pretend page, and needs the jsdom package.
+- `js/glide.js` holds the rules for the finger glide, `js/clock.js` the calendar and the device's own time, `js/motion.js` the springs behind the movement, `js/routine.js` the prayer times and the six ready routines, and `js/shell.js` the tabs and the way from one screen to the next.
+- `tests/` holds the checks. `bash tests/all.sh` runs them all in a pretend page, and needs the jsdom package. A test sets the time with `__clock`, like `'2026-12-31T23:59'`.
 - `look/` opens the prototype in a real browser at a phone's size, on GitHub's own machines. It takes a picture of every screen in light and dark, records the movement and measures late frames. A push to a `design/` branch starts it, and the pictures land on `look/` branches.
 
 To run a copy from here, keep the folders together and open `index.html` in a browser.
@@ -41,3 +41,4 @@ Every version is its own commit. The number opens the files as they were then. D
 | [14](https://github.com/sotbom/struct/tree/79de6d1f0ec7c37b9173a61646ab1303d2e73949/prototype) | 29 Dec, 23:56 | First questions, six ready routines, Salah times, a shorter guide, and every screen improved by eleven agents, looked at in a real browser | 68 to 83 |
 | [15](https://github.com/sotbom/struct/tree/4732dedd7bfcde26c97bc0c0c0f0d3682472a840/prototype) | 30 Dec, 00:08 | Jumu'ah never comes before Zuhr begins, and nothing asks between an adhaan and the return | 69 |
 | [16](https://github.com/sotbom/struct/tree/31384dfc6d64063deb9afd9df13f1869f46c0465/prototype) | 30 Dec, 01:34 | A box you opened no longer stays over the other screens after its sheet closes | 69 |
+| 17 | 30 Dec | The phone's own date, time and time zone on every screen, a calendar that goes on over New Year, only general tasks to start with, and goals, steps and projects of your own | 86, 88 and 89 |
