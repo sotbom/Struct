@@ -55,18 +55,23 @@ fun pressable(shape: Drawable, ink: Int): Drawable = RippleDrawable(ColorStateLi
 object Buzz {
     fun longer(ms: Long) = if (ms <= 0) 0 else if (ms < 10) 12 else 20 + ms
 
-    fun play(c: Context, pattern: String) {
+    /** note: as a notification, so it follows the phone's own silent and vibration settings */
+    fun play(c: Context, pattern: String, note: Boolean = false) {
         val p = pattern.split(',').mapNotNull { it.trim().toDoubleOrNull()?.toLong() }.take(16)
         if (p.isEmpty() || p[0] <= 0) return
         // on, off, on becomes wait, on, off, on. Only the "on" parts get longer
         run(c, if (p.size == 1) VibrationEffect.createOneShot(longer(p[0]).coerceAtMost(500), VibrationEffect.DEFAULT_AMPLITUDE)
-        else VibrationEffect.createWaveform(longArrayOf(0) + p.mapIndexed { i, v -> if (i % 2 == 0) longer(v).coerceIn(1, 500) else v.coerceIn(0, 500) }, -1))
+        else VibrationEffect.createWaveform(longArrayOf(0) + p.mapIndexed { i, v -> if (i % 2 == 0) longer(v).coerceIn(1, 500) else v.coerceIn(0, 500) }, -1), note)
     }
 
-    private fun run(c: Context, e: VibrationEffect) = if (Build.VERSION.SDK_INT >= 33) {
+    private fun run(c: Context, e: VibrationEffect, note: Boolean) = if (Build.VERSION.SDK_INT >= 33) {
         // as media, so that the phone's "vibrate on touch" switch can't silence the test
-        c.service<VibratorManager>().defaultVibrator.vibrate(e, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
+        c.service<VibratorManager>().defaultVibrator.vibrate(e, VibrationAttributes.createForUsage(if (note) VibrationAttributes.USAGE_NOTIFICATION else VibrationAttributes.USAGE_MEDIA))
     } else {
         @Suppress("DEPRECATION") c.service<android.os.Vibrator>().vibrate(e)
     }
+}
+
+fun Context.button(t: String, ink: Int, fill: Int, tap: () -> Unit) = words(t, 16, ink, 600).apply {
+    gravity = android.view.Gravity.CENTER; background = pressable(rounded(fill, dp(16)), ink); setPadding(dp(16), 0, dp(16), 0); minHeight = dp(48); setOnClickListener { tap() }
 }

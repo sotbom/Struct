@@ -11,7 +11,7 @@ const openHours = () => { // two free hours for the first box: this evening, lat
   const ok = (n, h) => !(S.plan[n] || []).some(b => b.s < h + 2 - 1e-6 && b.e > h + 1e-6), hrs = (n, l) => { const h = l.find(h => ok(n, h)); return h ? [n, h] : null; }; const left = l => l.filter(h => h > S.now); if (!S.plan[TODAY].length && S.now < 9) return [TODAY, 9];
   let r = hrs(TODAY, left([17, 18, 19, 20])) || hrs(TODAY, left([10, 11, 12, 13, 14, 15, 16])); for (let n = TODAY + 1; !r && n < TODAY + 8; n++) if (wd(n) > 4 || !S.plan[n].length) r = hrs(n, [9, 10, 11, 12, 13, 14, 15, 16, 17]); return r || [TODAY + 1, 20];
 };
-const workBox = () => { // the box the dot and the last step are about
+const workBox = () => { // the box the bubble and the last step are about
   if (made && S.boxes.includes(made) && kind(made) !== 'rest' && kind(made) !== 'none') return made; if (own) S.day = TODAY; let b = sortB().find(x => kind(x) === 'deep') || sortB().find(x => kind(x) === 'shallow'); if (!b) { const h = free(9, 10) ? 9 : nextFree(); b = Object.assign(box(h, h + 1, 'read'), { shown: 1 }); S.boxes.push(b); } return b;
 };
 const click = s => () => $(s)?.click(), inTour = id => S.tour >= 0 && LIST[S.tour].id === id, dayWord = n => FULL[wd(n)];
@@ -26,7 +26,7 @@ const STEP = {
   make: { on: 'made', t: () => slot[0] !== TODAY ? `${dayWord(slot[0])} is still open` : S.boxes.length ? 'Your evening is still open' : 'Add your first box', p: () => `Let’s give two hours a job. <b>Double tap</b> the page to switch from scrolling to planning.`, show: () => page?.show(slot[1] + .5, slot[1] + 1.5) },
   job: { on: 'task', skip: () => !(sheetOpen() && $('#sheet .tasks')), t: 'Give it a job', p: () => 'Pick what this time is for. <b>New task</b> adds your own, and it keeps its color everywhere.', show: () => ($('#sheet [data-id=read]') || $('#sheet [data-a=t]'))?.click() },
   depth: { on: 'saved', skip: () => !(sheetOpen() && $('#pad')), t: 'Deep or shallow?', p: () => '<b>Deep</b> is hard work that needs all of you, so pull it down. <b>Shallow</b> is work you can pause, so leave it up. Then tap Done.', show: () => { $('#pad [data-d="1"]')?.click(); setTimeout(() => $('#sheet [data-a=ok]')?.click(), calm() ? 0 : 900); } },
-  dot: { on: 'answered', enter: () => { const b = workBox(); S.now = (b.s + b.e) / 2; S.acts = []; closeSheet(); moment('dot'); }, t: 'Every 30 minutes, a dot', p: () => 'Later, you’re working in another app. This dot comes without a sound. Tap it, then <b>On it</b>. Or leave it, that’s fine too.', show: async () => { if (fan.style.visibility !== 'visible') { dot.click(); await wait(calm() ? 60 : 700); } $('#fan [data-f=on]')?.click(); } },
+  bubble: { on: 'answered', enter: () => { const b = workBox(); S.now = b.s; S.acts = []; closeSheet(); moment('task'); }, t: 'You always see what’s on', p: () => 'You’re in another app, and a task begins. This bubble shows how long it has. <b>Swipe it up</b> and it waits in your notifications. <b>Tap it</b>, then <b>On it</b>.', show: async () => { if (I.size !== 'ask') { note.hidden ? isleTo('ask') : isleIn(I.f, 'ask'); await wait(calm() ? 60 : 1000); } $('#isle [data-f=on]')?.click(); } },
   line: { on: 'ended', enter: () => { boxEnd(workBox()); }, t: 'One line between tasks', p: () => 'When a box ends, say how it went and where you stopped. Next time, that line tells you where to start.', show: async () => { const me = S.tour; for (let i = 0; i < 3 && S.tour === me; i++) { if ($('#q1') && !$('#q1').value) { $('#q1').value = 'Stopped at chapter two.'; await wait(calm() ? 60 : 900); } ($('#ask [data-q=n]') || $('#ask [data-q=done]'))?.click(); await wait(calm() ? 60 : 1100); } } },
   exact: { on: 'start', enter: () => { startAt = nextFree(); held = false; }, t: 'Start at any time', p: () => `<b>Double tap</b> to plan, then <b>keep still</b> on ${clock(startAt)} until the hour opens into quarters. Keep still on a quarter for 5-minute blocks. Then lift.`, show: () => sheetOpen() ? saveJob() : page?.showStart(startAt) },
   longer: { on: 'saved', skip: () => !page?.pending() && !sheetOpen(), t: 'Then set how long', p: () => 'It’s 30 minutes so far. Press on it and <b>glide down</b>. Each step adds 30 minutes. Lift, then give it a job.', show: async () => { if (!sheetOpen()) await page?.showLonger(); for (let i = 0; i < 2 && inTour('longer'); i++) { await wait(calm() ? 60 : 900); if (inTour('longer') && sheetOpen()) saveJob(); } } },
@@ -40,7 +40,7 @@ const STEP = {
   stats: { enter: () => go('stats', 'compare', true), t: 'Your deep hours, compared', p: () => 'Dark is now, grey is the time before. <b>Glide</b> over the columns to read them. Tap a row below for the day, the week or the month.', show: () => press_($('#ac', pane), Math.max(120, ($('#ac', pane)?.clientWidth || 300) - 90), 0, 1500, false), next: 1 }
 };
 for (const k in STEP) STEP[k].id = k;
-const GUIDE = ['make', 'job', 'depth', 'dot', 'line'], LESSONS = [['On the day page', [['Make a box', ['make', 'job', 'depth'], 1], ['Start at an exact time', ['exact', 'longer']], ['Change, move or remove a box', ['change']], ['See the whole day', ['far']]]], ['While you work', [['The dot every 30 minutes', ['dot']], ['One line between tasks', ['line']], ['When work takes longer', ['over']], ['Small things and to-dos', ['todo']]]], ['Looking ahead and back', [['The journal', ['journal']], ['Your week on one line', ['week']], ['Your month in boxes', ['month']], ['Compare your deep hours', ['stats']]]]];
+const GUIDE = ['make', 'job', 'depth', 'bubble', 'line'], LESSONS = [['On the day page', [['Make a box', ['make', 'job', 'depth'], 1], ['Start at an exact time', ['exact', 'longer']], ['Change, move or remove a box', ['change']], ['See the whole day', ['far']]]], ['While you work', [['The bubble at each new task', ['bubble']], ['One line between tasks', ['line']], ['When work takes longer', ['over']], ['Small things and to-dos', ['todo']]]], ['Looking ahead and back', [['The journal', ['journal']], ['Your week on one line', ['week']], ['Your month in boxes', ['month']], ['Compare your deep hours', ['stats']]]]];
 const LFLAT = LESSONS.flatMap(g => g[1]);
 function fire(ev, d) {
   if (ev === 'made') made = d; if (S.tour < 0) return; const s = LIST[S.tour], id = s.id;
@@ -70,7 +70,7 @@ function step(i) {
   if (had) [...coach.children].slice(0, 3).forEach((n, i) => mv(n, [{ opacity: .1, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], 260, '--settle', i * 25)); else mv(coach, [{ transform: 'translateY(-100%)' }, { transform: 'none' }], 460, '--settle'); s.enter?.(); if (s.id === 'exact') $('p', coach).innerHTML = s.p();
 }
 coach.onclick = e => { const c = e.target.closest('[data-c]')?.dataset.c; if (c === 'skip') endTour(); if (c === 'next') { closeSheet(); step(S.tour + 1); } if (c === 'show') LIST[S.tour]?.show(); if (c === 'more') { endTour(); lessons(); } };
-function quiet() { run++; Setup.off(); closeSheet(); [other, ask, $('#fold'), welcome].forEach(x => { x.classList.remove('on', 'ask'); }); card.classList.remove('on'); dot.style.visibility = fan.style.visibility = 'hidden'; $('#toast').replaceChildren(); unhint(); }
+function quiet() { run++; Setup.off(); closeSheet(); [other, ask, $('#fold'), welcome].forEach(x => { x.classList.remove('on', 'ask'); }); card.classList.remove('on'); clearTimeout(I.z); I.size = ''; isle.style.visibility = 'hidden'; note.hidden = true; $('#toast').replaceChildren(); unhint(); }
 /* the header stays where it was until the guide's card has slid over it */
 let topWas = null;
 function tuck() { if (!app.classList.contains('touring')) { topWas = paneTop(); if (!calm()) { const g = el('<div class="g-under" aria-hidden="true"></div>'); g.inert = true; for (const n of [$('.head'), $('#subs'), $('#sum')]) if (n) g.append(n.cloneNode(true)); app.append(g); setTimeout(() => g.remove(), 480); } } app.classList.add('touring'); }
@@ -97,7 +97,7 @@ const HINTS = {
   'week.plan': ['<b>Seven days hang from one line.</b> The more work a day holds, the lower it hangs. Keep still on a box to carry it to a lighter day.', 'week'],
   'month.plan': ['<b>Every day shows its boxes.</b> Glide over the days to read them, and tap one to open it.', 'month'],
   'today.todo': ['<b>Small things wait here,</b> so they don’t interrupt you. They come up in breaks, and never in deep work.', 'todo'],
-  'today.journal': ['<b>This is what really happened,</b> next to your plan. It fills itself as you answer the dot and end your boxes.', 'journal'],
+  'today.journal': ['<b>This is what really happened,</b> next to your plan. It fills as you answer on the bubble and end your boxes.', 'journal'],
   'stats.compare': ['<b>Your deep hours, counted on this phone.</b> There’s something to compare from your second day on.', 'stats'],
   exact: ['<b>There’s a quicker way to an exact time.</b> While planning, keep still on an hour. It opens into quarters, then into 5-minute blocks.', 'exact']
 };

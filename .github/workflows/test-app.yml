@@ -70,7 +70,7 @@ jobs:
   phone:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -84,7 +84,10 @@ jobs:
       - name: Try an update on it
         if: always()
         run: node android/check/update.mjs pair
-      # Last, because it changes the phone's date
+      # These two come last, because they change the phone's date
+      - name: Try the bubble through a day
+        if: always()
+        run: node android/check/bubble.mjs out/*.apk
       - name: Try its clock, coming from the released version
         if: always()
         run: |

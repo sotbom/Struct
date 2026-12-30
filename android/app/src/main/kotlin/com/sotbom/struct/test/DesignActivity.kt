@@ -2,6 +2,7 @@ package com.sotbom.struct.test
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
@@ -18,6 +19,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
+import org.json.JSONArray
 
 /** The design prototype, full screen. Every file it asks for comes out of the app itself. */
 class DesignActivity : Activity() {
@@ -28,7 +30,7 @@ class DesignActivity : Activity() {
     private var card: UpdateCard? = null
 
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+        super.onCreate(state); me = this; Store(this).moveIn()
         frame = FrameLayout(this)
         frame.setBackgroundColor(getColor(R.color.bg))
         // the page stops at the status bar, the navigation bar and the keyboard
@@ -48,19 +50,24 @@ class DesignActivity : Activity() {
     }
 
     override fun onResume() {
-        super.onResume(); DotService.wake(this); Updates.plan(this); Updates.hush(this)
+        super.onResume(); BubbleService.look(this); Updates.plan(this); Updates.hush(this)
         card?.let { return it.resumed() }
         Updates.news(this)?.let { return show(UpdateCard(this, it, ::hide)) }
         val since = SystemClock.elapsedRealtime()
         // only as you open the app. Later it would land under your finger, so then it waits for the next time
         Updates.check(this) { if (it != null && active && card == null && SystemClock.elapsedRealtime() - since < 5_000) show(UpdateCard(this, null, ::hide)) }
     }
-    override fun onStart() { super.onStart(); Updates.screens++; active = true }
-    override fun onStop() { Updates.screens--; active = false; super.onStop() }
+    override fun onStart() { super.onStart(); Updates.screens++; active = true; inFront = true }
+    // a task that began while you were changing the day opens its bubble as you leave
+    override fun onStop() { Updates.screens--; active = false; inFront = false; BubbleService.look(this, BubbleService.EDIT); super.onStop() }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.action == "now") tell("shellNow") }
+    override fun onRequestPermissionsResult(code: Int, asked: Array<out String>, got: IntArray) { super.onRequestPermissionsResult(code, asked, got); tell("shellSteps"); BubbleService.look(this) }
+    /** Calls one of the functions that shell.js gives the page */
+    private fun tell(name: String) = runOnUiThread { web?.evaluateJavascript("window.$name && $name()", null) }
     private fun show(c: UpdateCard) { card = c; frame.addView(c, FrameLayout.LayoutParams(MATCH, MATCH)) }
     private fun hide() { card?.let { frame.removeView(it) }; card = null }
 
-    override fun onDestroy() { web?.let { frame.removeView(it); it.destroy() }; web = null; super.onDestroy() }
+    override fun onDestroy() { web?.let { frame.removeView(it); it.destroy() }; web = null; if (me === this) me = null; super.onDestroy() }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun open() {
@@ -92,6 +99,15 @@ class DesignActivity : Activity() {
             val c = Regex("[\\d.]+").findAll(rgb).map { it.value.toFloat().toInt() }.toList()
             if (c.size >= 3) runOnUiThread { bars(Color.rgb(c[0], c[1], c[2])) }
         }
+        /* the bubble: the page hands over its day, and gets back what you said on the bubble */
+        @JavascriptInterface fun day(json: String) = runOnUiThread { val s = Store(this@DesignActivity); if (s.day != json) { s.day = json; BubbleService.look(this@DesignActivity, BubbleService.EDIT) } }
+        @JavascriptInterface fun held(): String = Store(this@DesignActivity).day ?: ""
+        @JavascriptInterface fun answers(): String = JSONArray(Store(this@DesignActivity).answers()).toString()
+        @JavascriptInterface fun bubble(): String = Steps.json(this@DesignActivity)
+        @JavascriptInterface fun seen() { Store(this@DesignActivity).asked = true }
+        @JavascriptInterface fun allow(id: String) = runOnUiThread { Steps.open(this@DesignActivity, id) }
+        @JavascriptInterface fun turn(on: Boolean) = runOnUiThread { BubbleService.switch(this@DesignActivity, on) }
+        @JavascriptInterface fun example(kind: String) = runOnUiThread { BubbleService.example(this@DesignActivity, kind) }
         @JavascriptInterface fun planning(on: Boolean) = runOnUiThread { planning = on; guardEdges() }
     }
 
@@ -157,10 +173,15 @@ class DesignActivity : Activity() {
         })
     }
 
-    private companion object {
+    companion object {
+        private var me: DesignActivity? = null
+        var inFront = false; private set
+        fun answered() { me?.tell("shellSaid") }
+        fun back() { me?.tell("shellPrayed") }
+
         /** The updater needs the internet, this page doesn't. Together with the answers above, nothing on the page can reach it */
-        const val WALL = "default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com; connect-src 'self'; form-action 'none'; base-uri 'none'"
-        const val HOME = "https://struct.test"
-        const val OLDEST_WEBVIEW = 123 // the first with light-dark() colors
+        private const val WALL = "default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com; connect-src 'self'; form-action 'none'; base-uri 'none'"
+        private const val HOME = "https://struct.test"
+        private const val OLDEST_WEBVIEW = 123 // the first with light-dark() colors
     }
 }

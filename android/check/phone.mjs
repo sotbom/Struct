@@ -53,44 +53,16 @@ sh('cmd uimode night yes'); await wait(1500); await touch('[data-t=today]'); awa
 sh('cmd overlay disable com.android.internal.systemui.navbar.threebutton; cmd overlay enable-exclusive com.android.internal.systemui.navbar.gestural'); await wait(3500); sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(800);
 await attach(); await until(async () => await js('() => innerHeight') > tall, 8000); const g = await rect('#tabs'), gh = await js('() => innerHeight'); note(`with swipe gestures the page is ${gh} high`); await js(`() => document.querySelector('#subs').children[0].click()`); await wait(900); shot('swipe-gestures'); await place(); check('the tabs stay above the gesture line', g[1] + g[3] <= gh + 1 && gh > tall);
 /* a prayer pause: nothing may ask anything before "I'm back" is tapped */
-const asks = () => js(`() => document.querySelector('#other').classList.contains('on')`), dotUp = () => js(`() => getComputedStyle(document.querySelector('#dot')).visibility === 'visible' && document.querySelector('#other').classList.contains('on')`);
-await touch('[data-m=menu]'); check('the adhaan can be tried', await js(`() => { const n = [...document.querySelectorAll('#sheet [data-a=try]')].find(n => /adhaan/.test(n.textContent)); n?.click(); return !!n; }`)); await wait(3000); shot('adhaan'); await touch('#card [data-a=ok]'); await wait(1200); shot('paused');
-const during = []; for (const later of [0, .4, 1]) for (const k of ['card', 'dot', 'free']) { await js(`() => { S.now = Math.max(S.now, 13.25 + ${later}); moment('${k}', S.now + .5); }`); await wait(1300); if (await asks()) during.push(`${k} at ${later}`); }
+const asks = () => js(`() => document.querySelector('#other').classList.contains('on')`), dotUp = () => js(`() => getComputedStyle(document.querySelector('#isle')).visibility === 'visible' && document.querySelector('#other').classList.contains('on')`);
+await touch('[data-m=menu]'); check('the adhaan can be tried', await js(`() => { const n = [...document.querySelectorAll('#sheet [data-a=try]')].find(n => /adhaan/.test(n.textContent)); n?.click(); return !!n; }`)); await wait(3000); shot('adhaan'); await js(`() => isleTo('ask')`); await wait(900); shot('adhaan-answers'); await js(`() => leave('', 'now')`); await wait(1500); shot('paused');
+const during = []; for (const later of [0, .4, 1]) for (const k of ['task', 'free', 'stop']) { await js(`() => { S.now = Math.max(S.now, 13.25 + ${later}); moment('${k}', S.now + .5); }`); await wait(1300); if (await asks()) during.push(`${k} at ${later}`); }
 check('nothing asks during a prayer pause, late ones included', !during.length && /Paused for prayer/.test(await js(`() => document.querySelector('#pane').textContent`)), during.join(', ')); shot('still-paused');
-await touch('#pane [data-o=back]'); await wait(700); await js(`() => document.querySelector('#sheet.on [data-a=rest]')?.click()`); await wait(1200); await js(`() => { moment('dot'); }`); await wait(1800); check('after "I\'m back" the dot comes again', await dotUp()); shot('back-from-prayer'); await back();
+await touch('#pane [data-o=back]'); await wait(700); await js(`() => document.querySelector('#sheet.on [data-a=rest]')?.click()`); await wait(1200); await js(`() => { moment('task'); }`); await wait(1800); check('after "I\'m back" a new task shows again', await dotUp()); shot('back-from-prayer'); await back();
 check('the page itself has no way out to the internet', await js(`async () => { const no = p => Promise.race([p.then(() => false, () => true), new Promise(r => setTimeout(() => r(true), 4000))]);
   const socket = new Promise((r, j) => { try { const w = new WebSocket('wss://echo.websocket.org'); w.onopen = r; w.onerror = j; } catch (e) { j(e); } }), img = new Promise((r, j) => { const i = new Image(); i.onload = r; i.onerror = j; i.src = 'https://github.com/favicon.ico'; });
   return (await Promise.all([no(fetch('https://github.com/', { mode: 'no-cors' })), no(socket), no(img)])).every(Boolean); }`));
 errors.splice(0, errors.length, ...errors.filter(e => !/Content Security|websocket/i.test(e)));
 check('no errors in the page', !errors.length, errors.join(' | '));
-});
-
-await part('dot', async () => {
-/* ---------- the dot ---------- */
-sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1200); shot('tests'); check('asks for the switch first', !!find('Allow'));
-sh(`appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh('input keyevent HOME'); sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1000);
-await press('Show the dot in 10 seconds'); sh('am start -W -a android.intent.action.DIAL'); 
-let dot = await until(() => find('Check-in. What'), 25000); await wait(1500); check('the dot shows over another app', !!dot && !front().includes(PKG), front()); shot('dot');
-if (dot) {
-  tap(dot); await wait(900); shot('answers'); await press('Something else'); await wait(700); shot('something-else');
-  await press('Add new'); await wait(1500); shot('add-new'); sh('input text Call'); await press('Shallow'); await wait(900);
-  check('an answer sends the dot away', !find('Check-in. What')); shot('answered');
-}
-sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(900); await press('Every 2 min'); shot('running');
-
-/* due while the screen is off, and the app swiped away */
-sh('am start -W -a android.intent.action.DIAL'); await wait(500); sh('input keyevent SLEEP');
-const task = sh('am stack list').split('\n').find(l => l.includes('TestsActivity'))?.match(/taskId=(\d+)/)?.[1]; if (task) sh(`am stack remove ${task}`);
-await wait(125000); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); await wait(1500);
-dot = await until(() => find('Check-in. What'), 8000); check('shown after two minutes with the screen off', !!dot); shot('after-sleep');
-if (dot) { tap(dot); await wait(700); await press('On it'); }
-
-/* the phone closes the app: does the alarm bring it back? */
-adb('root'); await wait(2500); adb('wait-for-device'); const pid = sh(`pidof ${PKG}`); sh(`kill -9 ${pid}`); await wait(1500);
-check('back after the phone closed it', !!await until(() => { try { const p = sh(`pidof ${PKG}`); return p && p !== pid; } catch { return false; } }, 140000));
-sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1200); sh('input swipe 360 1300 360 300 200'); await wait(600); sh('input swipe 360 1300 360 300 200'); await wait(1000); shot('what-happened');
-note('log: ' + (sh(`cat /data/data/${PKG}/shared_prefs/dot.xml`).match(/name="log">([^<]*)/)?.[1] ?? '').replaceAll('&quot;', '"'));
-const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG) || l.includes('FATAL')); check('no crash', !crash.length, crash.slice(0, 3).join(' | '));
 });
 
 finish('found');

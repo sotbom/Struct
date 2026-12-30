@@ -36,11 +36,11 @@ await part('updates by hand', async () => {
 await part('updates by itself', async () => {
   await wait(45000); // Android lets an app update itself without a tap only once in a while, 30 seconds apart
   latest = about(90001); await fresh(); sh(`appops set ${PKG} REQUEST_INSTALL_PACKAGES allow`); sh(`appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
-  await start('TestsActivity'); await press('Every 30 min'); sh('input swipe 360 1300 360 300 200'); await wait(500); shot('update-tests'); await start('DesignActivity'); sh('input keyevent HOME'); await wait(1500);
+  await start('TestsActivity'); await press('An example task'); await wait(1000); shot('update-tests'); await start('DesignActivity'); sh('input keyevent HOME'); await wait(1500);
   latest = about(90002); note(sh(`cmd jobscheduler run -f ${PKG} 1`)); await until(() => version() === 90002, 60000);
   note(sh('logcat -d -s StructUpdate PackageInstallerSession PackageInstaller').split('\n').slice(-6).join(' | '));
   check('it updates itself while closed, with no tap', version() === 90002 && !front().includes(PKG), `now ${version()}`); await wait(4000); shot('update-quiet');
-  check('the dot test carries on after it', /isForeground=true/.test(sh(`dumpsys activity services ${PKG}/.DotService`)));
+  check('the bubble carries on after it', !!await until(() => /isForeground=true/.test(sh(`dumpsys activity services ${PKG}/.BubbleService`)), 20000));
   await start('DesignActivity'); check('it says what changed, the next time you open it', !!await until(() => find('Updated to 0.1.90002'), 8000));
   const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG)); check('no crash', !crash.length, crash.slice(0, 3).join(' | '));
 });

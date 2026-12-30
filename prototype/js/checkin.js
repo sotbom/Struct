@@ -1,5 +1,7 @@
-/* ---------- the check-in and the dot, over a simulated app ---------- */
-const other = $('#other'), dot = $('#dot'), fan = $('#fan'); let run = 0;
+/* ---------- the bubble, over a simulated app ----------
+   The bubble opens when a task begins, with its name, the time it has and a countdown. A few seconds later it gets small. A swipe sends it into the
+   notifications, and a tap on either one opens the three answers. Nothing asks by itself. The installed app draws the same bubble over real apps */
+const other = $('#other'), isle = $('#isle'), note = $('#note'); let run = 0;
 $('#lines').innerHTML = [92, 100, 84, 97, 60, 0, 95, 88, 100, 71, 0, 98, 90, 94, 40, 0, 86, 100].map(w => `<i class="l" style="width:${w}%"></i>`).join('');
 const rise = n => { const on = n.classList.contains('on'); n.classList.add('on'); n.inert = false; return slide(n, {}, on ? {} : { from: calm() ? { y: 0, k: 1, o: 0, v: {} } : { y: app.clientHeight || 740, k: 1, o: 1, v: {} } }); }, // a whole screen that comes from below, and goes back down. Either one can be turned round half way
   sink = n => { n.inert = true; return slide(n, calm() ? { o: 0 } : { y: (app.clientHeight || 740) * 1.02 }).then(ok => { if (ok) n.classList.remove('on'); return ok; }); }, openOther = () => rise(other);
@@ -9,15 +11,10 @@ function log(t, n, hrs, deep) {
   if (from > s + 1e-6 && b) S.acts.push({ s, e: from, t: b.t, n: b.n || null, deep: b.deep }); if (S.now > from + 1e-6) S.acts.push({ s: from, e: S.now, t, n, deep });
 }
 const onIt = () => { const b = cur(); if (b) log(b.t, b.n || null, 9, b.deep); }, onBreak = () => log('break', null, .5, 0);
-async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); fanTo(false); await Promise.race([Promise.all([hideSheet(card), dotOut()]), wait(260)]); if (S.tour < 0) go('today', to, true); const ok = await sink(other); fire('answered'); if (ok && S.tour < 0) toast(msg || 'Noted in your journal.'); }
+async function leave(msg, to = 'journal') { other.inert = true; other.classList.remove('ask'); await Promise.race([Promise.all([hideSheet(card), isleOut()]), wait(260)]); if (S.tour < 0) go('today', to, true); const ok = await sink(other); fire('answered'); if (ok && S.tour < 0) toast(msg || 'Noted in your journal.'); }
 const hit = (x, then) => { $$('.opt', card).forEach(n => n.classList.toggle('hit', n === x)); hum(12); mv(x, [{ transform: 'scale(.97)' }, { transform: 'none' }], 300, '--pop'); card.inert = true; setTimeout(then, 240); }; // the answer you pressed lights up, then the card goes
-function askCard() {
-  const b = cur(), k = b && kind(b), w = S.tour < 0 ? offer(!b || k === 'rest' ? 'rest' : k, 15, b?.t)[0] : null; other.classList.add('ask');
-  onCard = { on: x => { onIt(); hit(x, leave); }, else: () => pick(askCard), brk: x => { onBreak(); hit(x, () => leave('Break noted.')); }, no: () => leave('That time waits in your journal.'), k: x => tick(x.dataset.k) };
-  swap(card, `<p class="s num">Since ${clock(sinceWhen())}</p><h2 style="font-size:26px;margin:2px 0 14px">What are you doing?</h2><div class="stack">${b ? `<button class="opt first" data-a="on"><span>On it</span><i class="sw" style="--c:${hueB(b)}"></i><small>${esc(nameOf(b))}</small></button>` : ''}<button class="opt" data-a="else">Something else</button><button class="opt" data-a="brk">On a break</button></div>${w ? `<div class="wtd"><small>Also waiting</small>${trow(w).replace('data-k=', 'data-a="k" data-k=')}</div>` : ''}<button class="link wide" style="text-align:center;margin-top:6px" data-a="no">Not now</button>`);
-}
 /* something else: the rest of today's plan first, then your other tasks, then a new one. `back` is where Back goes */
-function pick(back = askCard) {
+function pick(back = isleBack) {
   const b = cur(), plan = sortB().filter(x => x.e > S.now).map(x => x.t), at = t => { const i = plan.indexOf(t.id); return i < 0 ? 99 : i; }, l = TASKS.filter(t => !t.rest && t.id !== b?.t).sort((p, q) => at(p) - at(q)), again_ = () => pick(back); other.classList.add('ask');
   onCard = { x: back, t: x => { const t = task(x.dataset.id); howLong(t.n, t.id, t.deep, again_); }, new: () => { onCard = { x: again_, k: x => { const n = $('#cn').value.trim(); n ? howLong(n, null, +x.dataset.d, again_) : $('#cn').focus(); } }; swap(card, top_('Add new', '', 'Back') + '<input class="in" id="cn" placeholder="Name of the task" aria-label="Name of the task" autocomplete="off" enterkeyhint="done"><p class="s" style="margin:14px 2px 8px">What kind of work is it?</p><div class="row"><button class="btn f" data-a="k" data-d="0">Shallow</button><button class="btn f" data-a="k" data-d="1">Deep</button></div>'); $('#cn').focus(); } };
   swap(card, top_('What instead?', '', 'Back') + `<div class="tasks">${l.map(t => taskBtn(t)).join('')}</div><div class="newt"><button class="btn wide" data-a="new">Add new</button></div>`);
@@ -27,28 +24,57 @@ function howLong(n, id, deep, back) { // a new name joins your tasks, with a col
   const s = sinceWhen(), all = Math.round((S.now - s) * 60), c = task(id)?.c; let m = 9; onCard = { x: back, m: x => { m = +x.dataset.v; $$('.pill', card).forEach(p => p.setAttribute('aria-pressed', p === x)); }, ok: () => { if (!id) id = addTask(n, null, deep).id; log(id, null, m, deep); leave(); } };
   swap(card, top_(`${c ? `<i class="sw" style="--c:${HUES[c]};display:inline-block;margin-right:10px"></i>` : ''}${esc(n)}`, `Since ${clock(s)}, how much of it?`, 'Back') + `<div class="row">${[[9, 'All of it'], [1 / 3, '20 min'], [1 / 6, '10 min'], [1 / 12, 'Just now']].filter(([v]) => v > 1 || v < .1 || v * 60 < all - .5).map(([v, l], i) => `<button class="pill f" style="text-align:center;padding:0" data-a="m" data-v="${v}" aria-pressed="${!i}">${l}</button>`).join('')}</div><button class="btn go wide" style="margin-top:16px" data-a="ok">Save</button>`);
 }
-/* the dot and its three answers. Every part is on a spring, so it can be caught, thrown to an edge, or closed half way */
-const D = { x: new Spring(0, SP.move, .3), y: new Spring(200, SP.move, .3), home: null }, fanP = [0, 1, 2].map(() => new Spring(0, SP.snap, .004)), dotY = y => Math.max(0, Math.min((other.clientHeight || 600) - 56, y)), dotW = () => (other.clientWidth || 360) - 56; let dd = null, fanOn = false, dotRuns = false, fanTop = 0;
-function paintDot() {
-  dot.style.transform = `translate(${D.x.x.toFixed(1)}px,${D.y.x.toFixed(1)}px)`; const side = fan._l ? -1 : 1;
-  $$('button', fan).forEach((n, i) => { const p = fanP[i].x, q = 1 - p, dy = D.y.x + 28 - (fanTop + 26 + i * 60); n.style.transform = p === 1 ? '' : `translate(${(side * 34 * q).toFixed(1)}px,${(dy * q).toFixed(1)}px) scale(${Math.max(.05, .2 + .8 * p).toFixed(3)})`; n.style.opacity = Math.max(0, Math.min(1, p * 1.5 - .15)).toFixed(2); });
+/* one shape all the way: from a dot to a cylinder, small, open for the answers, and up into the notifications. Its size is on springs, and the color, the
+   name and the countdown are the same three things in every size */
+const I = { w: new Spring(26), h: new Spring(26), r: new Spring(13), x: new Spring(0), y: new Spring(0), f: null, size: '', t: 0, run: false };
+isle.innerHTML = '<div class="pass"></div><i class="mk"></i><b class="nm"></b><b class="ck num"></b><div class="wd"><small class="ov"></small><p class="ab"></p><small class="th"></small></div><div class="an"></div>';
+const mmss = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, q = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${q}` : `${m}:${q}`; };
+const nextOf = (b, s = b?.e ?? S.now) => { const n = sortB().find(x => x !== b && x.s >= s - 1e-6); return n ? `Next: ${nameOf(n)}${n.s - s > 1 / 60 || n.k === 'pray' ? ` at ${clock(n.s)}` : ''}` : 'Nothing after this today'; };
+const taskFace = b => { const was = sortB().filter(x => x.e <= b.s + 1e-6 && b.s - x.e < 1 / 6).at(-1); return { b, k: kind(b), name: nameOf(b), over: was ? was.k === 'pray' ? `After ${was.n}` : `${nameOf(was)} has ended` : '', about: `${dur(b.e - b.s)}, until ${clock(b.e)}`, then: nextOf(b), from: b.s, until: b.e }; };
+/* At the adhaan it tells you to stop and get ready. From when you have to leave, it carries the prayer's name and the phone is silent */
+const leaveAt = p => { const l = p.at - (S.who?.walk ?? 0) / 60; return l > p.s + 1e-6 ? l : p.at; }, isleSalah = p => S.now < leaveAt(p) - 1e-6 ? { b: p, k: 'pray', name: p.n, over: running(p) ? `${nameOf(running(p))} pauses here` : `Adhaan, ${clock(p.s)}`, about: 'Close your laptop and make wudu.', then: `Congregation at ${clock(p.at)}`, from: p.s, until: p.at }
+  : { b: p, k: 'pray', name: p.n, over: `Congregation at ${clock(p.at)}`, about: `Your phone is silent until ${clock(p.e)}.`, then: nextOf(p), from: leaveAt(p), until: p.e };
+const isleLeft = () => (I.f.until - S.now) * 3600 - (performance.now() - I.t) / 1000;
+function paintIsle() {
+  isle.style.width = I.w.x.toFixed(1) + 'px'; isle.style.height = I.h.x.toFixed(1) + 'px'; isle.style.borderRadius = Math.min(I.r.x, I.h.x / 2).toFixed(1) + 'px'; isle.style.transform = `translate(calc(-50% + ${I.x.x.toFixed(1)}px),${I.y.x.toFixed(1)}px)`;
 }
-const dotRun = () => { if (dotRuns) return; dotRuns = true; flow(dt => { let m = D.x.step(dt); m = D.y.step(dt) || m; for (const p of fanP) m = p.step(dt) || m; paintDot(); if (!m) { dotRuns = false; if (!fanOn) fan.style.visibility = 'hidden'; } return m; }); };
-function fanTo(on) { // the answers grow out of the dot, nearest first, and go back into it
-  if (on === fanOn) return; fanOn = on; dot.setAttribute('aria-expanded', on); fan.inert = !on; other.classList.toggle('fanned', on);
-  if (on) { const h = other.clientHeight || 600, l = fan._l = D.x.to < -dotW() / 2; if (fan.style.visibility !== 'visible') fanP.forEach(p => p.set(0)); fanTop = Math.max(8, Math.min(h - 184, D.y.to - 58)); Object.assign(fan.style, { visibility: 'visible', right: l ? 'auto' : '62px', left: l ? '62px' : 'auto', justifyItems: l ? 'start' : 'end', transform: `translateY(${fanTop}px)` }); $$('button', fan).forEach(n => { n.style.transformOrigin = l ? '0 50%' : '100% 50%'; }); }
-  const mid = Math.max(0, Math.min(2, Math.round((D.y.to + 2 - fanTop) / 60))); fanP.forEach((p, i) => p.go(on ? 1 : 0, on ? [[760, 46], [560, 40], [420, 36]][Math.abs(i - mid)] : SP.snap)); dotRun();
+const isleRun = () => { if (I.run) return; I.run = true; flow(dt => { let m = false; for (const k of 'whrxy') m = I[k].step(dt) || m; paintIsle(); if (!m) { I.run = false; if (I.size === '') isle.style.visibility = 'hidden'; } return m; }); };
+function isleTick() { clearTimeout(I.c); if (!I.f) return; const t = mmss(isleLeft()), f = I.f; for (const n of [$('.ck', isle), $('.ck', note)]) if (n) n.textContent = t; $('.pass', isle).style.width = Math.max(0, Math.min(100, 100 - isleLeft() / 36 / (f.until - f.from))).toFixed(2) + '%'; if (I.size || !note.hidden) I.c = setTimeout(isleTick, 1000); }
+function isleTo(size) { // every size: where the name and the countdown stand, and what else is seen
+  clearTimeout(I.z); const f = I.f, W = Math.min((other.clientWidth || 360) - 16, 440); I.size = size; isle.className = size + ' ' + f.k; const nm = $('.nm', isle), ck = $('.ck', isle), P = f.k === 'pray', x0 = P ? 0 : 22; let w = W, h = 44;
+  if (size === 'small') { const n = Math.min(nm.scrollWidth || 80, 188) * .8, c = (ck.scrollWidth || 60) * .54; w = 18 + x0 * .9 + n + 12 + c + 18; isle.style.setProperty('--nx', 18 + x0 * .9 + 'px'); isle.style.setProperty('--cx', w - 18 - c + 'px'); nm.style.maxWidth = '188px'; }
+  else { const wd = $('.wd', isle); isle.style.setProperty('--fw', W + 'px'); isle.style.setProperty('--ot', f.over ? '22px' : '0px'); isle.style.setProperty('--nx', 22 + x0 + 'px'); isle.style.setProperty('--cx', W - 22 - (ck.scrollWidth || 60) + 'px'); nm.style.maxWidth = (W - 44 - x0 - (ck.scrollWidth || 60) - 12) / (P ? 1.35 : 1) + 'px'; h = 16 + (wd.offsetHeight || 90) + 16 + (size === 'ask' ? ($('.an', isle).offsetHeight || 108) + 14 - 4 : 0); }
+  isleTick(); I.w.go(w); I.h.go(h); I.r.go(size === 'small' ? 22 : 34); $('.an', isle).inert = size !== 'ask'; isle.setAttribute('aria-expanded', size === 'ask'); isleRun(); if (size === 'big') I.z = setTimeout(() => I.size === 'big' && isleTo('small'), 8000);
 }
-fan.innerHTML = '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; fan.inert = true;
-function dotIn() { fanOn = false; fan.inert = true; fanP.forEach(p => p.set(0)); const h = S.tour < 0 && D.home; D.x.set(h ? h.l ? -dotW() : 0 : 0); D.y.set(dotY(h ? h.y : (other.clientHeight || 600) * .5 - 28)); paintDot(); slide(dot.firstChild, {}, { from: { k: 1, o: 1, v: {} } }); dot.style.visibility = 'visible'; mv(dot, [{ opacity: 0 }, { opacity: 1 }], 1400, null); }
-async function dotOut() { if (dot.style.visibility !== 'visible') return; if (await slide(dot.firstChild, { k: .3, o: 0 }, { s: SP.snap })) dot.style.visibility = 'hidden'; }
-async function dotBack() { other.classList.remove('ask'); await hideSheet(card); dot.style.visibility = 'visible'; slide(dot.firstChild, {}, { s: SP.pop }); }
-dot.onpointerdown = e => { dd = { x: e.clientX, y: e.clientY, ox: D.x.x, oy: D.y.x, t: performance.now(), px: e.clientX, py: e.clientY, vx: 0, vy: 0, go: D.x.x !== D.x.to }; if (dd.go) { D.x.set(D.x.x); D.y.set(D.y.x); } try { dot.setPointerCapture(e.pointerId); } catch {} };
-dot.onpointermove = e => { if (!dd) return; const x = e.clientX - dd.x, y = e.clientY - dd.y, t = performance.now(), dt = Math.max(4, t - dd.t) / 1000; if (!dd.go && Math.hypot(x, y) < 8) return; dd.go = true; fanTo(false); dd.vx += ((e.clientX - dd.px) / dt - dd.vx) * .5; dd.vy += ((e.clientY - dd.py) / dt - dd.vy) * .5; Object.assign(dd, { t, px: e.clientX, py: e.clientY }); D.x.set(Math.max(-dotW(), Math.min(0, dd.ox + x))); D.y.set(dotY(dd.oy + y)); dotRun(); };
-dot.onpointerup = dot.onpointercancel = () => { const q = dd; dd = null; if (!q?.go) return; const still = performance.now() - q.t > 90, vx = still ? 0 : q.vx, vy = still ? 0 : q.vy, l = D.x.x + vx * .12 < -dotW() / 2, y = dotY(D.y.x + vy * .12); D.home = { l, y }; D.x.go(l ? -dotW() : 0).v = vx; D.y.go(y).v = vy; dotRun(); dot._d = true; setTimeout(() => dot._d = false, 60); };
-dot.onclick = () => { if (!dot._d) fanTo(!fanOn); };
-fan.onclick = e => { const f = e.target.closest('[data-f]')?.dataset.f; if (!f) return; hum(12); fanTo(false); if (f === 'else') { dotOut(); return pick(dotBack); } if (f === 'on') { onIt(); leave(); } else { onBreak(); leave('Break noted.'); } };
-other.addEventListener('pointerdown', e => { if (fanOn && !e.target.closest('#dot,#fan')) fanTo(false); });
+function isleSay(f, roll_) {
+  I.f = f; I.t = performance.now(); isle.style.setProperty('--c', f.k === 'pray' || !f.b ? 'var(--mute)' : hueB(f.b)); isle.dataset.q = f.k === 'pray' ? f.b.key : ''; for (const [q, t] of [['.nm', f.name], ['.ov', f.over], ['.ab', f.about], ['.th', f.then]]) { const n = $(q, isle); if (n.textContent !== t) { n.textContent = t; if (roll_) roll(n); } }
+  isle.setAttribute('aria-label', `${f.name}. ${f.about} ${f.then}`); $('.an', isle).innerHTML = f.k === 'pray' ? '<button data-f="back">I’m back</button>' : '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; isleTick();
+}
+function isleIn(f, size = 'big') { // out of a dot, or from one task to the next without closing
+  const up = I.size !== ''; note.hidden = true; isleSay(f, up); if (!up) { for (const k of 'whr') I[k].set(k === 'r' ? 13 : 26); I.x.set(0); I.y.set(0); isle.className = 'dot'; paintIsle(); isle.style.visibility = 'visible'; mv(isle, [{ opacity: 0 }, { opacity: 1 }], 240, null); } const me = run; if (up || calm()) return isleTo(size); I.size = 'dot'; setTimeout(() => me === run && I.size === 'dot' && isleTo(size), 260);
+}
+async function isleOut() { clearTimeout(I.z); note.hidden = true; if (!I.size) return; I.size = ''; I.y.go(-(I.h.x + 40)); isleRun(); }
+async function isleBack() { other.classList.remove('ask'); await hideSheet(card); if (I.f) isleIn(I.f, 'small'); }
+function isleAway() { // swiped: up it goes, and there it is in the notifications
+  const f = I.f; I.size = ''; clearTimeout(I.z); I.y.go(-(I.h.x + 40)); I.x.go(0); isleRun(); note.innerHTML = `<small>In your notifications</small><button><i class="mk" style="--c:${f.k === 'pray' ? 'var(--mute)' : hueB(f.b)}"></i><span><b>${esc(f.name)}</b><small>${esc(f.about)}</small></span><b class="ck num"></b></button>`; note.className = f.k; note.hidden = false; mv(note, [{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], 470, '--settle', calm() ? 0 : 200); isleTick(); fire('swiped');
+}
+note.onclick = () => isleIn(I.f, 'ask');
+{ let d = null; isle.onpointerdown = e => { if (e.target.closest('[data-f]')) return; d = { x: e.clientX, y: e.clientY, t: performance.now() }; try { isle.setPointerCapture(e.pointerId); } catch {} };
+  isle.onpointermove = e => { if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; if (!d.on && Math.hypot(x, y) < 8) return; d.on = true; clearTimeout(I.z); I.x.set(x); I.y.set(y < 0 ? y : y / 5); if (!I.run) paintIsle(); };
+  isle.onpointerup = isle.onpointercancel = e => { const q = d; d = null; if (!q) return; const x = e.clientX - q.x, y = e.clientY - q.y, v = Math.max(8, performance.now() - q.t); if (!q.on) return isleTo(I.size === 'ask' ? 'small' : 'ask'); if (e.type === 'pointerup' && (y < -22 || Math.abs(x) > 70 || -y / v > .5)) return isleAway(); I.x.go(0); I.y.go(0); isleRun(); I.z = setTimeout(() => I.size === 'big' && isleTo('small'), 4000); }; }
+isle.onclick = e => { const f = e.target.closest('[data-f]')?.dataset.f; if (!f) return; hum(12); if (f === 'back') { leave('', 'now').then(() => prayerOn() && backNow()); return; } if (f === 'else') { isleOut(); return pick(); } if (f === 'on') { onIt(); leave(); } else { onBreak(); leave('Break noted.'); } };
+other.addEventListener('pointerdown', e => { if (I.size === 'ask' && !e.target.closest('#isle')) isleTo('small'); });
+/* what you said on the installed app's bubble, laid into the journal. "On it" counts from the start of the box, the other two from when you said them, until
+   the box ends or you say something else. What nobody said stays open, never guessed */
+function noteSaid(list) {
+  const [d, m, y] = dm(TODAY), t0 = +new Date(y, m, d), h = t => { const q = new Date(t); return Math.round((Date.UTC(q.getFullYear(), q.getMonth(), q.getDate()) - Date.UTC(y, m, d)) / 36e5) + q.getHours() + q.getMinutes() / 60 + q.getSeconds() / 3600; }, iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (!t0) return;
+  const old = JSON.stringify(S.acts), rest = S.acts.filter(a => !a.said), out = [], L = list.filter(a => a.day === iso).sort((p, q) => p.at - q.at);
+  L.forEach((a, i) => {
+    const s0 = h(a.s), n = L[i + 1], first = !L.slice(0, i).some(q => q.key === a.key), s = a.what === 'on' && first ? s0 : h(a.at), e = Math.min(h(a.e), n && n.key === a.key ? h(n.at) : 99, S.now); if (e - s < 1 / 120) return; if (rest.some(q => q.s < e - 1e-6 && q.e > s + 1e-6)) return;
+    const b = S.boxes.find(q => nameOf(q) === a.box && q.s < e && q.e > s), t = a.what === 'else' && (task(a.id) || TASKS.find(q => q.n === a.n) || addTask(a.n, null, a.d)); out.push({ s, e, said: 1, ...(a.what === 'on' ? { t: b?.t ?? null, n: b ? b.n || null : a.box, deep: b?.deep || 0, ...(b?.role ? { role: b.role, k: b.k, c: b.c } : {}) } : a.what === 'break' ? { t: 'break', n: null, deep: 0 } : { t: t.id, n: null, deep: t.deep }) });
+  });
+  const all = rest.concat(out).sort((p, q) => p.s - q.s); if (JSON.stringify(all) === old) return; const shut = S.acts.shut; S.acts = all; if (shut) S.acts.shut = shut; if (!inHand() && S.tab === 'today' && S.sub.today === 'journal') again();
+}
 function freeCard() { // once, when a break begins
   const b = cur(); if (!b) return leave('Nothing is planned right now.', 'now'); const l = offer('rest', (b.e - S.now) * 60).slice(0, 3); other.classList.add('ask'); onCard = { k: x => { tick(x.dataset.k); const n = $('#fc').firstChild; if (n.textContent !== 'Done') { n.textContent = 'Done'; roll(n); } }, no: () => leave(l.some(t => t.done != null) ? 'Ticked off. Enjoy the rest of your break.' : 'Enjoy your break.', 'now') };
   swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:26px;margin:2px 0 4px">${esc(nameOf(b))} until ${clock(b.e)}</h2><p class="s" style="margin-bottom:8px">${l.length ? 'These fit, if you feel like it.' : 'Nothing small is waiting. Just rest.'}</p>${l.map(t => trow(t).replace('data-k=', 'data-a="k" data-k=')).join('')}<button class="btn go wide" style="margin-top:14px" data-a="no" id="fc"><span style="display:block">Just rest</span></button>`);
@@ -67,5 +93,5 @@ function stopCard(until, o = {}) {
   onCard = { ok: goNow, five: () => { S.now = r5(S.now + 1 / 12); goNow(); } };
   swap(card, `<p class="s num">${esc(name)}, ${clock(s)} to ${clock(until)}</p><h2 style="font-size:26px;margin:2px 0 4px">${esc(o.h || 'Time to stop')}</h2><p>${esc(p)}</p>${cut ? `<div class="cutbar num" aria-hidden="true">${bar(kind(b), s - b.s, dur(s - b.s))}${bar('rest', len, dur(len))}${bar(kind(b), left, dur(left))}</div>` : '<div style="height:16px"></div>'}<div class="stack"><button class="btn go" data-a="ok">${esc(o.yes || 'I’ve stopped')}</button>${o.more === null ? '' : `<button class="btn" data-a="five">${esc(o.more || '5 more minutes')}</button>`}</div>`);
 }
-async function moment(kindOf, x, o) { // everything that comes up by itself comes through here, except the adhaan
-  const p = prayerOn(); if (p) return hush(p); const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) kindOf === 'dot' ? dotIn() : kindOf === 'free' ? freeCard() : kindOf === 'stop' ? stopCard(x, o) : askCard(); }
+async function moment(kindOf, x, o) { // everything that comes up over another app comes through here, except the adhaan. The app itself starts none of these: a task begins, or you ask for an example
+  const p = prayerOn(); if (p) return hush(p); const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) kindOf === 'free' ? freeCard() : kindOf === 'stop' ? stopCard(x, o) : cur() && isleIn(taskFace(cur())); }

@@ -123,7 +123,7 @@ function seasonSheet() {
 }
 
 /* ---------- the adhaan: work closes, whatever it was. One line on where you stopped, and nothing else is asked ---------- */
-/* quiet from the adhaan until you say you're back. No check-in, dot, break card or to-do may come up while this gives a prayer. moment() asks it first */
+/* quiet from the adhaan until you say you're back. No task, break card or to-do may come up while this gives a prayer. moment() asks it first */
 const prayerOn = (t = S.now) => {
   if (!praying(S.who)) return null; const l = (S.plan[TODAY] || []).filter(b => b.k === 'pray' && b.s <= t + EPS_), p = l.sort((a, b) => a.s - b.s).at(-1);
   return p && (t < p.e - EPS_ || S.pray?.p === p.id && S.tour < 0) ? p : null;
@@ -132,11 +132,11 @@ const hush = p => toast(`It’s quiet for ${p.n}. Questions wait until you’re 
 const afterPrayer = t => Math.max(t, ...S.boxes.filter(b => b.k === 'pray' && b.e <= S.now + EPS_).map(b => b.e)); // time spent praying belongs to no box
 const running = p => S.boxes.find(b => worky(b) && b.s < p.s - EPS_ && Math.abs(b.e - p.s) < EPS_), restOfIt = (p, id) => S.boxes.find(b => b.part && b.s >= p.e - EPS_ && b.from === id);
 function adhaan() {
-  const p = cur(); if (p?.k !== 'pray') return; const b = running(p); fanTo(false); dotOut(); other.classList.add('ask'); hum(30);
+  const p = cur(); if (p?.k !== 'pray') return; const b = running(p); isleOut(); other.classList.add('ask'); hum(30);
   onCard = { ok: () => { const line = $('#sl')?.value.trim() || ''; if (b) { S.now = p.s; record(b); const a = S.acts.at(-1); if (line && a) S.lines[a.s] = line; } S.pray = { id: b?.id, line, p: p.id }; leave('Paused.', 'now'); } };
   swap(card, `<p class="s num">${clock(S.now)}</p><h2 style="font-size:28px;margin:2px 0 4px">${p.n}</h2><p>${b ? `${esc(nameOf(b))} pauses here. ` : ''}The congregation is at ${clock(p.at)}.</p>${b ? '<input class="in" id="sl" style="margin-top:18px" placeholder="Where did you stop?" aria-label="Where did you stop?" autocomplete="off" enterkeyhint="done">' : ''}<button class="btn go wide" style="margin-top:12px" data-a="ok">${b ? 'Pause here' : 'Go'}</button>`);
 }
-async function adhaanNow() { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run) adhaan(); }
+async function adhaanNow() { const me = ++run; openOther(); await wait(calm() ? 200 : 800); if (me === run && cur()?.k === 'pray') { S.pray = { id: running(cur())?.id, line: '', p: cur().id }; hum([60, 120, 60]); isleIn(isleSalah(cur())); } } // the bubble at the adhaan, or later in the prayer
 function prayNow(p) { // Now, while you're away
   const r = S.pray?.id && restOfIt(p, S.pray.id), line = S.pray?.line; pane.innerHTML = `<div data-e="top"><p class="nk">Paused for prayer</p><h2 style="font-size:28px">${p.n}</h2><p style="margin-top:6px"><span class="big num">${clock(p.at)}</span> <span class="s" style="font-size:16px">congregation</span></p></div>`
     + (r || line ? `<div class="chg" data-e="wait"><h3>${r ? `${esc(nameOf({ ...r, part: 0 }))} waits` : 'Where you stopped'}</h3><p style="margin-bottom:0">${line ? esc(line) : `${dur(r.e - r.s)} left`}</p></div>` : '')
@@ -146,7 +146,7 @@ function prayNow(p) { // Now, while you're away
 function backFrom(p, rest, line) { // the rest of your box, or what comes next
   const was = S.now, pray_ = S.pray, now_ = follows() ? r5(S.now) : Math.max(S.now, p.e), next = sortB().find(b => b.k !== 'pray' && b !== rest && b.s >= p.e - EPS_), undo = () => { S.now = was; S.pray = pray_; }; // an example moves on to the end of the prayer. By the clock, the prayer ends when you are back
   const take = b => { const back = keep_(), q = S.boxes.find(x => x.id === p.id); if (!follows()) S.now = now_; else if (q && S.now < q.e) q.e = Math.max(q.s + 1 / 60, S.now); S.pray = null; if (b && b.s > now_ + EPS_) { S.boxes = S.boxes.filter(x => x !== b); pack({ ...b, s: now_, e: r5(now_ + b.e - b.s) }, now_); } closeSheet(); again(); roll($('[data-e=top]', pane)); toast(b ? `${nameOf({ ...b, part: 0 })} ${b === rest ? 'goes on' : 'is next'}.` : 'Welcome back.', () => { undo(); back(); }); };
-  if (!rest || !next || next.s - p.e > 2) return take(rest || (next && next.s - p.e < 1 / 12 ? next : null));
+  if (quick || !rest || !next || next.s - p.e > 2) return take(rest || (next && next.s - p.e < 1 / 12 ? next : null));
   openSheet(top_('Welcome back', '', '') + `<div class="stack"><button class="opt long" data-a="rest"><span class="f">Go on with ${esc(nameOf({ ...rest, part: 0 }))}<small>${line ? esc(line) : `${dur(rest.e - rest.s)} left`}</small></span></button><button class="opt long" data-a="next"><span class="f">Start ${esc(nameOf(next))}<small>${dur(next.e - next.s)}${worky(rest) ? ', and the rest comes after it' : ''}</small></span></button></div>`, { rest: () => take(rest), next: () => take(next) });
 }
 
@@ -160,4 +160,4 @@ function adhaanDay() { // deep work that Zuhr falls into: planned in two parts, 
   salahDay(11, 13.25); const l = S.boxes.filter(b => !['msg', 'lunch', 'pm', 'pm2', 'msg2'].includes(b.role)), a = box(11.75, 13.25, 'web', 1), z = S.boxes.find(b => b.key === 'Z').e;
   S.boxes = [...l, box(10 + 11 / 12, 11 + 5 / 12, 'small'), a, { ...box(z, z + .5, 'web', 1), from: a.id, part: 1 }, { ...box(z + .5, z + 1, 'lunch') }, box(z + 1, z + 1.5, 'calls')]; sortB(); S.acts = S.acts.filter(q => q.s < 10.9).concat({ s: 10 + 11 / 12, e: 11 + 5 / 12, t: 'small', n: null, deep: 0 }); go('today', 'plan', true);
 }
-MOMENTS.push(['A winter day with Salah', () => salahDay(11, 8.75)], ['A Friday with Jumu’ah', () => salahDay(8, 11)], ['A summer day with Salah', () => salahDay(182, 7.5, { short: 'short' })], ['The nights get short', () => salahDay(182, 7.5)], ['The adhaan in the middle of deep work', () => { adhaanDay(); adhaanNow(); }]);
+MOMENTS.push(['A winter day with Salah', () => salahDay(11, 8.75)], ['A Friday with Jumu’ah', () => salahDay(8, 11)], ['A summer day with Salah', () => salahDay(182, 7.5, { short: 'short' })], ['The nights get short', () => salahDay(182, 7.5)], ['The adhaan in the middle of deep work', () => { adhaanDay(); adhaanNow(); }], ['During Salah', () => { adhaanDay(); S.now = 13.55; adhaanNow(); }]);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Deep work app prototype</title>
-<meta name="claude:search" content="A tappable phone prototype of a deep work planning app, with sample data and a guided tour. A person plans the day on a lined 24-hour notebook page by double tapping and gliding a finger down the hours, gives each box a task and marks it deep or shallow, answers a quiet check-in, sorts to-dos by urgent and important, writes a journal line next to the plan, and looks back at the week, month and goals. Each task has its own color: deep work is solid, shallow work is an outline.">
+<meta name="claude:search" content="A tappable phone prototype of a deep work planning app, with sample data and a guided tour. A person plans the day on a lined 24-hour notebook page by double tapping and gliding a finger down the hours, gives each box a task and marks it deep or shallow, sees the running task and its countdown in a bubble over other apps, sorts to-dos by urgent and important, writes a journal line next to the plan, and looks back at the week, month and goals. Each task has its own color: deep work is solid, shallow work is an outline.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..700&display=swap" rel="stylesheet">
@@ -43,9 +43,8 @@
   <div id="hero" aria-hidden="true"><i class="bx"></i></div>
   <div class="sheet" id="sheet" role="dialog" aria-label="Details"><div class="body"></div></div>
   <section id="other" aria-label="Another app, simulated">
-    <div class="fake"><p>Another app on your phone (simulated)</p><div id="lines"></div></div><div id="oscrim"></div><div id="fan"></div>
-    <button id="dot" aria-label="Quiet check-in"><i></i></button>
-    <div class="sheet" id="card" role="dialog" aria-label="Check-in"><div class="body"></div></div>
+    <div class="fake"><p>Another app on your phone (simulated)</p><div id="lines"></div></div><div id="oscrim"></div><div id="isle" role="group" tabindex="0"></div><div id="note" hidden></div>
+    <div class="sheet" id="card" role="dialog" aria-label="Answers"><div class="body"></div></div>
   </section>
   <section class="full" id="ask" aria-label="Question"></section>
   <section class="full" id="fold" aria-label="Day closed"></section>
