@@ -1,5 +1,5 @@
 /* The app's date and time against the phone's own, on a running emulator. Usage: node clock.mjs new.apk [the released version before it] */
-import { PKG, adb, sh, wait, check, note, shot, until, screen, attach, js, touch, setTop, errors, part, finish } from './lib.mjs';
+import { PKG, adb, sh, wait, check, note, shot, until, screen, attach, js, touch, setTop, errors, part, finish, root } from './lib.mjs';
 const [, , now, old] = process.argv, pad = v => String(v).padStart(2, '0');
 
 const set = async (day, time) => { const [y, m, d] = day.split('-'), [h, i, s = '00'] = time.split(':'); sh(`date ${m}${d}${h}${i}${y}.${s}`); await wait(400); };
@@ -11,7 +11,7 @@ const open = async () => { sh(`am start -W -n ${PKG}/.DesignActivity`); await wa
 const place = async () => { const top = await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136; setTop(top); };
 
 await part('clock', async () => {
-  adb('root'); await wait(2500); adb('wait-for-device'); sh('settings put global auto_time 0; settings put global auto_time_zone 0'); sh('cmd alarm set-timezone Asia/Karachi'); await wait(500);
+  await root(); sh('settings put global auto_time 0; settings put global auto_time_zone 0'); sh('cmd alarm set-timezone Asia/Karachi'); await wait(500);
   try { adb('uninstall', PKG); } catch {} await set('2026-12-30', '07:15:20'); note('the phone: ' + sh('date'));
 
   /* someone who set up their day in the version before finds a day of their own, on the real date */

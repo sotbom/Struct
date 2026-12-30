@@ -1,5 +1,5 @@
 /* The bubble on a running emulator: a real day from the page, the phone's clock moved to the moments that matter. Usage: node bubble.mjs app.apk */
-import { PKG, adb, sh, wait, check, note, shot, until, screen, find, tap, press, front, attach, js, touch, setTop, errors, part, finish, back, isle } from './lib.mjs';
+import { PKG, adb, sh, wait, check, note, shot, until, screen, find, tap, press, front, attach, js, touch, setTop, errors, part, finish, back, isle, root } from './lib.mjs';
 const Z = async (d, t) => { const [y, m, q] = d.split('-'), [h, i, s = '00'] = t.split(':'); sh(`date ${m}${q}${h}${i}${y}.${s}`); await wait(1200); }, D = '2026-12-30';
 const open = async () => { sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(1500); }, dialer = async () => { sh('am start -W -a android.intent.action.DIAL'); await wait(900); };
 const said = t => until(() => find(t), 9000), zen = () => sh('settings get global zen_mode'), ringer = () => sh('dumpsys audio').match(/Ringer mode:[\s\S]*?- mode \(internal\) = (\w+)/)?.[1], note_ = () => sh(`dumpsys notification --noredact`).includes(`pkg=${PKG}`);
@@ -8,7 +8,7 @@ const hm = h => { const s = Math.round(h * 3600), p = v => String(v).padStart(2,
 const quick = async p => { if (p) tap(p); await wait(1000); }, settle = () => wait(6500), swipeAway = async p => { sh(`input swipe ${p.x} ${p.y} ${p.x} ${Math.max(5, p.y - 260)} 120`); await wait(1200); };
 
 await part('bubble', async () => {
-  adb('root'); await wait(2500); adb('wait-for-device'); sh('settings put global auto_time 0; settings put global auto_time_zone 0; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1'); sh('cmd alarm set-timezone Asia/Karachi'); await Z(D, '09:40:00');
+  await root(); sh('settings put global auto_time 0; settings put global auto_time_zone 0; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1'); sh('cmd alarm set-timezone Asia/Karachi'); await Z(D, '09:40:00');
   try { adb('uninstall', PKG); } catch {} check('installs', /Success/.test(adb('install', process.argv[2]))); sh('logcat -c'); sh('cmd audio set-ringer-mode VIBRATE || true');
   const place = async () => setTop(await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136);
   await open(); await attach(); await place(); await wait(2500); await touch('[data-w=skip]'); await wait(1500); sh(`am force-stop ${PKG}`); await open(); await attach(); await wait(1500);
@@ -51,7 +51,7 @@ await part('bubble', async () => {
   await until(() => isle()?.w < 600, 25000); await quick(isle()); shot('asr-back'); await press('I’m back'); check('back early, the sound returns at once', await until(() => zen() === '0', 6000)); { const i = P.find(p => p.n === 'Isha'); const e = P.find(p => p.n === 'Maghrib'); note(`Isha ${hm(i.a / 60)}, Maghrib ${hm(e.a / 60)}`); await Z(D, hm((i.a - i.w) / 60 + 1 / 60)); await until(() => zen() !== '0', 12000); await wait(4500); sh('cmd audio set-ringer-mode NORMAL || true'); await wait(2500); shot('sound-on-again'); check('switching the sound on yourself wins, and the bubble says so', ringer() === 'NORMAL' && !!find('Isha. Until'), `${ringer()} zen ${zen()}`); await Z(D, hm(i.e / 60 + 1 / 60)); await wait(3000); check('and your change stays', ringer() === 'NORMAL', ringer()); }
 
   /* a restart in the middle of Maghrib */
-  const g = P.find(p => p.n === 'Maghrib'); await Z(D, hm(g.a / 60 + 1 / 60)); check('Maghrib is silent', await until(() => zen() !== '0', 12000)); sh('settings put system screen_off_timeout 1800000'); adb('reboot'); await wait(8000); adb('wait-for-device'); await until(() => { try { return sh('getprop sys.boot_completed') === '1'; } catch { return false; } }, 90000); await wait(12000); try { adb('root'); } catch {} await wait(2500); adb('wait-for-device'); sh('wm dismiss-keyguard'); note('after the restart: ' + sh('date') + `, zen ${zen()}`);
+  const g = P.find(p => p.n === 'Maghrib'); await Z(D, hm(g.a / 60 + 1 / 60)); check('Maghrib is silent', await until(() => zen() !== '0', 12000)); sh('settings put system screen_off_timeout 1800000'); adb('reboot'); await wait(8000); adb('wait-for-device'); await until(() => { try { return sh('getprop sys.boot_completed') === '1'; } catch { return false; } }, 90000); await wait(12000); await root(); sh('wm dismiss-keyguard'); note('after the restart: ' + sh('date') + `, zen ${zen()}`);
   check('the bubble is back after a restart', !!await until(alive, 60000)); await dialer(); shot('restarted'); await Z(D, hm(g.e / 60 + 1 / 60)); check('and the sound comes back after Maghrib', await until(() => zen() === '0', 20000), zen());
 
   /* the dark */

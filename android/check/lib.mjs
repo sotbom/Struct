@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'; import { mkdirSync, writeFile
 export const PKG = 'com.sotbom.struct.test', K = 2, out = [], bad = [];
 export const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28 }), sh = c => adb('shell', c).trim();
 export const wait = ms => new Promise(r => setTimeout(r, ms));
+export const root = async () => { for (let i = 0; i < 6; i++) { try { adb('root'); await wait(2500); adb('wait-for-device'); if (sh('id -u') === '0') return; } catch {} await wait(4000); } };
 export const check = (what, ok, more = '') => { const l = `${ok ? 'ok  ' : 'FAIL'} ${what} ${more}`; console.log(l); out.push(l); if (!ok) bad.push(what); };
 export const note = t => { console.log('     ' + t); out.push('     ' + t); };
 mkdirSync('pictures', { recursive: true }); let n = Number(process.env.FIRST_PICTURE ?? 0);

@@ -15,7 +15,7 @@ adb('reverse', 'tcp:8099', 'tcp:8099'); sh('settings put global hide_error_dialo
 
 await part('new pages', async () => {
   try { adb('uninstall', PKG); } catch {} adb('install', `${dir}/90001.apk`); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); await open(); await attach();
-  setTop(await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136); await wait(1500); await touch('[data-w=skip]'); await wait(1500); await js('() => window.Shell.seen()');
+  setTop(await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136); await wait(1500); await touch('[data-w=skip]'); await wait(1500); await js('() => window.Shell.seen()'); await wait(1500);
   check('it starts with the pages it came with', await mark() === 'built in');
 
   now = 'stranger'; await cold(); await wait(9000); await attach(); check('pages signed by someone else are refused', await mark() === 'built in' && asked('pages.json') > 0 && !asked('pages-90012'));
@@ -31,12 +31,12 @@ await part('new pages', async () => {
 
   /* pages that don't work. A lower number than the ones in use is refused, so these start on a fresh app */
   now = 'broken'; await cold(); await wait(9000); await attach(); check('older pages are refused', await mark() === '90016' && !asked('pages-90014'));
-  sh(`pm clear ${PKG}`); await open(); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(1200); await js('() => window.Shell.seen()');
+  sh(`pm clear ${PKG}`); await open(); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(1200); await js('() => window.Shell.seen()'); await wait(1500);
   await cold(); await until(() => asked('pages-90014') > 0, 15000); await wait(9000); await attach(); check('pages with a mistake give way to the ones before', await mark() === 'built in' && await js(`() => document.querySelector('#pane').childElementCount > 0`)); shot('pages-broken');
   const before = asked('pages-90014'); await cold(); await wait(8000); check('and are not fetched again', asked('pages-90014') === before);
   now = 'stuck'; await cold(); await until(() => asked('pages-90015') > 0, 15000); await wait(24000); check('pages that hang do too', await comes('built in') && await js(`() => document.querySelector('#pane').childElementCount > 0`)); shot('pages-stuck');
   now = 'last'; await cold(); check('later good ones come through again', await comes('90016'));
-  sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1000); check('Struct tests names the design', !!await until(() => /with the design of 0\.1\.90016/.test(screen()), 8000)); for (let i = 0; i < 3; i++) { sh('input swipe 360 1300 360 300 200'); await wait(400); } shot('pages-list');
+  sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1000); for (let i = 0; i < 3; i++) { sh('input swipe 360 1300 360 300 200'); await wait(400); } check('Struct tests names the design', !!await until(() => /with the design of 0\.1\.90016/.test(screen()), 8000)); shot('pages-list');
   const what = [...new Set(seen)]; note('everything it asked for: ' + what.join(' | ')); check('it sends nothing about the phone', what.every(s => /^GET \/(latest\.json|pages\.json|pages-\d+\.zip) Struct$/.test(s)));
   const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG)); check('no crash', !crash.length, crash.slice(0, 3).join(' | '));
 });

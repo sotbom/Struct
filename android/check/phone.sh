@@ -13,7 +13,7 @@ printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=320 skin.name=7
 echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; adb="$ANDROID_HOME/platform-tools/adb"
 nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
 for i in $(seq 120); do
-  [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0
+  [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && { sleep 20; "$adb" wait-for-device; exit 0; } # it is busy for a while after its first start
   kill -0 $! 2>/dev/null || break; sleep 2
 done
 tail -40 emulator.log; df -h .; exit 1
