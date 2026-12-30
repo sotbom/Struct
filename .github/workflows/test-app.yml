@@ -1,12 +1,12 @@
 name: Test app
 
 # Builds the Android test app from android/ and the design in prototype/, tries it on an Android 15 emulator,
-# and puts it in a pre-release. The pre-release is only made from main. A change to the design alone starts nothing:
-# run this by hand when a design version is ready for phones.
+# and sends it to the installed apps, from main only. When only the design changed since the last version, its pages go out
+# by themselves and nothing is installed. When the app changed too, a pre-release goes out.
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["android/**", "!**/*.md", ".github/workflows/test-app.yml"]
+    paths: ["android/**", "prototype/**", "!prototype/tests/**", "!prototype/look/**", "!**/*.md", ".github/workflows/test-app.yml"]
   workflow_dispatch:
     inputs:
       notes:
@@ -28,9 +28,19 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       lasting: ${{ steps.key.outputs.lasting }}
+      only_pages: ${{ steps.what.outputs.only_pages }}
+      last: ${{ steps.what.outputs.last }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      # Compared with the version that phones have: did anything change that is part of the app and not of the design?
+      - name: What changed
+        id: what
+        run: |
+          last=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/updates/latest.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])" || echo 0)
+          only=false; if [ "$last" != 0 ] && git diff --quiet "test-0.1.$last" HEAD -- android/app android/*.kts android/gradle android/gradle.properties; then only=true; fi
+          echo "last=$last" >> "$GITHUB_OUTPUT"; echo "only_pages=$only" >> "$GITHUB_OUTPUT"; echo "Last version $last, only the design changed: $only"
       - name: Make the test key
         id: key
         env:
@@ -39,9 +49,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install cryptography==46.0.3
           echo "lasting=$([ -n "$TEST_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           password=$(openssl rand -hex 24); echo "::add-mask::$password"
-          "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/test.p12" "$password"
-          TEST_KEY= "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/spare.p12" "$password"
-          TEST_KEY= "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/stranger.p12" "$password"
+          key() { "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/$1.p12" "$password" "$RUNNER_TEMP/$1.pem" | tee /dev/stderr | tail -1; }
+          set -o pipefail; a=$(key test); b=$(TEST_KEY= key spare); TEST_KEY= key stranger; echo "PAGES_KEY=$a" >> "$GITHUB_ENV"; echo "SPARE_KEY=$b" >> "$GITHUB_ENV"
           { echo "KEYSTORE=$RUNNER_TEMP/test.p12"; echo "KEYSTORE_PASSWORD=$password"; echo "JAVA_HOME=$JAVA_HOME_17_X64"; } >> "$GITHUB_ENV"
       - name: Build
         working-directory: android
@@ -51,21 +60,33 @@ jobs:
           mkdir out && cp android/app/build/outputs/apk/release/app-release.apk "out/struct-test-0.1.$BUILD_NUMBER.apk"
           python3 android/check/file.py out/*.apk
           sha256sum out/*.apk
+          "$RUNNER_TEMP/v/bin/python" android/pages.py "$RUNNER_TEMP/test.pem" "$BUILD_NUMBER" "${{ steps.what.outputs.last }}" "https://github.com/$GITHUB_REPOSITORY/releases/download/updates/pages-$BUILD_NUMBER.zip" pages
+        env:
+          NOTES: ${{ inputs.notes }}
       # Two versions that look for updates on the emulator's own computer, and one signed by someone else.
       # They never carry the lasting key
       - name: Build an old and a new version for the update check
         run: |
           mkdir pair; tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for v in 90001 90002 90003; do
-            (cd android && KEYSTORE="$RUNNER_TEMP/spare.p12" BUILD_NUMBER=$v UPDATE_ADDRESS=http://127.0.0.1:8099/latest.json sh gradlew --no-daemon -q :app:assembleRelease)
+            (cd android && KEYSTORE="$RUNNER_TEMP/spare.p12" PAGES_KEY="$SPARE_KEY" BUILD_NUMBER=$v UPDATE_ADDRESS=http://127.0.0.1:8099/latest.json sh gradlew --no-daemon -q :app:assembleRelease)
             cp android/app/build/outputs/apk/release/app-release.apk pair/$v.apk
           done
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/stranger.p12" --ks-pass env:KEYSTORE_PASSWORD pair/90003.apk
-          rm -f "$RUNNER_TEMP"/*.p12 pair/*.idsig
+          # and new pages for the first of them: good, broken, empty, signed by someone else, for a newer app, and good again
+          sign() { "$RUNNER_TEMP/v/bin/python" android/pages.py "$RUNNER_TEMP/$1.pem" "$2" "$3" "http://127.0.0.1:8099/pages-$2.zip" "pair/$4" design; }
+          mark() { rm -rf design; cp -r prototype design; echo "$1" >> design/js/base.js; }
+          mark "document.documentElement.dataset.pages = '90011';"; sign spare 90011 90001 good; sign stranger 90012 90001 stranger; sign spare 90013 90002 newer
+          mark "throw new Error('broken on purpose');"; sign spare 90014 90001 broken
+          mark "document.addEventListener('DOMContentLoaded', () => { for (;;); });"; sign spare 90015 90001 stuck
+          mark "document.documentElement.dataset.pages = '90016';"; sign spare 90016 90001 last
+          rm -rf design "$RUNNER_TEMP"/*.p12 "$RUNNER_TEMP"/*.pem pair/*.idsig
       - uses: actions/upload-artifact@v5
         with: { name: app, path: out/*.apk, if-no-files-found: error }
       - uses: actions/upload-artifact@v5
-        with: { name: pair, path: pair/*.apk, if-no-files-found: error }
+        with: { name: pair, path: pair, if-no-files-found: error }
+      - uses: actions/upload-artifact@v5
+        with: { name: pages, path: pages, if-no-files-found: error }
 
   phone:
     needs: build
@@ -84,6 +105,9 @@ jobs:
       - name: Try an update on it
         if: always()
         run: node android/check/update.mjs pair
+      - name: Try new pages without an install
+        if: always()
+        run: node android/check/pages.mjs pair
       # These two come last, because they change the phone's date
       - name: Try the bubble through a day
         if: always()
@@ -104,7 +128,7 @@ jobs:
   # Only with the lasting key, because phones refuse an update with another signature
   release:
     needs: [build, phone]
-    if: github.ref == 'refs/heads/main' && needs.build.outputs.lasting == 'true'
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.lasting == 'true' && needs.build.outputs.only_pages != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -131,6 +155,40 @@ jobs:
         run: |
           gh release view updates > /dev/null 2>&1 || gh release create updates --target "$GITHUB_SHA" --prerelease --title "Update list" --notes "The app reads this to learn about a new version. There is nothing to download here."
           gh release upload updates latest.json --clobber
+
+  # Only the design changed: its pages take the place of the ones in the installed apps
+  pages:
+    needs: [build, phone]
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.lasting == 'true' && needs.build.outputs.only_pages == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: pages, path: pages }
+      # The pages first, then the note that names them, so that no phone looks for something that isn't there yet
+      - run: gh release upload updates pages/pages-*.zip --clobber && gh release upload updates pages/pages.json --clobber
+      - name: Keep the last three
+        run: gh release view updates --json assets --jq '.assets[].name' | grep -E '^pages-[0-9]+\.zip$' | sort -V | head -n -3 | xargs -r -n1 gh release delete-asset updates --yes
+
+  # The installed version, as people have it, finds the new pages on GitHub and opens them
+  pages_arrive:
+    needs: [build, pages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: curl -fsSL -o app.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/test-0.1.${{ needs.build.outputs.last }}/struct-test-0.1.${{ needs.build.outputs.last }}.apk"
+      - name: Start an Android 15 phone
+        run: bash android/check/phone.sh
+      - name: Wait for the pages to arrive
+        run: node android/check/pages-arrive.mjs app.apk "$BUILD_NUMBER"
+      - name: Pictures as text
+        if: always()
+        run: bash android/check/pictures.sh
 
   # The real thing, end to end: the version before this one, as people have it, finds this one on GitHub and installs it
   arrives:

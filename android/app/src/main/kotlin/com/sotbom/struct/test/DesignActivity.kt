@@ -6,6 +6,9 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
+import java.io.File
+import android.os.Looper
+import android.os.Handler
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowInsets
@@ -56,6 +59,7 @@ class DesignActivity : Activity() {
         val since = SystemClock.elapsedRealtime()
         // only as you open the app. Later it would land under your finger, so then it waits for the next time
         Updates.check(this) { if (it != null && active && card == null && SystemClock.elapsedRealtime() - since < 5_000) show(UpdateCard(this, null, ::hide)) }
+        renew(false)
     }
     override fun onStart() { super.onStart(); Updates.screens++; active = true; inFront = true }
     // a task that began while you were changing the day opens its bubble as you leave
@@ -64,14 +68,27 @@ class DesignActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, asked: Array<out String>, got: IntArray) { super.onRequestPermissionsResult(code, asked, got); tell("shellSteps"); BubbleService.look(this) }
     /** Calls one of the functions that shell.js gives the page */
     private fun tell(name: String) = runOnUiThread { web?.evaluateJavascript("window.$name && $name()", null) }
+    /** New pages wait. They open right away while the page is as it opened. With boxes of yours on it, Struct asks first, because they go with a restart */
+    private fun renew(quiet: Boolean) {
+        val v = Pages.ready(this) ?: return; val w = web ?: return; if (card != null || !active) return
+        w.evaluateJavascript("window.shellFree ? shellFree() : 'busy'") { r -> if (web !== w || card != null || !active) return@evaluateJavascript
+            if (r == "\"busy\"") { hand.removeCallbacks(again); hand.postDelayed(again, 3_000) } else if (r == "\"free\"") reopen() else if (r == "\"yours\"" && !quiet && offered != v) { offered = v; show(UpdateCard(this, null, ::hide) { hide(); reopen() }) } }
+    }
+    private fun reopen() { val old = web; web = null; open(); old?.let { it.bringToFront(); it.animate().alpha(0f).setDuration(260).withEndAction { frame.removeView(it); it.destroy() }.start() } }
+    private fun giveUp(why: String, stuck: Boolean = false) {
+        hand.removeCallbacks(late); if (!Pages.trial(this)) return; Pages.failed(this, why)
+        // a page that hangs takes its whole process with it, so that has to end first. Local.onRenderProcessGone then opens the page again
+        if (!stuck || web?.webViewRenderProcess?.terminate() != true) reopen()
+    }
+    private val hand = Handler(Looper.getMainLooper()); private val late = Runnable { giveUp("It didn’t open in time.", true) }; private val again = Runnable { renew(true) }; private var offered = 0L; private var root: File? = null
     private fun show(c: UpdateCard) { card = c; frame.addView(c, FrameLayout.LayoutParams(MATCH, MATCH)) }
     private fun hide() { card?.let { frame.removeView(it) }; card = null }
 
-    override fun onDestroy() { web?.let { frame.removeView(it); it.destroy() }; web = null; if (me === this) me = null; super.onDestroy() }
+    override fun onDestroy() { hand.removeCallbacksAndMessages(null); web?.let { frame.removeView(it); it.destroy() }; web = null; if (me === this) me = null; super.onDestroy() }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun open() {
-        val w = WebView(this)
+        root = Pages.start(this); if (Pages.trial(this)) hand.postDelayed(late, 20_000); val w = WebView(this)
         w.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -108,6 +125,9 @@ class DesignActivity : Activity() {
         @JavascriptInterface fun allow(id: String) = runOnUiThread { Steps.open(this@DesignActivity, id) }
         @JavascriptInterface fun turn(on: Boolean) = runOnUiThread { BubbleService.switch(this@DesignActivity, on) }
         @JavascriptInterface fun example(kind: String) = runOnUiThread { BubbleService.example(this@DesignActivity, kind) }
+        /* the design's own pages: they say that they opened well, or what went wrong */
+        @JavascriptInterface fun opened() = runOnUiThread { hand.removeCallbacks(late); if (Pages.opened(this@DesignActivity)) tell("shellNew") else renew(true) }
+        @JavascriptInterface fun broken(why: String) = runOnUiThread { giveUp(why) }
         @JavascriptInterface fun planning(on: Boolean) = runOnUiThread { planning = on; guardEdges() }
     }
 
@@ -139,15 +159,21 @@ class DesignActivity : Activity() {
                 ?: WebResourceResponse("text/plain", "utf-8", 404, "Not in the app", emptyMap(), "".byteInputStream())
         }
 
+        /** The downloaded pages if there are any, else the ones that came with the app. The shell always comes with the app */
+        private fun page(path: String): java.io.InputStream {
+            val r = root; if (r == null || !path.startsWith("prototype/")) return assets.open(path)
+            val f = File(r, path.removePrefix("prototype/")).canonicalFile; require(f.path.startsWith(r.canonicalPath + File.separator)); return f.inputStream()
+        }
+
         private fun file(path: String): WebResourceResponse {
             val type = when (path.substringAfterLast('.')) {
                 "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "woff2" -> "font/woff2"; "svg" -> "image/svg+xml"
                 else -> "application/octet-stream"
             }
             val data = if (path == "prototype/index.html") {
-                val html = assets.open(path).reader().use { it.readText() }
+                val html = page(path).reader().use { it.readText() }
                 html.replaceFirst("<head>", "<head><script src=\"/shell/shell.js\"></script>").byteInputStream()
-            } else assets.open(path)
+            } else page(path)
             return WebResourceResponse(type, if (type.startsWith("text")) "utf-8" else null, 200, "OK",
                 mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store", "Content-Security-Policy" to WALL), data)
         }
@@ -176,6 +202,7 @@ class DesignActivity : Activity() {
     companion object {
         private var me: DesignActivity? = null
         var inFront = false; private set
+        fun pages() { me?.renew(true) }
         fun answered() { me?.tell("shellSaid") }
         fun back() { me?.tell("shellPrayed") }
 

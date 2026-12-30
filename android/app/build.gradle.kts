@@ -17,6 +17,8 @@ android {
         versionCode = build
         versionName = "0.1.$build"
         buildConfigField("String", "UPDATE_ADDRESS", "\"$updates\"")
+        // the public half of the key that signs new pages. See ../pages.py
+        buildConfigField("String", "PAGES_KEY", "\"${providers.environmentVariable("PAGES_KEY").orNull.orEmpty()}\"")
         manifestPlaceholders["cleartext"] = updates.startsWith("http://")
     }
     buildFeatures { buildConfig = true }

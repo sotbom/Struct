@@ -14,7 +14,7 @@ fun Activity.allowUpdates() = startActivity(Intent(Settings.ACTION_MANAGE_UNKNOW
 
 /** Rises over the design when a new version is there, and once after an update to say what changed */
 @SuppressLint("ViewConstructor", "SetTextI18n")
-class UpdateCard(private val home: Activity, private val news: Pair<String, String>?, private val closed: () -> Unit) : FrameLayout(home) {
+class UpdateCard(private val home: Activity, private val news: Pair<String, String>?, private val closed: () -> Unit, private val restart: (() -> Unit)? = null) : FrameLayout(home) {
     private val look = Look(home)
     private val sheet = LinearLayout(home).apply { orientation = LinearLayout.VERTICAL; background = rounded(look.raise, home.dp(24)); isClickable = true; val p = home.dp(18); setPadding(p, home.dp(20), p, p) }
     private val dim = View(home).apply { setBackgroundColor(0x66041012); alpha = 0f; setOnClickListener { close() } }
@@ -43,6 +43,10 @@ class UpdateCard(private val home: Activity, private val news: Pair<String, Stri
         fun text(t: String, size: Int, color: Int, weight: Int = 400, bottom: Int = 14) = sheet.addView(home.words(t, size, color, weight), LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = home.dp(bottom) })
         fun button(t: String, main: Boolean, tap: () -> Unit) = sheet.addView(home.button(t, if (main) look.bg else look.ink, if (main) look.ink else look.soft, tap), LinearLayout.LayoutParams(MATCH, home.dp(52)).apply { topMargin = home.dp(8) })
         if (news != null) { text("Updated to ${news.first}", 23, look.ink, 600); if (news.second.isNotEmpty()) text(news.second, 16, look.mute); return button("OK", true) { close() } }
+        if (restart != null) {
+            text("A new design is ready", 23, look.ink, 600); text("Struct opens again with it, and nothing is installed. The boxes you made on this page go with it, so finish here first if you need them. The bubble keeps your plan.", 16, look.mute)
+            button("Open it now", true) { restart.invoke() }; return button("Later", false) { close() }
+        }
         val n = Updates.found ?: return
         text("Version ${n.name} is ready", 23, look.ink, 600)
         if (n.notes.isNotEmpty()) text(n.notes, 16, look.mute)

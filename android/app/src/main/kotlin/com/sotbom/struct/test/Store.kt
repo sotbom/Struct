@@ -93,6 +93,9 @@ class Store(c: Context) {
                 "killed" -> "$at, back again" to "The phone closed the bubble at ${clock(o.getLong("when"))}. ${o.getString("why")}"
                 "boot" -> "$at, phone restarted" to "The bubble came back by itself."
                 "update" -> "$at, app updated" to "The bubble carried on."
+                "pages" -> "$at, new design" to "Pages 0.1.${o.optLong("v")} opened. Nothing was installed."
+                "badpages" -> "$at, design put back" to "Pages 0.1.${o.optLong("v")} didn’t open, so the ones before are back. ${o.optString("why")}"
+                "pagesno" -> "$at, new design refused" to o.optString("why")
                 else -> at to o.getString("k")
             }
         }

@@ -18,15 +18,17 @@ Struct hands the next seven days to the bubble each time something changes. That
 
 The app updates itself. It reads one small file, `latest.json`, when you open it and a few times a day. When that names a newer version, the app fetches it, checks its size, checksum and signature, and installs it. Android needs one switch for that, once. Phones that don't allow it without a tap ask for one.
 
+When only the design changed, nothing is installed. The app reads a second small file, `pages.json`, fetches the new pages and opens them in place of the old ones, like a web page. It takes only pages that this repo's build signed, that are newer than the ones it has, and that fit the app. If new pages don't open, the ones before come back and that version isn't tried again. While you have boxes on the page, it asks before it opens new ones, because the page starts empty then.
+
 This is the only thing it uses the internet for, and it sends nothing about you or the phone. The design's own page is cut off from the internet.
 
 ## How a build happens
 
-[The workflow](../.github/workflows/test-app.yml) builds the app, checks the finished file, tries it on an Android 15 emulator and keeps the pictures. From `main`, it then goes into a [pre-release](https://github.com/sotbom/struct/releases), and installed apps learn about it. The design is taken from `prototype/` during the build, so a new version of it only needs a new build. Start one by hand: Actions, Test app, Run workflow. What you write there about the version is what the app shows.
+[The workflow](../.github/workflows/test-app.yml) builds the app, checks the finished file, tries it on an Android 15 emulator and keeps the pictures. From `main`, the workflow then looks at what changed since the last version. If it was only `prototype/`, it sends out the [signed pages](pages.py). Otherwise the app goes into a [pre-release](https://github.com/sotbom/struct/releases), and installed apps learn about it. The design is taken from `prototype/` during the build. A push to `main` that changes it starts one. To start one by hand: Actions, Test app, Run workflow. What you write there about the version is what the app shows.
 
 ## The signature
 
-Android installs an update only when it has the same signature as the app that's there. This repo is public, so no key is in it. Instead, [key.py](key.py) makes the key from a repo secret named `TEST_KEY`: any random text of 40 characters or more, always the same one. Without that secret nothing is released, because phones would refuse the update. Changing it has the same effect, so keep a copy.
+Android installs an update only when it has the same signature as the app that's there. This repo is public, so no key is in it. Instead, [key.py](key.py) makes the key from a repo secret named `TEST_KEY`: any random text of 40 characters or more, always the same one. A second key for the pages comes from the same secret, and only its public half is in the app. Without that secret nothing is released, because phones would refuse the update. Changing it has the same effect, so keep a copy.
 
 The finished app will get a real key of its own.
 

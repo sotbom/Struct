@@ -70,7 +70,7 @@ class TestsActivity : Activity() {
             Updates.Step.CHECKING -> "Looking for a new version."
             Updates.Step.DOWNLOADING -> "Downloading ${new?.name}, ${Updates.percent}%"
             Updates.Step.INSTALLING -> "Installing ${new?.name}. Struct closes and opens again."
-            else -> Updates.problem ?: if (new != null) "Version ${new.name} is ready." else "This is version ${BuildConfig.VERSION_NAME}." + if (at > 0) " It was the newest at ${Store.clock(at)}." else ""
+            else -> Updates.problem ?: if (new != null) "Version ${new.name} is ready." else "This is version ${BuildConfig.VERSION_NAME}" + (Pages.version(this).let { if (it > BuildConfig.VERSION_CODE) ", with the design of 0.1.$it." else "." }) + if (at > 0) " It was the newest at ${Store.clock(at)}." else ""
         }, 17, look.ink, 600)
         if (Updates.step == Updates.Step.IDLE) page.addView(when {
             new == null -> button("Check now", look.ink, look.soft) { Updates.check(this) }

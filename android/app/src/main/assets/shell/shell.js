@@ -32,6 +32,18 @@
     return false;
   };
 
+  /* The pages may be newer than the app. They say once that they opened well, or what went wrong, and then the app goes back to the ones before */
+  let fine = false, first_ = ''; const made = () => JSON.stringify([S.plan, S.acts.filter(a => !a.said), S.lines, S.todos, S.who, TASKS.length, S.tab === 'today']);
+  addEventListener('error', e => { if (!fine) Shell.broken(String(e.message || `${e.target?.src || e.target?.href || 'a file'} is missing`)); }, true);
+  addEventListener('load', () => setTimeout(() => {
+    const ok = typeof S === 'object' && [typeof noteSaid, typeof backNow, typeof isleTo, typeof reset].every(t => t === 'function') && (shown($('#welcome')) || $('#pane')?.childElementCount > 0);
+    if (!ok) return Shell.broken('The page stayed empty.'); fine = true; first_ = made(); Shell.opened();
+  }, 700));
+  let hands = 0; for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { hands = performance.now(); }, true);
+  /* may the page be opened anew? free: nothing of yours would go. yours: there is something. busy: you're in the middle of it */
+  window.shellFree = () => !fine || S.tour >= 0 || inHand() || shown($('#rout')) || hands && performance.now() - hands < 1500 ? 'busy' : first_ === made() ? 'free' : 'yours';
+  window.shellNew = () => setTimeout(() => toast('The design is updated.'), 500);
+
   addEventListener('DOMContentLoaded', () => {
     const app = $('#app'), look = () => Shell.look(getComputedStyle(app).backgroundColor), plan = () => Shell.planning(!!$('#pane .armed'));
     look(); plan();

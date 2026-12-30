@@ -72,9 +72,11 @@ object Updates {
         val app = c.applicationContext
         work.execute {
             val n = runCatching { look(app) }
+            // only the design changed: its pages come by themselves. A whole new version brings its own
+            val pages = if (n.isSuccess && n.getOrNull() == null) runCatching { Pages.fetch(app) { open(it).inputStream } }.onFailure { Log.i("StructUpdate", "pages: ${it.message}"); if (it is Refused) Store(app).add("pagesno", "why" to it.message.orEmpty()) }.getOrDefault(false) else false
             main.post { if (n.isSuccess) found = n.getOrNull() }
             now(Step.IDLE, n.exceptionOrNull()?.let(::words))
-            main.post { then(n.getOrNull()) }
+            main.post { then(n.getOrNull()); if (pages) DesignActivity.pages() }
         }
     }
 
