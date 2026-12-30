@@ -1,0 +1,24 @@
+name: Look at day and night
+# Opens the day and night page at phone size and prints its pictures into the log as text
+on:
+  push:
+    branches: ['claude/project-thread-li5ma0']
+    paths: ['day-and-night/**', '.github/workflows/day-and-night.yml']
+permissions:
+  contents: read
+concurrency:
+  group: day-and-night
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund playwright-core@1.60.0
+        working-directory: day-and-night/look
+      - run: node shots.js
+        working-directory: day-and-night/look
