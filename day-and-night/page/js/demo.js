@@ -8,8 +8,9 @@ const acts = h => { S.acts = S.boxes.filter(b => b.k !== 'pray' && b.s < h).map(
 function fresh(h) {
   const tab = S.tab, sub = S.sub[tab]; quiet(); welcome.classList.remove('on'); store('dw-tour', '1'); SKY.city = cityNow() || null; SKY.on = D.on; SKY.face = D.face; SKY.phone = D.phone; root.dataset.phone = D.phone;
   reset(h ?? 9, D.n); useRoutine({ ...Routine.fresh(), w: 'free', p: 'home', owl: D.owl, salah: D.salah, short: 'usual', city: cityNow() || 'Karachi' }, D.n);
+  if (wd(TODAY) > 4) S.boxes = S.plan[TODAY + 7 - wd(TODAY)].map(b => ({ ...b, id: b.id + 'w' })); // the sample shows a workday, also at a weekend
   const names = { d1: 'prop', d2: 'web' }; for (const b of S.boxes) { const k = names[(b.role || '').replace(/\d+$/, m => m[0] || '').slice(0, 2)]; if (k && b.deep) { b.t = k; delete b.c; b.n = null; } }
-  if (!D.owl && !S.boxes.some(b => b.s >= 21.4 && b.k !== 'pray')) { const a = Math.max(21.5, S.boxes.at(-1).e); S.boxes = [...S.boxes, box(a, a + 1.5, 'read', 1)]; sortB(); }
+  if (!D.owl && !S.boxes.some(b => b.s >= 21.4 && b.k !== 'pray')) { const a = Math.max(21.5, S.boxes.at(-1)?.e ?? 0); S.boxes = [...S.boxes, box(a, a + 1.5, 'read', 1)]; sortB(); }
   const O = dayFrom(); if (h === undefined) h = first ? Sun.day(TODAY, skyPlace(), zone(TODAY)).set - 1 : realTime()[1]; first = false; if (h < O) h += 24; if (h >= O + 24) h -= 24; D.h = h; S.now = h; acts(h); go(tab, sub, true); track(); time(h, true); if (D.view === 'bubble') { D.view = 'app'; view('bubble'); }
 }
 /* ---------- the bubble and the notification at this hour ---------- */
