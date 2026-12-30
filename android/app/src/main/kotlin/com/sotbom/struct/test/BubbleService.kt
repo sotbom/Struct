@@ -118,10 +118,10 @@ class BubbleService : Service(), Island.Acts {
         var title = when (n.phase) { Phase.FREE -> "Free time"; Phase.DONE -> "${n.ended?.name} has ended"; Phase.NONE -> "Struct"; else -> b!!.name }
         val about = when (n.phase) {
             Phase.TASK -> "${long(b!!.end - b.start)}, until ${Store.clock(b.end)}"; Phase.FREE -> "Until ${Store.clock(n.until)}"; Phase.DONE -> "Nothing more is planned today"; Phase.NONE -> "Getting your day"
-            Phase.ADHAAN -> "Make wudu. Congregation at ${Store.clock(b!!.stand)}"; Phase.SALAH -> if (Quiet.holds(this, store)) "The phone is silent until ${Store.clock(b!!.end)}" else "Until ${Store.clock(b!!.end)}"
-        }.let { if (what == "else" || what == "break") "Instead of $title, until ${Store.clock(n.until)}" else it }
+            Phase.ADHAAN -> "Time for wudu"; Phase.SALAH -> if (Quiet.holds(this, store)) "Silent until ${Store.clock(b!!.end)}" else "Until ${Store.clock(b!!.end)}"
+        }.let { if (what == "else" || what == "break") "Until ${Store.clock(n.until)}" else it } // short, because the countdown needs the room
         if (what == "else") title = said.optString("n"); if (what == "break") title = "On a break"
-        val then = n.next?.takeIf { n.phase != Phase.DONE && n.phase != Phase.NONE }?.let { "Next: ${it.name} at ${Store.clock(it.start)}" }
+        val then = if (n.phase == Phase.ADHAAN) "Congregation at ${Store.clock(b!!.stand)}" else n.next?.takeIf { n.phase != Phase.DONE && n.phase != Phase.NONE }?.let { "Next: ${it.name} at ${Store.clock(it.start)}" }
         val kind = if (what == "else") (if (said.optInt("d") == 1) "deep" else "shallow") else if (what == "break") "rest" else b?.kind ?: "rest"
         val hue = if (what == "else") store.tasks().firstOrNull { it.name == title }?.color ?: Days.color("slate") else if (n.salah) Island.SKY[b!!.name]?.get(1) ?: 0 else b?.color ?: 0
         val color = if (hue == 0 || kind == "rest") 0xff7a8a88.toInt() else if (Look(this).isDark) Island.mix(hue, -1, .42f) else hue; val counts = n.phase != Phase.DONE && n.phase != Phase.NONE
