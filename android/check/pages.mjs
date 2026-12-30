@@ -9,7 +9,7 @@ createServer((q, r) => {
   if (now && q.url === '/pages.json') return send(`${dir}/${now}/pages.json`); if (now && /^\/pages-\d+\.zip$/.test(q.url)) return send(`${dir}/${now}${q.url}`); r.statusCode = 404; r.end();
 }).listen(8099);
 const open = async () => { sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(1500); }, away = async () => { sh('input keyevent HOME'); await wait(1200); }, cold = async () => { sh(`am force-stop ${PKG}`); await open(); };
-const mark = async () => { try { return await js(`() => document.documentElement.dataset.pages ?? 'built in'`); } catch { return ''; } }, comes = async (want, ms = 30000) => { await attach(); return until(async () => await mark() === want, ms); };
+const mark = async () => { try { return await js(`() => document.documentElement.dataset.pages ?? 'built in'`); } catch { return ''; } }, comes = (want, ms = 40000) => until(async () => { try { await attach(); } catch { return false; } const m = await Promise.race([mark(), wait(4000)]); if (m === want) return true; await wait(700); return false; }, ms);
 const installer = () => /packageinstaller/i.test(front()), version = () => sh(`dumpsys package ${PKG}`).match(/versionCode=(\d+)/)?.[1], asked = n => seen.filter(s => s.includes(n)).length;
 adb('reverse', 'tcp:8099', 'tcp:8099'); sh('settings put global hide_error_dialogs 1');
 
@@ -34,9 +34,9 @@ await part('new pages', async () => {
   sh(`pm clear ${PKG}`); await open(); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(1200); await js('() => window.Shell.seen()');
   await cold(); await until(() => asked('pages-90014') > 0, 15000); await wait(9000); await attach(); check('pages with a mistake give way to the ones before', await mark() === 'built in' && await js(`() => document.querySelector('#pane').childElementCount > 0`)); shot('pages-broken');
   const before = asked('pages-90014'); await cold(); await wait(8000); check('and are not fetched again', asked('pages-90014') === before);
-  now = 'stuck'; await cold(); await until(() => asked('pages-90015') > 0, 15000); await wait(27000); await attach(); check('pages that hang do too', await until(async () => await mark() === 'built in' && await js(`() => document.querySelector('#pane').childElementCount > 0`), 30000)); shot('pages-stuck');
+  now = 'stuck'; await cold(); await until(() => asked('pages-90015') > 0, 15000); await wait(24000); check('pages that hang do too', await comes('built in') && await js(`() => document.querySelector('#pane').childElementCount > 0`)); shot('pages-stuck');
   now = 'last'; await cold(); check('later good ones come through again', await comes('90016'));
-  sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1000); check('Struct tests names the design', !!until(() => /with the design of 0\.1\.90016/.test(screen()), 8000)); for (let i = 0; i < 3; i++) { sh('input swipe 360 1300 360 300 200'); await wait(400); } shot('pages-list');
+  sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1000); check('Struct tests names the design', !!await until(() => /with the design of 0\.1\.90016/.test(screen()), 8000)); for (let i = 0; i < 3; i++) { sh('input swipe 360 1300 360 300 200'); await wait(400); } shot('pages-list');
   const what = [...new Set(seen)]; note('everything it asked for: ' + what.join(' | ')); check('it sends nothing about the phone', what.every(s => /^GET \/(latest\.json|pages\.json|pages-\d+\.zip) Struct$/.test(s)));
   const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG)); check('no crash', !crash.length, crash.slice(0, 3).join(' | '));
 });

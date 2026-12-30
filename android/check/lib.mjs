@@ -26,10 +26,11 @@ export async function attach() {
   const page = await until(async () => { try { return (await (await fetch('http://127.0.0.1:9333/json')).json()).find(p => p.type === 'page'); } catch { return null; } });
   ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { waiting.get(m.id)?.(m.result); waiting.delete(m.id); } if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
+  const mine = ws; ws.onclose = () => { if (ws === mine) { for (const f of waiting.values()) f({}); waiting.clear(); } }; // the page was opened anew
   await send('Runtime.enable');
 }
-export const send = (method, params = {}) => new Promise(r => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
-export const js = async f => { const r = await send('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
+export const send = (method, params = {}) => new Promise(r => { if (ws.readyState !== 1) return r({}); waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+export const js = async f => { const r = await send('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result?.value; };
 let top = 0; export const setTop = v => { top = v; }; export const at = (x, y) => [Math.round(x * K), Math.round(y * K + top)];
 export const rect = s => js(`() => { const r = document.querySelector(${JSON.stringify(s)})?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height]; }`);
 /* a finger waits until a button has come to rest and nothing lies over it. A build machine is slow, so a fixed wait isn't enough */
