@@ -204,6 +204,8 @@ class Island(private val base: Context, private val store: Store, private val ac
             val W = max(w.x, need.first).toInt() + 2 * M; val H = max(h.x, need.second).toInt() + 2 * M; val y = dp(6) - M
             if (at.width == W && at.height == H && at.y == y) return; at.width = W; at.height = H; at.y = y; if (isAttachedToWindow) wm.updateViewLayout(this, at)
         }
+        /** A tap in the notifications opens the answers before the window is there, so it takes its size again once it is */
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); post { if (alive && isAttachedToWindow) wm.updateViewLayout(this, at) } }
         private fun focus(on: Boolean) {
             val no = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; val f = if (on) at.flags and no.inv() else at.flags or no; if (f == at.flags) return; at.flags = f; if (isAttachedToWindow) wm.updateViewLayout(this, at)
         }
@@ -293,7 +295,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         private fun pick() = sheet.run {
             removeAllViews(); setPadding(dp(14), dp(20), dp(14), dp(14)); scroll.scrollTo(0, 0); this@Island.rest(60_000)
             addView(ctx.words("What instead?", 20, white, 600), gap(dp(8), 12)); val run = now?.box?.name
-            val l = store.tasks().filter { it.name != run }; for (two in l.chunked(2)) addView(LinearLayout(ctx).apply { two.forEachIndexed { i, t -> addView(option(t), LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i == 0) rightMargin = dp(8) }) }; if (two.size == 1) addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f)) }, gap(0, 8))
+            val l = store.tasks().filter { it.name != run }; for (two in l.chunked(2)) addView(LinearLayout(ctx).apply { two.forEachIndexed { i, t -> addView(option(t), LinearLayout.LayoutParams(0, if (two.size == 2) MATCH else WRAP, 1f).apply { if (i == 0) rightMargin = dp(8) }) }; if (two.size == 1) addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f)) }, gap(0, 8))
             addView(key("Add new", false) { grow(Size.NEW) }, LinearLayout.LayoutParams(MATCH, dp(50))); addView(link("Back") { grow(Size.ASK) })
         }
         private fun option(t: Task) = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(54); setPadding(dp(14), dp(8), dp(10), dp(8)); background = pressable(rounded(0x1fffffff, dp(18)), white); isClickable = true
