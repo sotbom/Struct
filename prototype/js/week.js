@@ -48,7 +48,7 @@ V['week.plan'] = () => {
   const calmY = l => Y0 + SAG * Math.min(1.3, l), hours = (i, not) => plan(i).reduce((t, b) => t + (work(b) && b !== not ? b.e - b.s : 0), 0), deepOf = i => plan(i).reduce((t, b) => t + (kind(b) === 'deep' ? b.e - b.s : 0), 0);
   const buzz = (ms, sure) => { try { if (f || sure) navigator.vibrate?.(ms); } catch {} }, run_ = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function measure() { // the hours in use get the room, so the names can be read
-    O = Math.min(...days.map(dawn)); let a = Math.max(8, O), z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); }));
+    O = Math.min(...days.map(dawn)); let a = Math.max(8, O), z = 19; days.forEach((_, i) => plan(i).forEach(b => { a = Math.min(a, Math.floor(b.s)); z = Math.max(z, Math.ceil(b.e)); })); if (days.includes(TODAY) && S.now >= Math.max(5, O) && S.now <= 24) { a = Math.min(a, Math.floor(S.now)); z = Math.max(z, Math.ceil(S.now)); } // and the hour it is now
     runs = []; days.forEach((d, i) => { const l = eventsOn(d), e = l.find(q => q.off) || l[0]; if (e && runs.at(-1)?.e === e) runs.at(-1).z = i; else if (e) runs.push({ e, a: i, z: i }); });
     const n = z - a, spare = (a - O) * H - 16 * (24 - n); ln = new Lines({ P: H, o: O, work: [a, z], tall: 2, low: runs.length && a > O ? Math.max(.13, spare > 0 ? Math.min(.6, 32 * n / spare) : .6) : .13 }); // a line for the holidays above the first hour
     const glide_ = (n, t) => { const o = n._t; n.style.transform = n._t = t; if (o && o !== t && wk.shown) mv(n, [{ transform: o }, { transform: t }], 400, '--move'); }; // when the hours in use change, the lines move together with the boxes

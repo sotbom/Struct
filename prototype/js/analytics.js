@@ -66,7 +66,7 @@ const tableSheet = (t, head, rows) => openSheet(top_(t) + `<table class="tbl num
 const shift = (from, f) => { const y = from.offsetTop; f(); const d = y - from.offsetTop; if (d && from._up) for (let n = from; n; n = n.nextElementSibling) mv(n, [{ transform: `translateY(${d}px)` }, { transform: 'none' }], 420, '--move'); from._up = 1; }; // the first words don't push anything
 const huge = h => dur(h).replace(/hr|min/g, '<small>$&</small>'), Cap = t => t[0].toUpperCase() + t.slice(1), off100 = v => `translateX(${(Math.max(0, Math.min(1, v || 0)) * 100 - 100).toFixed(1)}%)`;
 const top3 = `<p class="s" id="an"></p><p class="big sum" id="av"></p><p class="lead" id="ad"></p><p class="s num more" id="am"></p>`, colHead = id => `<div class="chd"><h3 id="${id}h"></h3><p class="s num" id="${id}p"></p></div>`; // the words above the columns are the reading place, clear of the thumb and always the same height
-WHEN.stats = () => S.sub.stats === 'weekly' ? shortWeek(S.rw) : S.sub.stats === 'monthly' ? `${mName(S.rm)} ${mY(S.rm)}` : `${FULL[wd(TODAY)]} ${dname(TODAY)}`;
+WHEN.stats = () => S.sub.stats === 'weekly' ? shortWeek(S.rw) : S.sub.stats === 'monthly' ? `${mName(S.rm)} ${mY(S.rm)}` : headDay(TODAY);
 const shortWeek = w => { const [a, m] = dm(w), [b, n] = dm(w + 6); return m === n ? weekName(w) : `${a} ${MN[m].slice(0, 3)} to ${b} ${MN[n].slice(0, 3)}`; }; // a long name would push the page down
 const CMP = [['day', 'Today'], ['week', 'This week'], ['month', 'This month']];
 V['stats.compare'] = () => {
