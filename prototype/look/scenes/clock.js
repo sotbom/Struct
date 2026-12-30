@@ -12,6 +12,8 @@ module.exports = [
   { name: 'An example says so', go: async p => { await p.phone(T); await p.js(() => { aside(); TRY[1][1](); }); await p.wait(700); } },
   { name: 'An example on the day page', go: async p => { await p.phone(T); await p.js(() => { aside(); reset(14.5); }); await p.wait(700); } },
   { name: 'Now on a day of my own', go: async p => { await p.phone('2026-12-30T09:40'); await mine(p); await p.tab('today', 'now'); await p.wait(700); } },
+  { name: 'Fill my day with my own', go: async p => { await p.phone(T); await p.js(() => { addTask('Garden design', null, 1); S.boxes = fillPlan(TODAY); go('today', 'plan', true); }); await p.wait(700); } },
+  { name: 'My habits when the day closes', go: async p => { await p.phone('2026-12-30T17:30'); await mine(p); await p.js(() => shutdown()); await p.wait(700); await p.js(() => { document.querySelector('#qh').value = 'A short walk'; document.querySelector('[data-q=ha]').click(); }); await p.wait(500); } },
   { name: 'Coming back with nothing planned', go: async p => { await p.js(() => { store('dw-start', '1'); __clock = '2026-12-30T07:15'; __plain = false; }); await p.page.reload({ waitUntil: 'load' }); await p.wait(900); } },
   { name: 'No goals yet', go: tab('goals', 'season') }, { name: 'No projects yet', go: tab('goals', 'projects') }, { name: 'Next week without goals', go: tab('week', 'next') }, { name: 'Analytics on the first day', go: tab('stats', 'compare') },
   { name: 'A new goal', go: async p => { await tab('goals', 'season')(p); await p.js(() => addTask('Garden design', null, 1)); await p.tap('[data-ng]'); await p.js(() => { document.querySelector('#gn').value = 'Learn to design gardens'; }); await p.wait(500); } },
