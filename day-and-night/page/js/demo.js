@@ -10,7 +10,7 @@ function fresh(h) {
   reset(h ?? 9, D.n); useRoutine({ ...Routine.fresh(), w: 'free', p: 'home', owl: D.owl, salah: D.salah, short: 'usual', city: cityNow() || 'Karachi' }, D.n);
   const names = { d1: 'prop', d2: 'web' }; for (const b of S.boxes) { const k = names[(b.role || '').replace(/\d+$/, m => m[0] || '').slice(0, 2)]; if (k && b.deep) { b.t = k; delete b.c; b.n = null; } }
   if (!D.owl && !S.boxes.some(b => b.s >= 21.4 && b.k !== 'pray')) { const a = Math.max(21.5, S.boxes.at(-1).e); S.boxes = [...S.boxes, box(a, a + 1.5, 'read', 1)]; sortB(); }
-  const O = dayFrom(); if (h === undefined) h = first ? Sun.day(TODAY, skyPlace(), zone(TODAY)).set - 1 : realTime()[1]; first = false; if (h < O) h += 24; if (h >= O + 24) h -= 24; D.h = h; S.now = h; acts(h); go(tab, sub, true); track(); time(h, true);
+  const O = dayFrom(); if (h === undefined) h = first ? Sun.day(TODAY, skyPlace(), zone(TODAY)).set - 1 : realTime()[1]; first = false; if (h < O) h += 24; if (h >= O + 24) h -= 24; D.h = h; S.now = h; acts(h); go(tab, sub, true); track(); time(h, true); if (D.view === 'bubble') { D.view = 'app'; view('bubble'); }
 }
 /* ---------- the bubble and the notification at this hour ---------- */
 const face = () => { const p = S.boxes.find(b => b.k === 'pray' && S.now >= b.s && S.now < b.e), b = p || cur(); if (b) return b.k === 'pray' ? isleSalah(b) : taskFace(b); const a = sortB().filter(x => x.e <= S.now).at(-1), z = sortB().find(x => x.s > S.now); return a && z ? { b: null, k: 'rest', name: 'Free time', over: '', about: `${dur(z.s - a.e)}, until ${clock(z.s)}`, then: nextOf(null, S.now), from: a.e, until: z.s } : null; };
@@ -56,7 +56,7 @@ function view(v) {
 Q('#views').onclick = e => { const b = e.target.closest('button'); if (b) view(b.dataset.v); };
 Q('#sh-c').onclick = () => { D.tall = !D.tall; shade(); };
 { const a = isleAway; isleAway = () => { a(); setTimeout(() => D.view === 'bubble' && view('note'), 520); }; } // swiped away: it really is in the notifications then
-{ const a = leave; leave = (m, t) => { if (D.view === 'bubble') { hideSheet(card); other.classList.remove('ask'); if (I.f) { was = ''; bubble(); isleTo('small'); } return Promise.resolve(); } return a(m, t); }; } // an answer: the bubble gets small again
+{ const a = leave; leave = (m, t) => { if (D.view === 'bubble') { hideSheet(card); other.classList.remove('ask'); if (I.f) { was = ''; bubble(); isleTo('small'); } return new Promise(() => {}); } return a(m, t); }; } // an answer: the bubble gets small again
 /* ---------- options ---------- */
 const opt = Q('#opts'), more = Q('#more'); more.onclick = () => { const on = !root.classList.contains('open'); root.classList.toggle('open', on); more.setAttribute('aria-expanded', on); };
 Q('#o-city').innerHTML = `<option value="">${Routine.CITY[named] ? named : 'From your time zone' + (named ? `, ${named}` : '')}</option>` + Object.keys(Routine.CITY).filter(c => c !== named).map(c => `<option>${c}</option>`).join('');

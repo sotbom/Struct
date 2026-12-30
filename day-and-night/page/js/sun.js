@@ -32,7 +32,7 @@ function at(n, h, P, tz) {
 }
 
 /* ---------- the light ---------- */
-/* Ten looks. Each color is lightness, chroma and hue (OKLCH). Between two looks every color blends, a small step each minute. Only twice a day the app
+/* Eleven looks. Each color is lightness, chroma and hue (OKLCH). Between two looks every color blends, a small step each minute. Only twice a day the app
    turns, when the words change between dark and light: about 20 minutes after sunset, and as long before sunrise.
    No sky comes near the orange-red of now: sunset goes to rose and pale gold instead */
 const KEYS = ['sky', 'sky2', 'bg', 'raise', 'soft', 'line', 'ink', 'mute', 'k1', 'k2', 'edge'];
@@ -41,8 +41,9 @@ const LOOK = {
   dawn:      [[.895, .05, 5], [.955, .034, 50], [.987, .009, 40], [.998, .003, 40], [.954, .013, 30], [.9, .017, 25], [.24, .022, 340], [.47, .024, 345], [.345, .045, 350], [.255, .028, 330], [.88, .095, 75]],
   morning:   [[.905, .05, 232], [.963, .02, 225], [.994, .003, 220], [1, 0, 0], [.957, .008, 225], [.9, .013, 225], [.24, .02, 225], [.47, .022, 225], [.345, .055, 238], [.25, .035, 235], [.89, .105, 85]],
   noon:      [[.865, .075, 236], [.95, .032, 232], [1, 0, 0], [1, 0, 0], [.955, .009, 225], [.898, .014, 222], [.235, .018, 215], [.465, .022, 220], [.335, .05, 234], [.245, .034, 234], [.9, .12, 88]],
-  afternoon: [[.915, .068, 88], [.963, .036, 86], [.989, .012, 86], [.998, .004, 86], [.953, .018, 84], [.895, .026, 82], [.245, .02, 70], [.47, .028, 72], [.34, .04, 78], [.255, .026, 80], [.88, .125, 82]],
-  sunset:    [[.82, .08, 352], [.91, .064, 62], [.979, .016, 58], [.994, .006, 55], [.936, .024, 45], [.875, .031, 38], [.235, .035, 350], [.415, .045, 350], [.35, .075, 350], [.25, .045, 330], [.86, .125, 78]],
+  clear:     [[.925, .022, 48], [.97, .013, 55], [.996, .003, 70], [1, 0, 0], [.956, .008, 65], [.897, .011, 60], [.24, .016, 50], [.467, .02, 50], [.33, .022, 340], [.247, .016, 340], [.89, .125, 85]],
+  afternoon: [[.915, .068, 88], [.963, .036, 86], [.989, .012, 86], [.998, .004, 86], [.953, .018, 84], [.895, .026, 82], [.245, .02, 70], [.47, .028, 72], [.34, .042, 52], [.252, .027, 45], [.88, .125, 82]],
+  sunset:    [[.82, .08, 352], [.91, .064, 62], [.983, .014, 58], [.994, .006, 55], [.936, .024, 45], [.875, .031, 38], [.235, .035, 350], [.415, .045, 350], [.35, .075, 350], [.25, .045, 330], [.86, .125, 78]],
   dusk:      [[.36, .085, 325], [.275, .055, 312], [.212, .024, 305], [.253, .028, 305], [.285, .029, 305], [.355, .031, 305], [.94, .012, 320], [.765, .028, 315], [.31, .06, 322], [.225, .038, 305], [.82, .045, 290]],
   night:     [[.29, .06, 268], [.233, .036, 262], [.198, .017, 245], [.236, .019, 245], [.266, .021, 245], [.333, .024, 245], [.93, .009, 230], [.75, .02, 238], [.275, .05, 268], [.205, .03, 262], [.82, .04, 260]],
   deep:      [[.205, .034, 266], [.177, .021, 262], [.156, .011, 252], [.194, .013, 250], [.226, .015, 250], [.294, .018, 250], [.875, .009, 230], [.7, .017, 238], [.225, .034, 268], [.17, .02, 262], [.76, .035, 258]],
@@ -60,7 +61,7 @@ function marks(n, P, tz) {
   const l = []; for (const k of [-1, 0, 1]) {
     const y = day(n + k - 1, P, tz), d = day(n + k, P, tz), o = 24 * k, mid = (y.set - 24 + d.rise) / 2;
     if (d.up > 0) { l.push([o + d.noon - 11, 'morning'], [o + d.noon, 'noon'], [o + d.noon + 7, 'afternoon']); continue; } if (d.up < 0) { l.push([o + d.noon - 11, 'deep'], [o + d.noon, 'before'], [o + d.noon + 6, 'night']); continue; }
-    l.push([o + mid, 'deep'], [o + Math.max(mid, d.first - .7), 'deep'], [o + Math.max(mid, d.first + (d.light - d.first) * .6), 'before'], [o + d.light, 'before'], [o + d.light, 'early'], [o + d.rise + .2, 'dawn'], [o + d.rise + (d.noon - d.rise) * .4, 'morning'], [o + d.noon, 'noon'], [o + d.noon + (d.set - d.noon) * .6, 'afternoon'], [o + d.set - .25, 'sunset'], [o + d.dark, 'sunset'], [o + d.dark, 'dusk'], [o + Math.min(d.last, d.dark + 1.5), 'night']);
+    l.push([o + mid, 'deep'], [o + Math.max(mid, d.first - .7), 'deep'], [o + Math.max(mid, d.first + (d.light - d.first) * .6), 'before'], [o + d.light, 'before'], [o + d.light, 'early'], [o + d.rise + .2, 'dawn'], [o + d.rise + (d.noon - d.rise) * .4, 'morning'], [o + d.noon, 'noon'], [o + d.noon + (d.set - d.noon) * .32, 'clear'], [o + d.noon + (d.set - d.noon) * .64, 'afternoon'], [o + d.set - .25, 'sunset'], [o + d.dark, 'sunset'], [o + d.dark, 'dusk'], [o + Math.min(d.last, d.dark + 1.5), 'night']);
   } for (let i = 1; i < l.length; i++) l[i][0] = Math.max(l[i][0], l[i - 1][0]); return l;
 }
 function light(n, h, P, tz) {

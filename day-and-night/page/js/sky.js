@@ -37,7 +37,7 @@ function skyPaint(quick = SKY.quick) {
 /* ---------- where it shows ---------- */
 const dome = el('<div id="dome" aria-hidden="true"></div>'), stars = document.createElement('i'); stars.id = 'stars'; $('#app').prepend(dome); dome.append(stars);
 const topLine = new DayLine($('.head'), 'd-top'), rim = new DayLine(other, 'd-rim'), wash = el('<div class="wash"></div>'); isle.prepend(wash); let nightDay = null;
-stars.style.background = [[8, 34], [17, 12], [27, 52], [36, 22], [44, 66], [55, 14], [63, 44], [72, 26], [81, 60], [91, 18], [12, 82], [68, 88], [49, 38], [87, 90]].map(([x, y], i) => `radial-gradient(circle at ${x}% ${y}%,rgb(255 255 255/${.35 + i % 4 * .15}) 0 ${.6 + i % 3 * .25}px,transparent ${1.1 + i % 3 * .3}px)`).join();
+stars.style.background = [[4, 20], [13, 78], [22, 8], [34, 62], [42, 4], [57, 70], [66, 10], [76, 82], [86, 14], [96, 58]].map(([x, y], i) => `radial-gradient(circle at ${x}% ${y}%,rgb(255 255 255/${.35 + i % 4 * .15}) 0 ${.6 + i % 3 * .25}px,transparent ${1.1 + i % 3 * .3}px)`).join();
 const arc = 9;
 function skyDraw() {
   const st = SKY.st; if (!st) return; const w = $('.head').clientWidth - 36 || 324, y = f => 16 - 4 * arc * f * (1 - f);
