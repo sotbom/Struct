@@ -2,8 +2,8 @@ const at = (h, more) => async p => { await p.open(h); await p.tab('today', 'now'
 const press = t => p => p.js(t => [...document.querySelectorAll('#pane button')].find(b => b.textContent.trim() === t).click(), t), LONG = 'Quarterly pricing review and proposal draft for the new warehouse shelving client';
 const box1 = (s, e, name = '') => p => p.js(([s, e, n]) => { if (n) task('prop').n = n; S.boxes = [box(s, e, 'prop', 1), box(e, e + .5, 'break'), box(e + .5, e + 1.5, 'calls', 0), box(e + 1.5, e + 2, 'small', 0)]; again(); }, [s, e, name]);
 const card = (h, kind, more) => async p => { await p.open(h); await p.js(([h, k]) => { S.acts = history(h - .5); moment(k); }, [h, kind]); await p.wait(1400); if (more) { await p.js(more); await p.wait(700); } };
-const dotIn_ = async p => { await p.open(9.5); await p.js(() => { S.acts = []; S.lines = {}; moment('dot'); }); await p.wait(2400); };
-const dotAt = (x, y) => async p => { await dotIn_(p); if (x != null) { const [a, b] = await p.mid('#dot'); await p.drag(a, b, x, y, 260); await p.wait(500); } await p.tap('#dot'); await p.wait(500); };
+const isleAt = (h, size) => async p => { await p.open(h); await p.js(() => { S.acts = []; S.lines = {}; moment('task'); }); await p.wait(2400); if (size) { await p.js(s => isleTo(s), size); await p.wait(700); } };
+const elseAt = more => async p => { await isleAt(14, 'ask')(p); await p.js(() => $('#isle [data-f=else]').click()); await p.wait(600); if (more) { await p.js(more); await p.wait(600); } };
 const LIVE = '#ask .q>div:not(.bye) ', ask = n => async p => { await p.open(10.9); await p.js(() => { S.acts = history(10.5); boxEnd(S.boxes[0]); }); await p.wait(600); for (let i = 0; i < n; i++) { await p.tap(LIVE + '.btn.go'); await p.wait(450); } };
 const close = n => async p => { await p.open(17); await p.js(() => shutdown()); await p.wait(600); for (let i = 0; i < n; i++) { await p.js(q => ($(q + '[data-q=n]') || $(q + '.opt')).click(), LIVE); await p.wait(420); } };
 const MANY = () => { ['Quarterly tax papers', 'Photos for the website', 'Hiring calls', 'Warehouse visit', 'Newsletter', 'Learn the new camera properly', 'Backups', 'Supplier emails', 'Plan the exhibition stand'].forEach((n, i) => TASKS.splice(-3, 0, { id: 'x' + i, n, c: Object.keys(HUES)[i % 8], deep: 0 })); $('#card [data-a=else]').click(); };
@@ -22,15 +22,13 @@ module.exports = [
   { name: 'A stop with other words', dark: false, go: async p => { await p.open(10.25); await p.js(() => { moment('stop', 10.75, { name: 'Zuhr', h: 'Time for Zuhr', yes: 'I’m going', more: null, box: { k: 'pray' } }); }); await p.wait(1400); } },
   { name: 'Paused', go: async p => { await p.open(10.25); await p.tab('today', 'now'); await p.js(() => { stopOutside('Appointment', 10.75); again(); }); await p.wait(700); } },
   { name: 'A break card', go: card(11, 'free') },
-  { name: 'The check-in', go: card(14.5, 'card'), film: async p => { await p.tap('#card [data-a=on]'); await p.wait(1100); } },
-  { name: 'The check-in, a long name', dark: false, go: async p => { await p.js(n => { task('calls').n = n; }, LONG); await card(14.5, 'card')(p); } },
-  { name: 'Something else', go: card(14.5, 'card', () => { $('#card [data-a=else]').click(); }) }, { name: 'Something else, many tasks', go: card(14.5, 'card', MANY) },
-  { name: 'Something else, a new one', go: card(14.5, 'card', () => { $('#card [data-a=else]').click(); $('#card [data-a=new]').click(); }) }, { name: 'For how long', go: card(14.5, 'card', () => { $('#card [data-a=else]').click(); $('#card [data-a=t]').click(); }) },
-  { name: 'From question to list', dark: false, go: card(14.5, 'card'), film: async p => { await p.tap('#card [data-a=else]'); await p.wait(550); await p.tap('#card [data-a=t]'); await p.wait(550); } },
-  { name: 'The dot', go: dotIn_, film: async p => { await p.tap('#dot'); await p.wait(500); await p.tap('#dot'); await p.wait(120); await p.tap('#dot'); await p.wait(400); } },
-  { name: 'The dot, open', go: dotAt() }, { name: 'The dot, top left', dark: false, go: dotAt(20, 5) }, { name: 'The dot, bottom left', dark: false, go: dotAt(20, 735) }, { name: 'The dot, bottom right', dark: false, go: dotAt(350, 735) },
-  { name: 'The dot, thrown', dark: false, go: dotIn_, film: async p => { const [x, y] = await p.mid('#dot'); await p.down(x, y); await p.move(x - 120, y + 60, 130); await p.up(); await p.wait(500); } },
-  { name: 'The dot, on it', dark: false, go: dotAt(), film: async p => { await p.tap('#fan [data-f=on]'); await p.wait(1000); } },
+  { name: 'A task begins', go: isleAt(9) }, { name: 'The bubble, small', go: isleAt(9, 'small') }, { name: 'The bubble, answers', go: isleAt(9, 'ask') },
+  { name: 'The bubble, a long name', dark: false, go: async p => { await p.js(n => { task('calls').n = n; }, LONG); await isleAt(14)(p); } },
+  { name: 'Something else', go: elseAt() },
+  { name: 'Something else, a new one', go: elseAt(() => { $('#card [data-a=new]').click(); }) }, { name: 'For how long', go: elseAt(() => { $('#card [data-a=t]').click(); }) },
+  { name: 'From answers to list', dark: false, go: isleAt(14, 'ask'), film: async p => { await p.tap('#isle [data-f=else]'); await p.wait(550); await p.tap('#card [data-a=t]'); await p.wait(550); } },
+  { name: 'In the notifications', go: async p => { await isleAt(9)(p); await p.js(() => isleAway()); await p.wait(1000); } },
+  { name: 'Swiped away', dark: false, go: isleAt(9), film: async p => { const [x, y] = await p.mid('#isle'); await p.down(x, y); await p.move(x, y - 70, 130); await p.up(); await p.wait(900); } },
   { name: 'A box ends', go: ask(0), film: async p => { await p.tap(LIVE + '.pieces button'); await p.wait(250); await p.tap(LIVE + '.btn.go'); await p.wait(600); } }, { name: 'A box ends, the line', go: ask(1) }, { name: 'A box ends, what now', go: ask(2) },
   { name: 'A 3 hour box ends', dark: false, go: async p => { await at(11.9, box1(9, 12))(p); await p.js(() => { boxEnd(cur()); const l = $$('#ask .pieces button'); l[0].click(); l[1].click(); l[1].click(); }); await p.wait(700); } },
   { name: 'Finished early', go: at(10, async p => { await p.js(() => { S.acts = []; }); await press('Finished')(p); await p.wait(500); }), film: async p => { await p.js(q => { for (const v of ['n', 'n', 'done']) $(`${q}[data-q=${v}]`).click(); }, LIVE); await p.wait(900); } },

@@ -143,7 +143,8 @@ function prayNow(p) { // Now, while you're away
     + `<button class="btn go wide" data-e="acts" data-o="back" style="margin-top:${r || line ? 4 : 22}px">I’m back</button><p class="s" data-e="or" style="margin:14px 2px 0">The phone stays quiet until then. The app keeps no record of prayers.</p>`;
   pane.onclick = e => { if (e.target.closest('[data-o]')) backFrom(p, r, line); };
 }
-function backFrom(p, rest, line) { // the rest of your box, or what comes next
+const backNow = () => { const p = prayerOn(); if (p) backFrom(p, S.pray?.id && restOfIt(p, S.pray.id), S.pray?.line, true); }; // said on the bubble, so nothing more is asked
+function backFrom(p, rest, line, quick) { // the rest of your box, or what comes next
   const was = S.now, pray_ = S.pray, now_ = follows() ? r5(S.now) : Math.max(S.now, p.e), next = sortB().find(b => b.k !== 'pray' && b !== rest && b.s >= p.e - EPS_), undo = () => { S.now = was; S.pray = pray_; }; // an example moves on to the end of the prayer. By the clock, the prayer ends when you are back
   const take = b => { const back = keep_(), q = S.boxes.find(x => x.id === p.id); if (!follows()) S.now = now_; else if (q && S.now < q.e) q.e = Math.max(q.s + 1 / 60, S.now); S.pray = null; if (b && b.s > now_ + EPS_) { S.boxes = S.boxes.filter(x => x !== b); pack({ ...b, s: now_, e: r5(now_ + b.e - b.s) }, now_); } closeSheet(); again(); roll($('[data-e=top]', pane)); toast(b ? `${nameOf({ ...b, part: 0 })} ${b === rest ? 'goes on' : 'is next'}.` : 'Welcome back.', () => { undo(); back(); }); };
   if (quick || !rest || !next || next.s - p.e > 2) return take(rest || (next && next.s - p.e < 1 / 12 ? next : null));

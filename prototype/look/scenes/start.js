@@ -24,7 +24,7 @@ module.exports = [
   { name: 'Back after stopping half way', dark: false, go: ask(['free', 'home'], async p => { await p.js(() => Setup.hello()); await pause(p, 500); }) },
   { name: 'After the day is used', go: ask(['free', 'home', 0, 0], async p => { await p.tap('[data-w=use]'); await pause(p, 1500); }), film: async p => { await p.tap('#hint [data-n=go]'); await p.wait(1500); } },
   { name: 'After an empty start', go: ask(['free', 'home', 0, 0], async p => { await p.tap('[data-w=empty]'); await pause(p, 1500); }) },
-  ...['make', 'job', 'depth', 'dot', 'line'].map((n, i) => ({ name: `Guide ${i + 1} ${n}`, go: own({}, step(i)) })),
+  ...['make', 'job', 'depth', 'bubble', 'line'].map((n, i) => ({ name: `Guide ${i + 1} ${n}`, go: own({}, step(i)) })),
   { name: 'Guide 1, on a Saturday with Salah', dark: false, go: own({ salah: true }, step(0)) },
   { name: 'The guide as it zooms in', dark: false, go: ask(['free', 'home', 0, 0], async p => { await p.tap('[data-w=use]'); await pause(p, 1500); }), film: async p => { await p.tap('#hint [data-n=no]'); await p.wait(900); } }, { name: 'Guide 2, short screen', dark: false, go: late(own({}, step(1))) },
   { name: 'The whole guide, shown', dark: false, step: 100, go: own({}, step(0)), film: async p => { await p.tap('[data-c=show]'); await p.wait(3600); await p.tap('[data-c=show]'); await p.wait(900); await p.tap('[data-c=show]'); await p.wait(2600); } },
