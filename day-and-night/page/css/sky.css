@@ -32,5 +32,6 @@
 .l-line{right:5px;top:var(--r);height:calc(var(--s) - var(--r));width:2px;border-radius:1px;background:light-dark(#d99a1c,#e8b75a)}.l-line::before,.l-line::after{content:"";position:absolute;left:-3px;top:-4px;width:8px;height:8px;border-radius:4px;background:light-dark(#e2a21f,#f2c063);box-shadow:0 0 0 2px var(--bg)}.l-line::after{top:auto;bottom:-4px}#lit.day>:not(.l-shade),#lit.night>:not(.l-shade){display:none}
 #lit b{right:20px;top:-9px;font-size:13px;font-weight:500;line-height:18px;color:var(--mute);background:var(--bg);padding:0 6px;border-radius:9px}.l-r{transform:translateY(var(--r))}.l-s{transform:translateY(var(--s))}
 #wlit{position:absolute;left:36px;right:0;top:0;bottom:0;--n:light-dark(rgb(52 48 112/.075),transparent);--d:light-dark(transparent,rgb(255 226 160/.05));background:linear-gradient(var(--n) var(--a),var(--d) var(--b),var(--d) var(--c1),var(--n) var(--e));border-radius:8px}
+.sky #thm{opacity:.45;pointer-events:none}
 /* the turn */
 ::view-transition{pointer-events:none}::view-transition-old(root),::view-transition-new(root){animation-duration:var(--turn,3s);animation-timing-function:ease-in-out}

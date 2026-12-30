@@ -31,21 +31,22 @@ function shade() { if (D.view !== 'note') return; const f = face(); Q('#sh-t').t
 /* ---------- time ---------- */
 const hours = Q('#hours');
 function words() { const st = SKY.st; Q('#dt').textContent = clock(S.now); const l = st.left * 60, t = dur(Math.max(1 / 60, Math.round(l) / 60)).replace(/hr/, ' hr').replace(/min/, ' min'); Q('#dw').textContent = st.up > 0 ? 'The sun stays up all day' : st.up < 0 ? 'The sun stays down all day' : st.sun ? `${t} of daylight left` : `${t} until sunrise`; hours.setAttribute('aria-valuetext', `${clock(S.now)}, ${Q('#dw').textContent}`); }
-let last = 0;
+let last = 0, follow = false;
+const stay = () => { const p = $('#page', pane); if (p && page && !page.geometry().whole && SKY.at) p.scrollTop = SKY.at(S.now) - p.clientHeight * .42; }; // while the day goes by, the page keeps the line for now in sight
 function time(h, all) {
-  D.h = h; S.now = h; const ms = performance.now(), k = S.tab + '.' + S.sub[S.tab]; hours.value = Math.round((h - dayFrom()) * 60); if (all || k !== 'today.journal' && k !== 'stats.compare' || ms - last > 260) { last = ms; acts(h); if (!sheetOpen()) showTime(); else skyPaint(true); } else skyPaint(true); words(); bubble(); shade();
+  D.h = h; S.now = h; const ms = performance.now(), k = S.tab + '.' + S.sub[S.tab]; hours.value = Math.round((h - dayFrom()) * 60); if (all || k !== 'today.journal' && k !== 'stats.compare' || ms - last > 260) { last = ms; acts(h); if (!sheetOpen()) showTime(); else skyPaint(true); } else skyPaint(true); words(); bubble(); shade(); if (follow) stay();
   root.style.setProperty('--thumb', SKY.st.sun ? '#ffc53d' : '#dfe6f6');
 }
-let raf = 0; const soon = h => { D.h = h; if (!raf) raf = requestAnimationFrame(() => { raf = 0; time(D.h); }); };
+let raf = 0; const soon = h => { D.h = h; if (!raf) raf = requestAnimationFrame(() => { raf = 0; follow = true; time(D.h); follow = false; }); };
 hours.oninput = () => { stop(); soon(dayFrom() + hours.value / 60); }; hours.onchange = () => { time(D.h, true); if (I.size === 'big' && D.view === 'bubble') isleTo('big'); };
 function track() { // the slider is the day itself, in the app's own colors
   const O = dayFrom(), P = skyPlace(), z = zone(TODAY), l = []; for (let i = 0; i <= 96; i++) { const q = Sun.light(TODAY, O + i / 4, P, z); l.push(`${Sun.hex(q.dark ? q.c.sky : q.c.sky)} ${(i / .96).toFixed(1)}%`); } hours.style.background = `linear-gradient(90deg,${l.join()})`;
   const d = Sun.day(TODAY, P, z), at = v => (((v - O) % 24 + 24) % 24) / 24 * 100; Q('#marks').innerHTML = d.up ? '' : [['Sunrise', d.rise], ['Sunset', d.set]].map(([t, v]) => `<button data-h="${v}" style="left:${at(v).toFixed(1)}%"><span>${t} <b class="num">${clock(v)}</b></span></button>`).join('');
 }
 Q('#marks').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); const O = dayFrom(); let h = +b.dataset.h; if (h < O) h += 24; glide(h); };
-function glide(to) { const a = D.h, t0 = performance.now(), me = D.play = Math.random(); if (calm()) return time(to, true); const s = t => { if (D.play !== me) return; const k = Math.min(1, (t - t0) / 900), e = k * k * (3 - 2 * k); time(a + (to - a) * e, k === 1); if (k < 1) requestAnimationFrame(s); else D.play = 0; }; requestAnimationFrame(s); }
+function glide(to) { const a = D.h, t0 = performance.now(), me = D.play = Math.random(); if (calm()) return time(to, true); const s = t => { if (D.play !== me) return; const k = Math.min(1, (t - t0) / 900), e = k * k * (3 - 2 * k); follow = true; time(a + (to - a) * e, k === 1); follow = false; if (k < 1) requestAnimationFrame(s); else D.play = 0; }; requestAnimationFrame(s); }
 const stop = () => { D.play = 0; Q('#play').setAttribute('aria-pressed', 'false'); };
-Q('#play').onclick = () => { if (Q('#play').getAttribute('aria-pressed') === 'true') { stop(); return time(D.h, true); } Q('#play').setAttribute('aria-pressed', 'true'); const me = D.play = Math.random(); let t0 = 0; const s = t => { if (D.play !== me) return; const dt = Math.min(60, t - (t0 || t)); t0 = t; let h = D.h + dt / 1000 * .9; if (h >= dayFrom() + 24) h -= 24; time(h); requestAnimationFrame(s); }; requestAnimationFrame(s); };
+Q('#play').onclick = () => { if (Q('#play').getAttribute('aria-pressed') === 'true') { stop(); return time(D.h, true); } Q('#play').setAttribute('aria-pressed', 'true'); const me = D.play = Math.random(); let t0 = 0; const s = t => { if (D.play !== me) return; const dt = Math.min(60, t - (t0 || t)); t0 = t; let h = D.h + dt / 1000 * .9; if (h >= dayFrom() + 24) h -= 24; follow = true; time(h); follow = false; requestAnimationFrame(s); }; requestAnimationFrame(s); };
 Q('#nowb').onclick = () => { stop(); if (D.n !== day0) { D.n = day0; Q('#o-day').value = 'now'; return fresh(); } let h = realTime()[1]; if (h < dayFrom()) h += 24; glide(h); };
 /* ---------- what is looked at ---------- */
 function view(v) {
@@ -65,5 +66,5 @@ const mark = () => $$('[data-o]', opt).forEach(b => { const [k, v] = b.dataset.o
 Q('#o-city').onchange = e => { D.city = e.target.value; fresh(D.h); }; Q('#o-day').onchange = e => { const y = yOf(day0), m = { now: day0, short: dayNo(y, 11, 21), long: dayNo(y, 5, 21) }; D.n = m[e.target.value]; fresh(D.h); };
 addEventListener('resize', () => requestAnimationFrame(() => { shade(); }));
 globalThis.__demo = { D, time, view, fresh, set: (k, v) => { D[k] = v; mark(); fresh(D.h); }, bubble };
-mark(); fresh(); view('app');
+SKY.told = on => { D.on = on; mark(); }; mark(); fresh(); view('app'); setTimeout(stay, 60);
 })();

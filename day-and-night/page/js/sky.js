@@ -61,6 +61,9 @@ function skyWeek() { // the week lies further away: only a quiet shade above sun
   const g = $('#wgrid'), q = page?.geometry?.(); let n = $('#wlit'); if (!g || !q?.ln || !SKY.on) return n?.remove(); if (!n) { n = el('<i id="wlit" aria-hidden="true"></i>'); g.prepend(n); } const D = Sun.day(S.week + 3, SKY.P, zone(S.week + 3)); if (D.up) return;
   for (const [k, v] of [['--a', D.light], ['--b', D.rise + .3], ['--c1', D.set - .3], ['--e', D.dark]]) n.style.setProperty(k, q.ln.pos(Math.max(q.ln.o, v)).toFixed(1) + 'px');
 }
+/* the one switch, in the menu. While it's on, the sun picks light or dark, and Theme waits */
+globalThis.skyRow = () => { const P = SKY.P, D = Sun.day(TODAY, P, zone(TODAY)); return pillRow(`Day and night<small style="display:block">${SKY.on ? `${D.up ? 'The sun picks light or dark' : `Sunset ${clock(D.set)}`}${P.n ? ', ' + P.n : ''}` : 'The app follows the sun'}</small>`, swBtn('sky', SKY.on)); };
+globalThis.skyActs = { sky: x => { SKY.on = !SKY.on; swSet(x, SKY.on); skyPaint(true); SKY.told?.(SKY.on); } };
 { const a = go; go = (...x) => { a(...x); if (SKY.li) skyDraw(); }; const b = showTime; showTime = () => { b(); skyPaint(); }; }
 new ResizeObserver(() => SKY.li && requestAnimationFrame(skyDraw)).observe(app);
 skyPaint(true);
