@@ -29,8 +29,11 @@
 <link rel="stylesheet" href="css/colors.css">
 <link rel="stylesheet" href="css/late.css">
 <link rel="stylesheet" href="css/dial.css">
+<link rel="stylesheet" href="css/ticks.css">
 <link rel="stylesheet" href="css/alarms.css">
+<link rel="stylesheet" href="css/sky.css">
 <link rel="stylesheet" href="css/demo.css">
+<script>/* the light it had a moment ago, so that opening the app never flashes white at night */ try { const [t, l, c] = JSON.parse(localStorage.getItem('dw-sky-last')), r = document.documentElement; if (Date.now() - t < 18e5) { r.classList.add('sky'); r.dataset.look = l; for (const k in c) r.style.setProperty(k, c[k]); } } catch {}</script>
 </head>
 <body>
 <div id="stage"><main id="app">
@@ -59,7 +62,7 @@
 <aside id="dock" aria-label="Try the alarms">
   <div class="t"><p id="cap" aria-live="polite"></p><button class="rb" id="more" aria-expanded="false">Options</button></div>
   <div id="moves" role="group" aria-label="Hear one call"></div>
-  <div id="opts"><div class="o"><span>Theme</span><div><button data-ph="" aria-pressed="true">Auto</button><button data-ph="light">Light</button><button data-ph="dark">Dark</button></div></div><div class="o"><span>Sound</span><div><button data-so="1" aria-pressed="true">On</button><button data-so="">Off</button></div></div><div class="o"><span>Start again with the examples</span><div><button data-re>Reset</button></div></div></div>
+  <div id="opts"><div class="o"><span>Day and night</span><div><button data-lt="1">On</button><button data-lt="">Off</button></div></div><div class="o" id="o-th"><span>Theme</span><div><button data-ph="" aria-pressed="true">Auto</button><button data-ph="light">Light</button><button data-ph="dark">Dark</button></div></div><div class="o"><span>Sound</span><div><button data-so="1" aria-pressed="true">On</button><button data-so="">Off</button></div></div><div class="o"><span>Start again with the examples</span><div><button data-re>Reset</button></div></div></div>
 </aside>
 <script src="js/motion.js"></script>
 <script src="js/glide.js"></script>
@@ -90,9 +93,11 @@
 <script src="js/questions.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/dial.js"></script>
+<script src="js/ticks.js"></script>
 <script src="js/alarmsui.js"></script>
 <script src="js/alarmsring.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/sky.js"></script>
 <script src="js/demo.js"></script>
 </body>
 </html>

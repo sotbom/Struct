@@ -22,3 +22,15 @@ jobs:
         working-directory: alarms/look
       - run: node shots.js
         working-directory: alarms/look
+  design:
+    # the design's own checks, with the alarms in it
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund --prefix /tmp/t jsdom@26
+      - run: bash tests/all.sh
+        working-directory: alarms/app

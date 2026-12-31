@@ -1,7 +1,8 @@
 /* ---------- alarms: the screen, the sheet and how they call. The rules are in alarms.js ----------
    S.alarms holds them. They are kept on the phone, because an alarm that is forgotten is no alarm */
 HELP['today.alarms'] = ['Alarms that know what they’re for', ['Type one the way you’d say it, like <b>groceries at 18:00</b> or <b>brush teeth with every Salah</b>, and tap <b>Add</b>.', 'An alarm can hang on a Salah, on sunrise or sunset, or on a box in your day. Then it moves along by itself.', '<b>Waking up</b> fills the screen and goes on until you’re up. <b>Getting ready</b> counts down. <b>Errands</b> and <b>habits</b> call once, and wait for the end of deep work.', 'Nothing calls during Salah, and nothing calls once it’s done or too late.', 'Tap an alarm to change it, or to hear it.']];
-NAV.today[1] = { plan: 'Plan', now: 'Now', todo: 'To-dos', alarms: 'Alarms', journal: 'Journal' };
+/* An app that can't ring yet doesn't show them: the pages may reach the phone before the app that rings does */
+const alRings = !globalThis.Shell || typeof Shell.alarms === 'function'; if (alRings) NAV.today[1] = { plan: 'Plan', now: 'Now', todo: 'To-dos', alarms: 'Alarms', journal: 'Journal' };
 S.alarms = [];
 const AD = Alarms.DAY, alId = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), alNow = () => { onTime(); return TODAY * AD + S.now * 60; }, alClock = t => clock((Math.round(t) % AD + AD) % AD / 60), alDay = t => Math.floor(t / AD), alLen = m => dur(Math.max(0, m) / 60);
 
@@ -14,7 +15,18 @@ const AC = {
   sleep: n => { const w = S.who, k = n + JSON.stringify(w || 0); if (alSleeps.has(k)) return alSleeps.get(k); let bed = 1380, up = 480; if (w?.w) { const q = Routine.build(n, w), y = Routine.build(n - 1, w); if (q.sleep) bed = q.sleep[0]; if (y.sleep) up = y.sleep[1] - AD; } if (praying(w)) up = Math.max(up, Routine.prayers(n, w).F.b); if (alSleeps.size > 90) alSleeps.clear(); const r = { bed: Math.round(bed), up: Math.round(up) }; alSleeps.set(k, r); return r; }
 };
 const alNext = a => Alarms.next(a, alNow(), AC), KW = { wake: ['Wake up', 'indigo'], ready: ['Get ready', 'ochre'], do: ['Errand', 'teal'], habit: ['Habit', 'green'] };
-const alKeep = () => { store('dw-alarms', JSON.stringify(S.alarms)); alPlan(); };
+/* kept on the phone. The sample has alarms of its own, and they are never kept */
+const alKeep = () => { if (own && live) store('dw-alarms', JSON.stringify(S.alarms)); alPlan(); };
+const alIn = new Set(); function readAlarms() { S.alarms = []; alIn.clear(); if (!own || !live) return; try { const l = JSON.parse(store('dw-alarms') || 'null'); if (Array.isArray(l)) S.alarms = l.filter(a => a?.at?.length); } catch {} if (alSweep()) store('dw-alarms', JSON.stringify(S.alarms)); alPlan(); }
+addEventListener('visibilitychange', () => { if (document.hidden && alSweep()) alKeep(); });
+const someAlarms = () => [['Wake up', 'wake', [{ a: 'clock', t: 420, d: 0 }]], ['Brush teeth', 'habit', [{ a: 'up', d: 0 }, { a: 'bed', d: -15 }]]].map(([n, k, at], i) => ({ id: 'ex' + i, n, k, on: true, at, days: [0, 1, 2, 3, 4, 5, 6], date: TODAY, list: [], did: {} }));
+/* An errand that wasn't done by bedtime stands in the to-dos. It stays here as well, because the to-dos aren't kept when the app closes. Ticked there, it's done here */
+function alSweep() {
+  const now = alNow(); let m = false; for (const a of S.alarms) { if (a.k !== 'do' || a.days.length || Alarms.isDone(a, a.date, 0)) continue; const t = S.todos.find(t => t.al === a.id); if (t && t.done != null) { (a.did ??= {})[a.date] = [[0, 0, 0]]; m = true; continue; } if (!a.on || a.off?.[a.date] || a.put?.t > now || Alarms.limit(a, 0, a.date, AC) > now) continue; if (t) continue; if (alIn.has(a.id)) { a.off = { ...a.off, [a.date]: 1 }; m = true; continue; } alIn.add(a.id); S.todos.push({ ...td(a.n, 1, 10), al: a.id }); m = true; } return m; // taken out of the to-dos: then it's gone here too
+}
+/* One habit, wherever you tick it: on a reminder or in Close the day */
+const alHabit = n => S.alarms.find(a => a.k === 'habit' && a.n === n), habitDone = n => { const a = alHabit(n); return !!a?.did?.[TODAY]?.length; };
+function habitTick(n, on) { const a = alHabit(n); if (!a) return; a.did ??= {}; if (on) { if (a.did[TODAY]?.length) return; a.did[TODAY] = [[0, Math.round(alNow() - TODAY * AD), 0]]; } else delete a.did[TODAY]; alKeep(); }
 
 /* ---------- in words ---------- */
 const AN = Alarms.NAMES, SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], and_ = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0] || '';
@@ -59,10 +71,11 @@ function alAdd(a) {
 }
 const alDots = (a, n) => { const d = a.did?.[n] || []; return a.k === 'habit' && a.at.length > 1 ? `<i class="ad" aria-hidden="true">${a.at.map((_, i) => `<u class="${d.some(q => q[0] === i) ? 'on' : ''}"></u>`).join('')}</i>` : ''; };
 function alRow(a, n) {
-  const t = n ? alClock(n.t) : alClock(Alarms.place(a.at[0], TODAY, AC) ?? Alarms.place(a.at[0], TODAY + (4 - wd(TODAY) + 7) % 7, AC) ?? 0), why = n?.why && !n.ride ? whyWords(n.why) : n?.put ? 'You asked for later' : '';
+  const t = n ? alClock(n.t) : alClock(Alarms.place(a.at[0], TODAY, AC) ?? Alarms.place(a.at[0], TODAY + (4 - wd(TODAY) + 7) % 7, AC) ?? 0), why = n?.why && !n.ride ? whyWords(n.why) : n?.put ? 'You asked for later' : !n && S.todos.some(t => t.al === a.id && t.done == null) ? 'It’s in your to-dos' : '';
   return `<div class="al${a.on ? '' : ' off'}" data-e="${a.id}" data-al="${a.id}"><button class="alb" data-o="${a.id}"><b class="num alt">${t}</b><span><b>${esc(a.n)}</b><small>${esc(alWhen(a))}</small>${why ? `<small class="awhy">${esc(why)}${n.why?.how === 'after' ? `. Set for ${alClock(n.t0)}` : ''}</small>` : ''}${alDots(a, TODAY)}</span></button><button class="als" role="switch" data-sw="${a.id}" aria-checked="${!!a.on}" aria-label="${esc(a.n)}"><i class="swt"></i></button></div>`;
 }
 V['today.alarms'] = () => {
+  if (alSweep()) alKeep();
   const now = alNow(), L = [alBar], l = S.alarms.map(a => ({ a, n: alNext(a) })), on = l.filter(q => q.n).sort((x, y) => x.n.t - y.n.t), off = l.filter(q => !q.n), ideas = IDEAS(); alSync();
   if (ideas.length) L.push(`<div class="row rowx idea" data-e="ideas">${ideas.map(([t, q]) => `<button class="pill" data-q="${esc(q)}">${esc(t)}</button>`).join('')}</div>`);
   if (!l.length) L.push('<div class="tnone" data-e="none"><h2>No alarms yet</h2><p class="s">Say what it’s for, and it works out how to call you. Nothing here calls unless you set it.</p></div>');
@@ -164,5 +177,6 @@ function alHistory(a) {
   const w0 = weekOf(TODAY) - 28, t = Alarms.times(a), k = Alarms.knows(a, TODAY); if (!t) return ''; return `<div class="hist"><p><b>${t} time${t > 1 ? 's' : ''}</b> so far</p><div class="hg" role="img" aria-label="The last five weeks">${SHORT.map(x => `<small>${x[0]}</small>`).join('')}${Array.from({ length: 35 }, (_, i) => { const n = w0 + i, l = a.did?.[n]?.length || 0, due = Alarms.onDay(a, n); return `<i class="${n > TODAY ? 'to' : n === TODAY ? 'now' : ''}" style="--p:${Math.min(1, l / a.at.length).toFixed(2)}"${due ? '' : ' data-no'}></i>`; }).join('')}</div>${k ? '<p class="s">You did it before the reminder on each of the last seven days. You could switch the sound off.</p>' : ''}</div>`;
 }
 function trustSheet() {
+  if (globalThis.shellTrust) return shellTrust(); // in the app: a button for each, a real check, and a test on a locked phone
   openSheet(top_('Will it ring?', '', 'Close') + `<p style="margin-bottom:6px">Android rings a set alarm to the minute, also while the phone sleeps. Xiaomi phones close other apps to save power, so Struct needs these four:</p><ol class="tr"><li><b>Autostart</b> on</li><li><b>Battery saver</b> on No restrictions</li><li><b>Show on lock screen</b> allowed</li><li><b>Open new windows in the background</b> allowed</li></ol><p style="margin:12px 0">In Struct, each one gets a button and a check here. This page can only ring while it’s open.</p><p class="s" style="margin-bottom:16px">For Fajr, also keep one alarm in your phone’s own Clock, a little later. It isn’t closed by the phone, and on some Xiaomi phones it rings even when the phone is off.</p><button class="btn go wide" data-a="x">Okay</button>`, {}, null);
 }

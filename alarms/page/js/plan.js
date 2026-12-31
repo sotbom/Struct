@@ -47,7 +47,7 @@ function pageView(wrap) {
     for (const b of sortB()) {
       let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; n._x = 0; n._l = new Spring(0, SP.pop, .01); const m = (b.s + b.e) / 2; n._a = new Spring(first_ ? b.s : adopt ? adopt.s : m, SP.snap, .002); n._b = new Spring(first_ ? b.e : adopt ? adopt.e : m, SP.snap, .002); if (adopt) { n._x = adopt.x; n._sq = true; carryTags(b.id); } else if (!first_) mv(n, [{ opacity: 0 }, { opacity: 1 }], 160, null); nodes.set(b.id, n); }
       const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n.style.setProperty('--c', tone(b));
-      const in_ = `<span>${esc(nm)}</span><small>${k === 'deep' ? 'Deep' : k === 'none' ? 'Tap to choose' : k === 'pray' ? prayNote(b) : ''}</small>`; if (n._in !== in_) { const was_ = n._in; n._in = in_; n.innerHTML = in_; n._h = n._nw = null; if (was_) mv(n.firstChild, [{ opacity: .1 }, { opacity: 1 }], 220, null); }
+      const in_ = `<span${k === 'pray' && ringOf(b) ? ` class="rk ${ringOf(b)}"` : ''}>${esc(nm)}</span><small>${k === 'deep' ? 'Deep' : k === 'none' ? 'Tap to choose' : k === 'pray' ? prayNote(b) : ''}</small>`; if (n._in !== in_) { const was_ = n._in; n._in = in_; n.innerHTML = in_; n._h = n._nw = null; if (was_) mv(n.firstChild, [{ opacity: .1 }, { opacity: 1 }], 220, null); }
       n.setAttribute('aria-label', k === 'pray' ? prayLabel(b) : `${nm}, ${clock(b.s)} to ${clock(b.e)}${k === 'deep' || k === 'shallow' ? ', ' + k : ''}. Arrow keys move it by 5 minutes.`);
       let nx = ref.nextElementSibling; while (nx?.inert) nx = nx.nextElementSibling; if (nx !== n) ref.after(n); ref = n; // a box that stays put in the page keeps its running color change
     }
@@ -85,7 +85,7 @@ function pageView(wrap) {
       const k = Math.max(.76, Math.min(1, h / 24)), ty = Math.min(13, (h - 18.4 * k) / 2 + (1 - k) * 3), o = n._k === 'bx pray' ? +(h > 8) : Math.max(0, Math.min(1, (h - 9) / 3)); if (n._h !== h || n._w !== n._x) { n._h = h; n._w = n._x; n.firstChild.style.cssText = `transform:translateY(${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; n.lastChild.style.cssText = `transform:translate(${num(n._sq ? 0 : -n._x)}px,${num(ty)}px) scale(${k.toFixed(3)});opacity:${o.toFixed(2)}`; } n._t = [y, ty, k, o];
       const c = n._k + (h < 15 ? ' low' : '') + (moving?.b === b ? ' held' : '') + (moving?.b === b && off ? ' off' : ''); if (n._c !== c) n.className = n._c = c;
     }
-    nowLine(); empty.style.transform = `translateY(${num(at(9.5))}px)`;
+    globalThis.skyPage?.(day, at, O); nowLine(); empty.style.transform = `translateY(${num(at(9.5))}px)`;
     const so = SL.o.x; sel.style.visibility = so > .02 ? 'visible' : 'hidden'; if (so > .02) { const x = L + bell(Math.max(se[0], Math.min(se[1], fy))) + SL.l.x; sr = [x, se[0], Math.max(8, PW() + SL.r.x - x), Math.max(4, se[1] - se[0])]; sel.style.transform = `translate(${num(x)}px,${num(se[0])}px)`; sel.style.width = num(sr[2]) + 'px'; sel.style.height = num(sr[3]) + 'px'; sel.style.opacity = so.toFixed(2); }
     if (open) shapes(); if (label.on) { // always above the thumb. With no room above it, it moves to the other side
       const o = open && picking(), m = g || st, py = m ? m.py : fy, by = m ? m.stop > 0 ? Math.min(m.y, py) : m.stop < 0 ? py : m.y : fy, hi = o ? Math.min(g.top, g.stage === 'fives' ? g.ftop : 1e9) - 50 : by - 80, w = label.w.x, tight = hi < top + 4, x = tight && !o ? (fin.x > W / 2 ? 4 + w / 2 : W - w / 2) : W / 2; const fresh_ = !label.X; label.X ??= new Spring(x, SP.snap); label.X.go(x); if (label.X.step(step_)) slack = true; const ys = Math.max(4, Math.min(H - 44, hi - top)); if (fresh_) label.Y = new Spring(0, SP.snap); else if (Math.abs(ys - label.y) > 24) label.Y.x += label.y - ys; label.y = ys; label.Y.go(0); if (label.Y.step(step_)) slack = true; say.style.transform = `translate(${num(label.X.x - w / 2)}px,${num(ys + top + label.Y.x)}px)`;
@@ -233,7 +233,7 @@ function pageView(wrap) {
     if (woke === e.pointerId) { woke = null; own = false; return; }
     if (hold?.id === e.pointerId) return moving ? putDown(true) : lift(true);
     if (tap?.id !== e.pointerId) return; const p = tap; forget(); if (now() - p.t > 600) return;
-    if (whole()) return look(idle.inv(p.cy + sc())); if (p.b) return editBox(p.b);
+    if (whole()) return look(idle.inv(p.cy + sc())); if (p.b) return p.b.k === 'pray' && ringOf(p.b) && p.x < L + 50 ? tickPage(p.b) : editBox(p.b);
     lastTap = { x: p.x, cy: p.cy, t: now() }; hintT = setTimeout(() => { if (!armed && !dead && page) toast('Double tap to start planning.'); }, 420);
   };
   P.onpointercancel = e => { if (woke === e.pointerId) { woke = null; own = false; } if (tap?.id === e.pointerId) forget(); if (hold?.id === e.pointerId) moving ? putDown(false) : lift(false); };

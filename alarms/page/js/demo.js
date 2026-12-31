@@ -9,7 +9,7 @@ function examples() {
 }
 function home() { live = true; onTime(); minute(); go('today', 'alarms', true); }
 quiet(); S.tour = -1;
-{ ownDay(START); let l = null; try { l = JSON.parse(store('dw-alarms') || 'null'); } catch {} if (Array.isArray(l) && l.length) { S.alarms = l; alPlan(); } else examples(); home(); }
+ownDay(START); if (!S.alarms.length) examples(); home();
 
 /* one call, as it would come. Nothing you set is changed by it */
 const soonFri = () => TODAY + (4 - wd(TODAY) + 7) % 7 || 7, make = (a, n, more = {}) => { const m = Alarms.moment(a, 0, n, AC); return { a, i: 0, n, ...m, ...more }; };
@@ -33,6 +33,6 @@ const play = i => { root.classList.remove('open'); press(i); cap(MOVES[i][1]); i
 chips.onclick = e => { const b = e.target.closest('button'); if (b) { asCtx(); play(+b.dataset.i); } }; cap(HI);
 Q('#more').onclick = () => { const on = !root.classList.contains('open'); root.classList.toggle('open', on); Q('#more').setAttribute('aria-expanded', on); };
 const theme = v => { v ? root.dataset.look = v : delete root.dataset.look; store('dw-look', v); $$('[data-ph]', Q('#opts')).forEach(b => b.setAttribute('aria-pressed', b.dataset.ph === v)); };
-Q('#opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('ph' in b.dataset) theme(b.dataset.ph); if ('so' in b.dataset) { AR.sound = !!b.dataset.so; if (!AR.sound) asStop(); $$('[data-so]', Q('#opts')).forEach(x => x.setAttribute('aria-pressed', x === b)); } if ('re' in b.dataset) { closeSheet(); examples(); home(); toast('The examples are back.'); } };
-theme(store('dw-look') || ''); globalThis.__al = { play, MOVES, theme, home, AR };
+Q('#opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('ph' in b.dataset) theme(b.dataset.ph); if ('lt' in b.dataset) light(!!b.dataset.lt); if ('so' in b.dataset) { AR.sound = !!b.dataset.so; if (!AR.sound) asStop(); $$('[data-so]', Q('#opts')).forEach(x => x.setAttribute('aria-pressed', x === b)); } if ('re' in b.dataset) { closeSheet(); examples(); home(); toast('The examples are back.'); } };
+const light = on => { SKY.on = on; skyKeep(); skyPaint(true); $$('[data-lt]', Q('#opts')).forEach(b => b.setAttribute('aria-pressed', !!b.dataset.lt === on)); Q('#o-th').hidden = on; }; theme(store('dw-look') || ''); light(SKY.on); globalThis.__al = { play, MOVES, theme, light, home, AR };
 })();

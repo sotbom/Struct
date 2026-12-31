@@ -1,7 +1,7 @@
 /* ---------- Salah: a day held in place by the five prayers, only for those who want it ---------- */
 /* routine.js works out the times. Here they stand on the day, and everything else makes room. S.who.salah switches it on. S.who.w is empty when
    someone uses the prayers without a ready routine. Two more fields of S.who belong to this file: len { F, Z, J, A, M, I } in minutes, and paused.
-   The app keeps no record of a prayer: a prayer box is a plan, it never reaches S.acts, and nothing counts it. */
+   A prayer box is a plan: it never reaches S.acts, and nothing counts it. Only today's ticks are kept, until the next Fajr. See ticks.js. */
 const LENS = { F: 15, Z: 20, J: 30, A: 15, M: 15, I: 20 }, ofK = q => q.key === 'Z' && q.n !== Routine.NAME.Z ? 'J' : q.key, EPS_ = 1e-6;
 const praying = who => !!who?.salah && !who.paused;
 
@@ -56,7 +56,7 @@ function applyWho(next) {
 const refresh = () => { if (S.tab === 'today' && S.sub.today === 'plan' && page && page.geometry().O === dayFrom()) { page.sync(); seasonNote(); } else go(S.tab, null, true); };
 
 /* on the day page */
-const prayNote = b => `Congregation ${clock(b.at)}`, prayLabel = b => `${b.n}, adhaan ${clock(b.s)}, congregation ${clock(b.at)}, back by ${clock(b.e)}. Opens its times.`;
+const prayNote = b => ringNote(b) ?? `Congregation ${clock(b.at)}`, prayLabel = b => `${b.n}, adhaan ${clock(b.s)}, congregation ${clock(b.at)}, back by ${clock(b.e)}. Opens its times.`;
 const prayerAt = (s, e) => { const p = S.boxes.find(b => b.k === 'pray' && s < b.e - EPS_ && e > b.s + EPS_); return p ? `That runs into ${p.n}.` : ''; };
 function stays(b, n) { hum(28); mv(n, [{ translate: '0 0' }, { translate: '0 4px' }, { translate: '0 0' }], 260, null); toast(`${b.n} stays at its time. Tap it to change your times.`); }
 
@@ -74,8 +74,9 @@ function praySheet(b) {
   const n = S.day, key = b.key, k = ofK(b), me = () => S.boxes.find(q => q.k === 'pray' && q.key === key), start = Routine.times(n, S.who.city, S.who.asr)[key]; let undo = null;
   const len = () => S.who.len?.[k] || LENS[k], head = q => `${clock(q.s)} to ${clock(q.e)}, from the adhaan until you’re back`;
   const turn = (id, next) => { if (!next || !clear_(n, next)) return nope($('#v' + id)); const back = applyWho(next); undo ??= back; const q = me(); say_($('.top p', sheet), head(q)); say_($('#vc'), clock(q.at)); say_($('#vl'), len() + ' min'); say_($('#vw'), S.who.walk + ' min'); refresh(); };
-  openSheet(top_(b.n, head(b), '') + `<div class="stack salah">${key === 'M' ? `<div class="row sp"><span class="f">Congregation<small>Right after the adhaan</small></span><b class="num" id="vc" style="font-weight:600;padding-right:24px">${clock(b.at)}</b></div>` : stepRow('Congregation', '', 'c', clock(b.at), '5 minutes earlier', '5 minutes later')}${stepRow('In the mosque', '', 'l', len() + ' min', '5 minutes shorter', '5 minutes longer')}${stepRow('The walk', 'One way, for all five', 'w', S.who.walk + ' min', '5 minutes shorter', '5 minutes longer')}</div>
+  openSheet(top_(b.n, head(b), '') + (ringOf(b) ? tickLine(b, 'data-a="tk" data-k') : '') + `<div class="stack salah">${key === 'M' ? `<div class="row sp"><span class="f">Congregation<small>Right after the adhaan</small></span><b class="num" id="vc" style="font-weight:600;padding-right:24px">${clock(b.at)}</b></div>` : stepRow('Congregation', '', 'c', clock(b.at), '5 minutes earlier', '5 minutes later')}${stepRow('In the mosque', '', 'l', len() + ' min', '5 minutes shorter', '5 minutes longer')}${stepRow('The walk', 'One way, for all five', 'w', S.who.walk + ' min', '5 minutes shorter', '5 minutes longer')}</div>
     <p class="s" style="margin:14px 0 16px">${k === 'J' ? 'This counts for every Friday from now on.' : `This counts for ${b.n} on every day from now on.`} By calculation, ${k === 'J' ? 'Zuhr' : b.n} begins at ${hm(start)}. Your mosque’s own times always win.</p><div class="row"><button class="btn f" data-a="all">All Salah times</button><button class="btn go f" data-a="ok">Done</button></div>`, {
+    tk: x => { const p = salahs().find(q => q.key === x.dataset.k); if (S.ticks[p.key] == null && blockNow()?.key === p.key) return endHere(p); S.ticks[p.key] == null ? tickOn(p) : tickOff(p); x.outerHTML = tickLine(p, 'data-a="tk" data-k'); },
     c: x => turn('c', setCong(S.who, n, k, Math.max(mins5(start) + 5, mins5(me().at * 60) + x.dataset.v * 5))), l: x => { const v = len() + x.dataset.v * 5; turn('l', v < 5 || v > 90 ? null : { ...S.who, len: { ...S.who.len, [k]: v } }); }, w: x => { const v = S.who.walk + x.dataset.v * 5; turn('w', v < 0 || v > 45 ? null : { ...S.who, walk: v }); },
     all: () => salahSheet(), ok: () => { closeSheet(); if (undo) toast(`${b.n} is updated.`, undo); }
   }, b);
@@ -91,7 +92,8 @@ function salahSheet(fresh) {
   const draw = () => { openSheet(top_('Salah times', 'Calculated. Your mosque’s own times win.', '') + `<div class="stack salah"><div class="row sp"><label for="sc" class="f">City</label><select class="in" id="sc">${Object.keys(Routine.CITY).map(c => `<option${c === S.who.city ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
     <div><p style="margin:4px 0 8px">Asr begins today</p><div class="row">${[['h', 'Hanafi'], ['s', 'Shafi’i, Maliki, Hanbali']].map(([v, l]) => `<button class="opt two" data-a="asr" data-v="${v}" aria-pressed="${S.who.asr === v}"><b class="num">${asr(v)}</b><small>${l}</small></button>`).join('')}</div></div>
     <button class="opt" data-a="own">Your mosque’s times<small>${S.who.cong ? 'Set by you' : 'Not set yet'}</small></button>
-    ${stepRow('The walk', 'One way', 'w', S.who.walk + ' min', '5 minutes shorter', '5 minutes longer')}${swRow('Jumu’ah on Fridays', 'Takes the place of Zuhr', 'jum', S.who.jum !== false)}${S.who.w ? swRow('Dinner before Isha', 'For the short nights', 'din', S.who.short === 'short') : ''}${swRow('Pause for now', 'Your days go on without them', 'pau', S.who.paused)}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Done</button>`, {
+    ${stepRow('The walk', 'One way', 'w', S.who.walk + ' min', '5 minutes shorter', '5 minutes longer')}${swRow('Jumu’ah on Fridays', 'Takes the place of Zuhr', 'jum', S.who.jum !== false)}${swRow('A checkbox for each Salah', 'Each tick is kept until the next Fajr', 'bx', S.who.box !== false)}${S.who.box !== false ? swRow('Sound of the reminders', 'It rings on a silent phone too', 'chm', S.who.chime !== false) : ''}${S.who.w ? swRow('Dinner before Isha', 'For the short nights', 'din', S.who.short === 'short') : ''}${swRow('Pause for now', 'Your days go on without them', 'pau', S.who.paused)}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Done</button>`, {
+    bx: x => { set({ ...S.who, box: S.who.box === false }); draw(); }, chm: x => { set({ ...S.who, chime: S.who.chime === false }); turnSw(x, S.who.chime); },
     asr: x => { set({ ...S.who, asr: x.dataset.v }); $$('[data-a=asr]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); }, own: () => mosqueSheet(draw), w: x => { const v = S.who.walk + x.dataset.v * 5, next = { ...S.who, walk: v }; if (v < 0 || v > 45 || !clear_(n, next)) return nope($('#vw')); set(next); say_($('#vw'), v + ' min'); },
     jum: x => { set({ ...S.who, jum: S.who.jum === false }); turnSw(x, S.who.jum); }, din: x => { set({ ...S.who, short: S.who.short === 'short' ? 'usual' : 'short', season: null }); turnSw(x, S.who.short === 'short'); }, pau: x => { set({ ...S.who, paused: !S.who.paused }); turnSw(x, S.who.paused); },
     ok: () => { closeSheet(); if (fresh) toast('Your days now make room for Salah.', () => { applyWho(w.w ? { ...w, salah: false } : null); refresh(); }); }
@@ -140,8 +142,8 @@ async function adhaanNow() { const me = ++run; openOther(); await wait(calm() ? 
 function prayNow(p) { // Now, while you're away
   const r = S.pray?.id && restOfIt(p, S.pray.id), line = S.pray?.line; pane.innerHTML = `<div data-e="top"><p class="nk">Paused for prayer</p><h2 style="font-size:28px">${p.n}</h2><p style="margin-top:6px"><span class="big num">${clock(p.at)}</span> <span class="s" style="font-size:16px">congregation</span></p></div>`
     + (r || line ? `<div class="chg" data-e="wait"><h3>${r ? `${esc(nameOf({ ...r, part: 0 }))} waits` : 'Where you stopped'}</h3><p style="margin-bottom:0">${line ? esc(line) : `${dur(r.e - r.s)} left`}</p></div>` : '')
-    + `<button class="btn go wide" data-e="acts" data-o="back" style="margin-top:${r || line ? 4 : 22}px">I’m back</button><p class="s" data-e="or" style="margin:14px 2px 0">The phone stays quiet until then. The app keeps no record of prayers.</p>`;
-  pane.onclick = e => { if (e.target.closest('[data-o]')) backFrom(p, r, line); };
+    + `<button class="btn go wide" data-e="acts" data-o="back" style="margin-top:${r || line ? 4 : 22}px">${boxOn() ? 'Done with Salah' : 'I’m back'}</button>${boxOn() ? '<button class="btn wide" data-e="ltr" data-o="later" style="margin-top:10px">I’ll pray later</button>' : ''}<p class="s" data-e="or" style="margin:14px 2px 0">The phone stays quiet until then.${boxOn() ? ` You have until ${endWord(p)}. A tick is kept on this phone until the next Fajr.` : ''}</p>`;
+  pane.onclick = e => { const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; if (!boxOn()) return backFrom(p, r, line); if (o === 'back') return endHere(p); laterHere(p); };
 }
 const backNow = () => { const p = prayerOn(); if (p) backFrom(p, S.pray?.id && restOfIt(p, S.pray.id), S.pray?.line, true); }; // said on the bubble, so nothing more is asked
 function backFrom(p, rest, line, quick) { // the rest of your box, or what comes next
