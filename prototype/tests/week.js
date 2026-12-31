@@ -7,7 +7,7 @@ const click = s => { const n = typeof s === 'string' ? $(s) : s; if (!n) return 
 const ev = (t, x, y) => { const e = new w.MouseEvent(t, { bubbles: true, clientX: x, clientY: y, button: 0 }); Object.defineProperty(e, 'pointerId', { value: 1 }); $('#wk').dispatchEvent(e); };
 const clean = () => { for (const d in S.plan) [...S.plan[d]].sort((a, b) => a.s - b.s).forEach((b, i, l) => { if (i && b.s < l[i - 1].e - 1e-6) errs.push('boxes overlap on day ' + d); }); };
 (async () => {
-  click('[data-w=skip]'); await W(30);
+  w.eval('lookAround()'); await W(30);
   /* names: never cut in the middle of a letter, never more lines than there is room for */
   const fit = (...a) => run(`JSON.stringify(fitName(${a.map(x => JSON.stringify(x)).join()}))`); ok('a word breaks where it can', fit('Client proposal', 42, 3) === '["Client","pro-","posal"]', fit('Client proposal', 42, 3)); ok('dots when there is no room', fit('Client proposal', 42, 2) === '["Client","propo…"]', fit('Client proposal', 42, 2)); ok('one line keeps the first word', fit('Small tasks', 42, 1) === '["Small"]'); ok('a word without a break', /…/.test(fit('Strengths', 42, 2)), fit('Strengths', 42, 2)); ok('an empty name', fit('', 42, 2) === '[]');
   click('[data-t=week]'); await W(900); ok('half an hour has its name', $$('.wc .xs em').some(n => n.textContent === 'Small'), $$('.wc .xs em').map(n => n.textContent).join()); ok('a mark for now, today only', $$('.wnow').length === 1 && !!$('.wc[data-d="7"] .wnow')); ok('an event above its day', txt('.wevs') !== '', txt('.wevs'));

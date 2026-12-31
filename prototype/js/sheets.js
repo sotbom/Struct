@@ -73,7 +73,7 @@ const top_ = (h, s = '', x = 'Close') => `<div class="top"><div><h2>${h}</h2>${s
 const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.id}" style="--c:${toneT(t)}"><i class="sw${t.c ? '' : ' bare'}"></i>${esc(t.n)}${extra}</button>`;
 const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
-const mineFirst = l => [...l.filter(t => t.mine), ...l.filter(t => !t.mine)]; // your own tasks stand before the general ones
+const mineFirst = l => { const k = t => S.lead?.includes(t.n) ? 0 : t.mine ? 1 : 2; return [...l].sort((a, b) => k(a) - k(b)); }; // your own tasks stand before the general ones
 function chooseTask(b, fresh) {
   hero.fresh = !!fresh;
   openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${mineFirst(tasksAt(b.s)).map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><div class="row" style="margin-top:8px"><button class="btn f" data-a="rm">Remove box</button><button class="btn f" data-a="cols">Change colors</button></div>`, {

@@ -6,7 +6,7 @@ const vm = require('vm'), J = s => vm.runInContext(s, dom.getInternalVMContext()
 const click = s => { const n = typeof s === 'string' ? $(s) : s; if (!n) return errs.push('missing ' + s); n.dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 1 })); }, ok = (l, b, m = '') => { console.log(b ? 'ok  ' : 'BAD ', l, m); if (!b) errs.push(l + ' ' + m); }, near = (a, b) => Math.abs(a - b) < 1e-6;
 const at = async (h, sub = 'now') => { J('quiet()'); J(`reset(${h})`); J(`go('today','${sub}',true)`); await W(10); }, overlap = () => { const l = [...S.boxes].sort((a, b) => a.s - b.s); return l.some((b, i) => i && b.s < l[i - 1].e - 1e-6); }, acts = () => S.acts.map(a => `${a.s}-${a.e} ${a.t || a.n || '?'}`).join(', ');
 (async () => {
-  click('[data-w=skip]'); await W(30);
+  J('lookAround()'); await W(30);
   // Now at every kind of moment, also with boxes that come from a routine and have no task
   for (const [h, want] of [[8, /Free until 9:00/], [9.5, /Deep work Client proposal 90 minutes left/], [9.25, /1hr 45min left/], [11.2, /Rest Break/], [14.5, /30 minutes left/], [14 + 59 / 60, /1 minute left/], [18, /After work Nothing more planned/]]) { await at(h); ok('now at ' + h, want.test(txt('[data-e=top]')), txt('[data-e=top]')); }
   await at(9.5); S.boxes = []; J('again()'); ok('an empty day', /Nothing planned yet/.test(txt('#pane')) && !$('#ng'));

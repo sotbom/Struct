@@ -13,7 +13,7 @@ const { S } = w.__dw, at = (r, n = S.day) => S.plan[n].find(b => b.role === r), 
 const who = o => `({ ...Routine.fresh(), owl: false, salah: false, ...${JSON.stringify(o)} })`, home = who({ w: 'free', p: 'home' }), start = `reset(9, 11); useRoutine(${home}); go('today', 'plan', true);`;
 const KIND = [{ w: 'free', p: 'home' }, { w: 'biz', p: 'site' }, { w: 'emp', p: 'home' }, { w: 'emp', p: 'both' }, { w: 'free', p: 'home', owl: true }, { w: 'emp', p: 'site', owl: true }];
 (async () => {
-  await click('[data-w=skip]');
+  w.eval('lookAround()'); await W(60);
   // every kind of person, with and without Salah: a finished day, a why, and no word about Salah for whoever didn't choose it
   for (const k of KIND) for (const salah of [false, true]) for (const job of k.w === 'emp' ? ['emp'] : ['free', 'biz']) {
     const o = { ...k, w: job, salah }, id = JSON.stringify(o), card = js(`dayCard(11, ${who(o)})`), why = js(`routineWhy(${who(o)})`);

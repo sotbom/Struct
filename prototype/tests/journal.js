@@ -3,7 +3,7 @@ const L = require('./load.js'), { JSDOM, VirtualConsole } = L.jsdom, vc = new Vi
 vc.on('jsdomError', e => { if (!/Not implemented|Could not parse CSS/.test(e.message)) errs.push(e.detail?.stack || e.message); });
 const dom = new JSDOM(L.html, { runScripts: 'outside-only', virtualConsole: vc, pretendToBeVisual: true, url: 'https://x.test/' }), w = dom.window;
 w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.Element.prototype.setPointerCapture = () => {}; w.Element.prototype.animate = () => ({ finished: Promise.resolve() });
-L.run(dom);
+L.run(dom); w.eval("lookAround()");
 const js = s => w.eval(s), $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)], W = ms => new Promise(r => setTimeout(r, ms)), S = w.__dw.S;
 const click = s => (typeof s === 'string' ? $(s) : s).dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 1 }));
 const ok = (n, v, x = '') => { if (!v) errs.push(n + ' ' + x); console.log(v ? '  ok ' : '  NO ', n, x); };

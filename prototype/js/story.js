@@ -33,7 +33,7 @@ const say = t => { if (kEl.textContent !== t) { const had = kEl.textContent; kEl
 /* ---------- the day as one line, and the light above it ---------- */
 const from = () => S.who?.salah ? 3 : 4, place_x = h => { const r = here(spot); return r.x + ((h - from()) / 24) * r.w; };
 function spotOf(h) { // where the sun stands at that hour, or the moon: how high it really is, as far as the band is high
-  const P = skyPlace(), z = zone(TODAY), D_ = Sun.day(TODAY, P, z), a = Sun.high(TODAY, h, P, z), most = Math.max(20, Sun.high(TODAY, D_.noon, P, z)), b = here(band), low = b.y + b.h - 20, tall = b.h - 46, k = a > -4 ? Math.max(0, a) / most : Math.min(1, (-a - 4) / 24) * .72;
+  const P = skyPlace(), z = zone(TODAY), D_ = Sun.day(TODAY, P, z), a = Sun.high(TODAY, h, P, z), most = Math.max(20, Sun.high(TODAY, D_.noon, P, z)), b = here(band), low = b.y + b.h - 20, tall = b.h - 58, k = a > -4 ? Math.max(0, a) / most : Math.min(1, (-a - 4) / 24) * .72;
   return [place_x(h), low - tall * k];
 }
 const ticks = () => { $('.st-ticks', R).innerHTML = [6, 12, 18, 24].map(h => `<span style="left:${((h - from()) / 24 * 100).toFixed(2)}%">${h % 24}:00</span>`).join(''); };
@@ -63,42 +63,46 @@ const page_ = on_ => { app.classList.toggle('landing', !on_); bits.classList.tog
 /* ---------- the curtain ---------- */
 let cur_run = false; const cut = () => { const H = full(), q = Q.x; R.style.clipPath = q > H - .5 ? '' : `inset(0 0 ${(H - q).toFixed(1)}px 0)`; edge.style.transform = `translateY(${q.toFixed(1)}px)`; edge.style.opacity = q > H - 1 || q < 1 ? 0 : 1; };
 const curtain = to => new Promise(res => { Q.go(to); if (calm()) Q.set(to); if (cur_run) { cur_run.push(res); return; } const w = cur_run = [res]; flow(dt => { const m = Q.step(dt); cut(); if (!m) { cur_run = false; w.forEach(f => f()); } return !!m; }); });
-if (globalThis.ResizeObserver) new ResizeObserver(() => { if (!on) return; if (!live) { Q.set(full()); cut(); ver++; for (const [k, p] of bit) p.s.key = null; place(); } else cut(); }).observe(app);
+if (globalThis.ResizeObserver) new ResizeObserver(() => { if (!on) return; const t = full() < 520; if (t !== R.classList.contains('tight')) { R.classList.toggle('tight', t); if (live) fit(); } if (!live) { Q.set(full()); cut(); ver++; for (const [k, p] of bit) p.s.key = null; place(); } else cut(); }).observe(app);
 const place = () => { pieces('line'); if (!drag) Light.to(...lightAt()); }, lightAt = () => cur_()?.big ? [app.clientWidth / 2, here(ground).y] : spotOf(hour), park = () => { const r = here(kEl); return [r.x - 22, r.y + r.h / 2]; };
 
 /* ---------- one scene after another ---------- */
 const keepNow = () => ({ at, plan: Object.fromEntries(daysFrom(TODAY).map(n => [n, S.plan[n].map(b => ({ ...b }))])), tasks: TASKS.map(t => ({ ...t })), who: S.who && { ...S.who }, d: { ...D }, day: S.day });
-const next = () => { let i = at + 1; while (i < list.length && list[i].when && !list[i].when()) i++; if (i >= list.length) return finish(true); trail.push(keepNow()); scene(i, 1); };
+const next = () => { let i = at + 1; while (i < list.length && list[i].when && !list[i].when()) i++; if (i >= list.length) return finish(true); trail.push(list[at]?.live && entry || keepNow()); scene(i, 1); }; // back into a live scene finds it as it was before the box was made
 const back = () => { const t = trail.pop(); if (!t) return; closeSheet(); [other, ask].forEach(n => { if (n.classList.contains('on')) { n.classList.remove('on', 'ask'); n.inert = true; } }); run++; I.f = null; I.size = ''; isle.style.visibility = 'hidden'; TASKS.splice(0, 99, ...t.tasks); S.who = t.who; for (const k in D) delete D[k]; Object.assign(D, t.d); for (const n in t.plan) S.plan[n] = t.plan[n]; S.day = t.day; scene(t.at, -1); };
 function part(n, html, dir) { // what was there leaves, what comes comes from the way you go
   if (n._h === html && !n.childElementCount === !html) return; n._h = html; if (n.childElementCount && !calm() && n.offsetWidth) { const g = n.cloneNode(true), r = here(n); g.inert = true; g.className += ' st-old'; Object.assign(g.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); R.append(g); g.scrollTop = n.scrollTop; mv(g, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-26 * dir}px)` }], 160, null).then(() => g.remove()); }
   n.innerHTML = html; n.scrollTop = 0; if (html) mv(n, [{ opacity: 0, transform: `translateX(${26 * dir}px)` }, { opacity: 1, transform: 'none' }], 400, '--move', 40);
 }
-function speak(h, p, dir = 1) { const w = words.firstChild, k = h + '|' + p; if (w._k === k) return; const had = w._k; w._k = k; const put = () => { $('h2', w).innerHTML = h; $('p', w).innerHTML = p || ''; }; if (had) turn(w, put, dir); else put(); }
+function speak(h, p, dir = 1) { const w = words.firstChild, k = h + '|' + p; if (w._k === k) return; const had = w._k; w._k = k; const put = () => { $('h2', w).innerHTML = h; $('p', w).innerHTML = p || ''; }; if (had) turn(w, put, dir); else put(); if (live && Q.to < full()) fit(); }
 async function scene(i, dir) {
-  const was = list[at], s = list[i], me = ++turn_, wasLive = live; if (was) was.leave?.(); at = i; busy = false; Light.still(); clearTimeout(idleT); unhint(); live = !!s.live; drag = null;
-  if (wasLive && !live) { closeSheet(); seat(); page_(false); } R.classList.toggle('live', live); R.classList.toggle('hello', !!s.big); R.dataset.s = s.id; top.children[0].style.visibility = trail.length ? 'visible' : 'hidden'; $('[data-y=skip]', R).style.visibility = s.big ? 'hidden' : 'visible'; row.inert = !live; $('.st-do', R).hidden = !s.show; store('dw-story', JSON.stringify(draft()));
-  s.before?.(); speak(val(s.h), val(s.p), dir); const h = val(s.hour); if (h != null && Math.abs(h - hour) > 1e-6 || dir === 0) paint(h ?? hour, dir === 0);
-  if (!live) { part(ans, val(s.a) || '', dir); part(foot, val(s.f) || '', dir); ticks(); pieces('line'); if (!s.free) Light.to(...lightAt(), { k: s.big ? 2.6 : 1 }); if (Q.to !== full()) curtain(full()); s.enter?.(); return; }
+  const was = list[at], s = list[i], me = ++turn_, wasLive = live; if (was) was.leave?.(); at = i; busy = auto = false; Light.still(); clearTimeout(idleT); unhint(); live = !!s.live; drag = null;
+  if (wasLive && !live) { closeSheet(); seat(); page_(false); } R.classList.toggle('live', live); R.classList.toggle('hello', !!s.big); R.classList.toggle('low', !!s.low); R.dataset.s = s.id; top.children[0].style.visibility = trail.length ? 'visible' : 'hidden'; $('[data-y=skip]', R).style.visibility = s.big ? 'hidden' : 'visible'; row.inert = !live; $('.st-do', R).hidden = !s.show; if (opt.key === 'day' && !s.big) store('dw-story', draft());
+  s.before?.(); entry = live ? keepNow() : null; speak(val(s.h), val(s.p), dir); const h = val(s.hour); if (h != null && Math.abs(h - hour) > 1e-6 || dir === 0) paint(h ?? hour, dir === 0);
+  if (!live) { part(ans, val(s.a) || '', dir); part(foot, val(s.f) || '', dir); ticks(); pieces('line'); if (!s.free) Light.to(...lightAt(), { k: s.big ? 2.6 : 1, now: dir === 0 }); if (Q.to !== full()) curtain(full()); s.enter?.(); return; }
   /* live: the page gets ready under the curtain first */
-  liveH = row.offsetTop + row.offsetHeight; const setH = () => app.style.setProperty('--ch', liveH + 'px'), stays = wasLive && s.see && S.tab === 'today' && S.sub.today === 'plan' && page && !s.fresh; stays ? glideMain(setH) : setH();
-  if (s.see) { if (!stays) { S.at = val(s.see); S.whole = false; go('today', 'plan', true); } else look_(val(s.see)); } s.under?.(); part(ans, '', dir); part(foot, '', dir);
+  measure(); const setH = () => app.style.setProperty('--ch', liveH + 'px'), stays = wasLive && s.see && S.tab === 'today' && S.sub.today === 'plan' && page && !s.fresh; stays ? glideMain(setH) : setH();
+  if (s.see) { if (!stays) { S.at = val(s.see); S.whole = false; go('today', 'plan', true); } else { if (dir < 0) page.sync(); look_(val(s.see)); } } s.under?.(); part(ans, '', dir); part(foot, '', dir);
   if (s.see && !wasLive) { page_(false); landed = () => me === turn_ && page_(true); pieces('page'); setTimeout(() => landed && me === turn_ && (landed(), landed = null), 900); } else page_(true);
-  Light.to(...park()); const o = curtain(liveH); s.enter?.(); await Promise.race([o, wait(700)]); if (me !== turn_) return; demo();
+  const o = curtain(liveH); s.enter?.(); s.demo && s.see ? Light.to(...onPage(val(s.see) + .4)) : hop(); await Promise.race([o, wait(700)]); if (me !== turn_) return; demo();
 }
+/* aside, beside the clock. It goes out here and comes up there, so it never crosses the words */
+let hopT = 0, auto = false, autoT = 0, entry = null; // auto: the app is doing it for them, so nothing needs showing
+ const hop = () => { clearTimeout(hopT); Light.away(); const me = turn_; hopT = setTimeout(() => on && live && me === turn_ && !Light.on && Light.to(...park(), { k: .55 }), 200); };
+const measure = () => { row.style.top = words.offsetTop + words.offsetHeight + 'px'; return liveH = row.offsetTop + row.offsetHeight; }, fit = () => { const was = liveH; if (measure() === was) return; glideMain(() => app.style.setProperty('--ch', liveH + 'px')); curtain(liveH); };
 const look_ = h => { const P = $('#page', pane), g = page?.geometry(); if (P && g && !g.whole) P.scrollTo({ top: Math.max(0, g.at(h) - g.H * .3), behavior: calm() ? 'auto' : 'smooth' }); };
 /* the light shows what to do until the person does something themselves. When nothing happens for a while, it shows it again */
-function demo(after = 0) { clearTimeout(idleT); const s = cur_(), me = turn_; idleT = setTimeout(() => { if (me !== turn_ || !live || !s.demo || hands) return; Light.loop(ok => s.demo(() => ok() && me === turn_), 1500); }, after); }
-app.addEventListener('pointerdown', e => { if (!on || !live || R.contains(e.target)) return; hands = 1; Light.still(); clearTimeout(idleT); Light.to(...park()); }, true);
+function demo(after = 0) { clearTimeout(idleT); const s = cur_(), me = turn_; if (auto) return; idleT = setTimeout(() => { if (auto || me !== turn_ || !live || !s.demo || hands) return; Light.loop(ok => s.demo(() => ok() && me === turn_), 1500); }, after); }
+app.addEventListener('pointerdown', e => { if (!on || !live || R.contains(e.target)) return; hands = 1; Light.still(); clearTimeout(idleT); hop(); }, true);
 for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { if (!hands) return; hands = 0; if (on && live) demo(4200); }, true);
 /* a place on the page, as the finger would find it */
 const onPage = (h, u = .56) => { const P = $('#page', pane), g = page?.geometry(); if (!P || !g) return park(); const r = here(P); return [r.x + r.w * u, r.y + g.at(h) - P.scrollTop]; };
 /* what the page says: a double tap, a box, an answer */
-const heard = (ev, d) => { const s = cur_(); return s?.heard?.[ev]?.(d); }; // true: the scene does the rest itself
+const heard = (ev, d) => { const s = cur_(); if (ev === 'made') { Light.still(); clearTimeout(idleT); hop(); } if (ev === 'cancel' || ev === 'removed') auto = false; if (ev === 'removed' && live && !s.heard?.removed) { speak(val(s.h), val(s.p)); demo(900); } return s?.heard?.[ev]?.(d); }; // true: the scene does the rest itself
 { const a = fire; fire = (ev, d) => on ? heard(ev, d) : a(ev, d); }
 
 R.addEventListener('click', e => {
-  const b = e.target.closest('[data-y]'); if (!b || b.closest('.st-old') || !on) return; const k = b.dataset.y, s = cur_(); if (k === 'back') return back(); if (k === 'skip') return opt.skip ? opt.skip() : finish(false); if (k === 'show') { Light.still(); clearTimeout(idleT); return s.show?.(); }
+  const b = e.target.closest('[data-y]'); if (!b || b.closest('.st-old') || !on) return; const k = b.dataset.y, s = cur_(); if (k === 'back') return back(); if (k === 'skip') return opt.skip ? opt.skip() : finish(false); if (k === 'show') { if (auto && performance.now() - autoT < 4000) return; auto = true; autoT = performance.now(); Light.still(); clearTimeout(idleT); return s.show?.(); }
   if (busy) return; if (s.on?.[k]) return s.on[k](b.dataset.v, b); if (k === 'next') next();
 });
 const pickOne = (b, then) => { // an answer lights up, then the story goes on. Until then another one can be picked
@@ -109,16 +113,16 @@ const pull = o => { const pt = e => { const r = here(spot), a = app.getBoundingC
   const move = e => { if (!drag) return; const h = pt(e); if (h !== drag.h) { drag.h = h; hum(5); o.set(h); say(clock(h)); Light.hour(h); } Light.to(...spotOf(h)); }; const el_ = [band, dayBar]; el_.forEach(n => { n.onpointerdown = e => { drag = { h: null }; try { n.setPointerCapture(e.pointerId); } catch {} move(e); }; n.onpointermove = move; n.onpointerup = n.onpointercancel = () => { if (!drag) return; const h = drag.h; drag = null; if (h != null) paint(h); }; }); return () => el_.forEach(n => { n.onpointerdown = n.onpointermove = n.onpointerup = n.onpointercancel = null; }); };
 
 /* ---------- beginning and end ---------- */
-const draft = () => ({ ...(opt.key ? { key: opt.key } : {}), at: list[at]?.id });
+const draft = () => JSON.stringify({ at: list[at]?.id, day: S.day, d: D, who: S.who, boxes: S.boxes.filter(b => b.k !== 'pray'), tasks: TASKS }); // an unfinished day waits on the phone, until it's done or skipped
 function play(l, o = {}) {
   list = l; opt = o; at = -1; trail = []; on = true; live = false; quiet(); lesson = null; LIST = [{ id: 'story' }]; S.tour = 0; hands = 0; app.classList.add('telling'); R.classList.add('on'); R.inert = false; bits.classList.remove('off'); app.classList.add('landing');
   if (o.from === undefined) { Q.set(full()); cut(); if (!o.first) mv(R, [{ opacity: 0 }, { opacity: 1 }], 300, null); } hour = o.hour ?? hour; let i = o.at ? Math.max(0, l.findIndex(s => s.id === o.at)) : 0; while (l[i].when && !l[i].when()) i++; scene(i, 0);
 }
 async function finish(done) { // the sky lifts, and the app is there with the day in it
   if (!on) return; const me = ++turn_, o = opt; cur_()?.leave?.(); clearTimeout(idleT); Light.still(); closeSheet(); [other, ask].forEach(n => { n.classList.remove('on', 'ask'); n.inert = true; }); S.tour = -1; on = false; onTime(); await o.before?.(done); S.at = o.see?.() ?? S.at; S.whole = !!o.whole;
-  live = false; app.classList.remove('telling'); app.style.setProperty('--ch', '0px'); go(o.tab?.[0] || 'today', o.tab?.[1] || 'plan', true); skyPaint('now'); if (S.tab === 'today' && S.sub.today === 'plan' && !S.whole) { on = true; landed = () => { page_(true); on = false; clear(); }; pieces('page'); on = false; setTimeout(() => { if (landed) { const f = landed; landed = null; f(); } }, 1000); } else { page_(true); clear(); }
+  live = false; app.classList.remove('telling'); app.style.setProperty('--ch', '0px'); skyPaint('now'); go(o.tab?.[0] || 'today', o.tab?.[1] || 'plan', true); if (S.tab === 'today' && S.sub.today === 'plan' && !S.whole) { on = true; landed = () => { page_(true); on = false; clear(); }; pieces('page'); on = false; setTimeout(() => { if (landed) { const f = landed; landed = null; f(); } }, 1000); } else { page_(true); clear(); }
   R.inert = true; Light.home($('.head [data-m=help]')); await curtain(0); if (me !== turn_) return; R.classList.remove('on'); minute(); o.end?.(done);
 }
 const clear = () => { for (const p of bit.values()) p.n.remove(); bit.clear(); };
-return { play, next, back, finish, scene: id => scene(list.findIndex(s => s.id === id), 1), speak, paint, toHour, pieces, demo, onPage, pickOne, pull, park, part, D, R, here, spotOf, get on() { return on; }, get id() { return cur_()?.id; }, get live() { return live; }, get hour() { return hour; }, get day() { return S.day; } };
+return { play, next, back, finish, scene: id => scene(list.findIndex(s => s.id === id), 1), speak, paint, toHour, pieces, demo, onPage, pickOne, pull, park, part, D, R, here, spotOf, get on() { return on; }, cur: () => cur_(), get key() { return opt.key; }, get id() { return cur_()?.id; }, get live() { return live; }, get hour() { return hour; }, get day() { return S.day; } };
 })();
