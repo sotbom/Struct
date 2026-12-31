@@ -3,7 +3,7 @@
    One turn is an hour, and it goes on turning for more. Take hold of it anywhere and turn, or tap a place on it. Let go in the middle of a turn and it rolls on
    and comes to rest on a whole step. Each step buzzes lightly, every fifth a little more, and at either end it gives way and springs back.
    dial.value is the number, at(value) gives the line under it, onturn(value) hears of every step */
-const hm_ = m => m < 60 ? [String(m), 'min'] : [`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, m < 120 ? 'hour' : 'hours'];
+const hm_ = m => m < 60 ? [String(m), 'min'] : [`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, m === 60 ? 'hour' : 'hours'];
 class Dial {
   constructor(node, o = {}) {
     Object.assign(this, { min: 1, max: 60, step: 1, value: 10, at: () => '', onturn: () => {} }, o); this.n = node; this.value = Math.max(this.min, Math.min(this.max, this.value)); this.q = new Spring(this.value, SP.pop, .004); this.last = this.value; this.v = 0; this.hand = false; this.lit = [];
@@ -13,7 +13,7 @@ class Dial {
     this.t = [...node.querySelectorAll('.tk line')]; this.k = node.querySelector('.kn'); [this.big, this.unit, this.sub] = ['b', 'span', 'small'].map(s => node.querySelector('.mid ' + s)); this.bind(); this.draw(); this.words(0);
   }
   draw() { // the knob follows the finger exactly. The ticks it has passed light up, and after a full turn they light up more
-    const x = this.q.x, m = Math.max(0, x); this.k.setAttribute('transform', `rotate(${(x * 6).toFixed(2)})`); const turn = Math.floor(m / 60 + 1e-6), part = m - turn * 60;
+    const x = this.q.x, m = Math.max(0, x); this.k.style.transform = `rotate(${(x * 6).toFixed(2)}deg)`; const turn = Math.floor(m / 60 + 1e-6), part = m - turn * 60;
     for (let i = 0; i < 60; i++) { const s = (turn ? 1 : 0) + (i > 0 && i <= part + .02 || i === 0 && m > .5 ? 1 : 0), c = s > 2 ? 2 : s; if (this.lit[i] !== c) { this.lit[i] = c; this.t[i].style.opacity = ['.26', turn ? '.62' : '1', '1'][c]; this.t[i].style.strokeWidth = c === 2 ? '3.4' : ''; } }
   }
   words(dir) { const [a, b] = hm_(this.value); if (this.big.textContent !== a) { this.big.textContent = a; if (dir) roll(this.big, dir); } this.unit.textContent = b; this.sub.textContent = this.at(this.value); this.n.setAttribute('aria-valuenow', this.value); this.n.setAttribute('aria-valuetext', `${dur(this.value / 60)}. ${this.sub.textContent}`); }

@@ -7,7 +7,7 @@
    night's Isha, because the page may turn a little before Fajr. S.who.box and S.who.chime are off only when they are false */
 S.ticks = {}; S.later = {}; S.night = null; S.remind = null;
 const TE = 1e-6, NEAR_ = .5, UNDO = 4500, boxOn = () => praying(S.who) && S.who.box !== false;
-const lastOf = p => p.key[0] === 'I' ? .5 : 1 / 6, min_ = h => Math.floor(h * 60 + 1e-6) / 60, put_ = (s, e, t, deep, more) => ({ ...box(s, e, t, deep), s, e, ...more }); // how long before its end the last reminder comes. min_: a whole minute, never later than it is
+const lastOf = p => p.key[0] === 'I' ? .5 : 1 / 6, min_ = h => Math.floor(h * 60 + 1e-6) / 60 - 1e-9, put_ = (s, e, t, deep, more) => ({ ...box(s, e, t, deep), s, e, ...more }); // how long before its end the last reminder comes. min_: a whole minute, never later than it is
 const salahs = () => (S.night ? [S.night] : []).concat((S.plan[TODAY] || []).filter(b => b.k === 'pray' && !b.extra)).sort((a, b) => a.s - b.s);
 /* when its time ends. Fajr: sunrise. Zuhr: when Asr begins, by the school you chose. Asr: sunset. Maghrib: when Isha begins. Isha: Fajr, which
    is the owner's choice of 31 December 2026. It is never later than the next adhaan on the page, so two can't be open at once */
@@ -27,7 +27,7 @@ const openOne = () => boxOn() && salahs().find(p => ['open', 'near', 'last'].inc
 const lateOne = () => { if (!boxOn()) return null; const l = salahs(), i = l.findLastIndex(p => stageOf(p) === 'late'); return i >= 0 && (!l[i + 1] || S.now < l[i + 1].e - TE) ? l[i] : null; }; // it stays in reach until the next one has been prayed, because whoever missed it makes it up
 
 /* ---------- what the bubble shows at this moment ---------- */
-const nextBox = (t = S.now) => (S.plan[TODAY] || []).filter(b => b.s >= t - TE && b.e > t + TE).sort((a, b) => a.s - b.s)[0] || null;
+const nextBox = (t = S.now) => (S.plan[TODAY] || []).filter(b => b.s >= t - TE && b.e > t + TE && !(b.k === 'pray' && (S.later[b.id] != null || S.ticks[b.key] != null))).sort((a, b) => a.s - b.s)[0] || null;
 const two_ = () => { const u = I.undo && salahs().find(p => p.key === I.undo), o = openOne(), l = lateOne(), p = u || o || l; return p ? { t: 'salah', p, stage: u ? 'done' : stageOf(p) } : null; };
 function isleNow() {
   if (I.step) return stepFace(I.step); const pr = blockNow(), b = cur(), o = openOne(), st = o && stageOf(o), work = b && b.k !== 'pray' ? b : null;
