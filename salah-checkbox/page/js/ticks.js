@@ -32,7 +32,7 @@ function isleNow() {
   if (pr) { const f = pr.extra ? { ...isleSalah(pr), over: '', about: `Your phone is silent until ${clock(pr.e)}.`, from: pr.s } : isleSalah(pr), l = lateOne(); return { ...f, key: 'p' + pr.id + (f.from === pr.s ? 'a' : 's'), two: l ? { t: 'salah', p: l, stage: 'late' } : null, an: boxOn() ? '<button data-f="done">Done with Salah</button><button data-f="later" class="w">I’ll pray later</button>' : null }; }
   if (o && st === 'last') return { b: o, k: 'pray', key: 'l' + o.key, last: 1, name: nameTick(o), over: work ? `${nameOf(work)} is running` : '', about: `There’s still time to pray ${o.n}.`, then: `Its time ends at ${endWord(o)}.`, from: endsAt(o) - LAST_, until: endsAt(o), two: work ? { t: 'task', b: work } : null, an: ASK2 };
   if (work) { const f = taskFace(work); return { ...f, key: 't' + work.id, two: two_() }; }
-  const was = sortB().filter(x => x.e <= S.now + TE).at(-1), z = nextBox(); if (was && z) return { b: null, k: 'rest', key: 'f' + z.id, name: 'Free time', over: was.k === 'pray' ? `After ${was.n}` : `${nameOf(was)} has ended`, about: `${dur(z.s - Math.max(was.e, S.now))}, until ${clock(z.s)}`, then: nextOf(null, S.now), from: was.e, until: z.s, two: two_() };
+  const was = sortB().filter(x => x.e <= S.now + TE).at(-1), z = nextBox(); if (was && z) return { b: null, k: 'rest', key: 'f' + z.id, name: 'Free time', over: was.k === 'pray' ? `After ${was.n}` : `${nameOf(was)} has ended`, about: `${dur(z.s - Math.max(was.e, S.now))}, until ${clock(z.s)}`, then: nextOf(null, S.now), from: was.e, until: z.s, two: two_(), an: '<button data-f="else">Something else</button><button data-f="brk">On a break</button>' };
   if (I.undo) { const p = salahs().find(q => q.key === I.undo); return { b: p, k: 'solo', key: 's' + p.key, solo: 1, name: p.n, over: '', about: 'Ticked.', then: 'Nothing more is planned today.', from: S.now, until: S.now, an: '<button data-f="tick">Undo</button>' }; }
   if (o) return { b: o, k: st === 'open' ? 'solo' : 'pray', key: 's' + o.key, solo: 1, name: nameTick(o), over: 'Nothing else is planned today', about: `You have until ${endWord(o)}.`, then: '', from: st === 'open' ? o.e : endsAt(o) - NEAR_, until: endsAt(o), an: ASK2 };
   return null;
@@ -74,7 +74,7 @@ const ISLE = { done: () => blockNow() ? endBlock('done') : prayed(), later: () =
 /* the bubble follows the moment. A new task, a new Salah or its last ten minutes open it. Everything smaller only changes its shape */
 function isleSync(how) {
   if (I.lock) return; const f = isleNow(), was = I.f, up = I.size && I.size !== 'dot'; if (!f) { I.f = null; clearTimeout(I.c); return isleOut(); }
-  const same = was?.key === f.key, st = f.two?.stage, near = same && st === 'near' && was.two?.stage === 'open', gone = !up && same && !how;
+  const same = was?.key === f.key, st = f.two?.stage, near = same && st === 'near' && was.two?.stage === 'open', gone = !up && same && (!how || how === 'stay');
   if (f.last && was?.key !== f.key && how !== 'small') chime();
   if (gone) { isleSay(f); if (near) { hum(20); return isleIn(f, 'small'); } return noteDraw(); } // it was swiped away. Only the last 30 minutes bring it back, small
   const first = f.last ? 'ask' : 'big'; if (!up) return isleIn(f, how === 'stay' || !how ? first : how); isleSay(f, !same); if (near) hum(20);
