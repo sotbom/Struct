@@ -57,10 +57,10 @@ function alAdd(a) {
   const { set, guess, ...q } = a; q.id = alId(); q.n ||= KW[q.k][0]; q.did = {}; S.alarms.push(q); if (q.k === 'habit' && S.habits && !S.habits.includes(q.n)) S.habits.push(q.n); alClear(); alKeep(); again(); const n = alNext(q); hum(14);
   toast(n ? `${q.n}, ${n.ride ? `with ${AN[n.ride]}` : alClock(n.t)}, ${inWords(n.t - alNow())}.` : `${q.n} is added.`, () => { S.alarms = S.alarms.filter(x => x !== q); alKeep(); again(); }); const r = $(`[data-al="${q.id}"]`, pane); if (r) mv(r, [{ backgroundColor: css('--soft') }, { backgroundColor: 'transparent' }], 1100, null);
 }
-const dots = (a, n) => { const d = a.did?.[n] || []; return a.k === 'habit' && a.at.length > 1 ? `<i class="ad" aria-hidden="true">${a.at.map((_, i) => `<u class="${d.some(q => q[0] === i) ? 'on' : ''}"></u>`).join('')}</i>` : ''; };
+const alDots = (a, n) => { const d = a.did?.[n] || []; return a.k === 'habit' && a.at.length > 1 ? `<i class="ad" aria-hidden="true">${a.at.map((_, i) => `<u class="${d.some(q => q[0] === i) ? 'on' : ''}"></u>`).join('')}</i>` : ''; };
 function alRow(a, n) {
   const t = n ? alClock(n.t) : alClock(Alarms.place(a.at[0], TODAY, AC) ?? Alarms.place(a.at[0], TODAY + (4 - wd(TODAY) + 7) % 7, AC) ?? 0), why = n?.why && !n.ride ? whyWords(n.why) : n?.put ? 'You asked for later' : '';
-  return `<div class="al${a.on ? '' : ' off'}" data-e="${a.id}" data-al="${a.id}"><button class="alb" data-o="${a.id}"><b class="num alt">${t}</b><span><b>${esc(a.n)}</b><small>${esc(alWhen(a))}</small>${why ? `<small class="why">${esc(why)}${n.why?.how === 'after' ? `. Set for ${alClock(n.t0)}` : ''}</small>` : ''}${dots(a, TODAY)}</span></button><button class="als" role="switch" data-sw="${a.id}" aria-checked="${!!a.on}" aria-label="${esc(a.n)}"><i class="swt"></i></button></div>`;
+  return `<div class="al${a.on ? '' : ' off'}" data-e="${a.id}" data-al="${a.id}"><button class="alb" data-o="${a.id}"><b class="num alt">${t}</b><span><b>${esc(a.n)}</b><small>${esc(alWhen(a))}</small>${why ? `<small class="why">${esc(why)}${n.why?.how === 'after' ? `. Set for ${alClock(n.t0)}` : ''}</small>` : ''}${alDots(a, TODAY)}</span></button><button class="als" role="switch" data-sw="${a.id}" aria-checked="${!!a.on}" aria-label="${esc(a.n)}"><i class="swt"></i></button></div>`;
 }
 V['today.alarms'] = () => {
   const now = alNow(), L = [alBar], l = S.alarms.map(a => ({ a, n: alNext(a) })), on = l.filter(q => q.n).sort((x, y) => x.n.t - y.n.t), off = l.filter(q => !q.n), ideas = IDEAS(); alSync();
