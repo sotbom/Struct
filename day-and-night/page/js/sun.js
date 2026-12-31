@@ -75,7 +75,6 @@ function way(f, w, r) {
   const q = r * Math.PI / 2, all = 2 * q + Math.max(0, w - 2 * r), s = f * all;
   if (s < q) { const a = s / r; return [r - r * Math.cos(a), r - r * Math.sin(a)]; } if (s > all - q) { const a = (all - s) / r; return [w - r + r * Math.cos(a), r - r * Math.sin(a)]; } return [r + s - q, 0];
 }
-const corner = (w, r) => [w - r + r * Math.SQRT1_2, r - r * Math.SQRT1_2]; // where the moon rests when the line is off: half way round the right corner
 
 /* ---------- the sun's own light ---------- */
 /* how high the sun stands, in degrees. Below 0 it has set */
@@ -113,9 +112,13 @@ function moon(night, P, tz) {
   const key = [night, P.lat, P.lng, tz].join(); if (moons.has(key)) return moons.get(key); const jd = (n, h) => 2461405.5 + n + (h - tz) / 24, a = moonAt(jd(night, day(night, P, tz).set + 2 / 3), P), r = a.wax ? a : moonAt(jd(night + 1, day(night + 1, P, tz).rise - 2 / 3), P), k = r.k;
   const m = { ...r, dark: k < .01, full: k > .985, n: k < .01 ? 'New moon' : k > .985 ? 'Full moon' : k < .15 ? 'Thin crescent' : k < .44 ? 'Crescent' : k < .56 ? 'Half moon' : k < .86 ? 'More than half' : 'Nearly full' }; if (moons.size > 200) moons.clear(); moons.set(key, m); return m;
 }
-const moonlight = (n, h, P, tz) => { const m = moonAt(2461405.5 + n + (h - tz) / 24, P); return m.k * cut(m.alt / 8); };
+const moonUp = (n, h, P, tz) => cut(moonAt(2461405.5 + n + (h - tz) / 24, P).alt / 8), moonlight = (n, h, P, tz) => moonAt(2461405.5 + n + (h - tz) / 24, P).k * moonUp(n, h, P, tz);
+/* the moon behind the timer. It's there all night. The sun's glow gives way to it while the sun goes from 3 to 7 degrees below the horizon, and the other way round
+   at dawn. While the real moon is up its face is bright and light spreads around it, by as much as the face is lit. While it's below the horizon the face is dimmer.
+   The brightest is still dark enough for white numbers on it (4.5 to 1) */
+const seen = high => cut((-3 - high) / 4), DIM = lab([.405, .03, 268]), BRIGHT = lab([.525, .03, 262]), shine = (up, k) => ({ c: rgb(DIM.map((v, i) => v + (BRIGHT[i] - v) * up)), o: up * k });
 const nightOf = (n, h, P, tz) => h < day(n, P, tz).noon ? n - 1 : h - 24 >= day(n + 1, P, tz).noon ? n + 1 : n;
 /* the lit part as a path, with its light on the right. R: the moon's radius. A thin crescent never gets thinner than fine, so it can still be seen */
 function lit(m, R, fine = 1.25) { if (m.dark) return ''; if (m.full) return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${R} ${R} 0 0 1 0 ${-R}Z`; const k = Math.max(m.k, fine / 2 / R); return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(R * Math.abs(1 - 2 * k)).toFixed(3)} ${R} 0 0 ${k < .5 ? 0 : 1} 0 ${-R}Z`; }
-return { place, day, at, light, rgb, hex, way, corner, high, glow, moon, moonAt, moonlight, nightOf, lit, LOOK, KEYS };
+return { place, day, at, light, rgb, hex, way, high, glow, moon, moonAt, moonlight, moonUp, seen, shine, nightOf, lit, LOOK, KEYS };
 })();

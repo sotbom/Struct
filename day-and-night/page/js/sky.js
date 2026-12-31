@@ -8,22 +8,35 @@ const skyZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().tim
 const skyPlace = () => Sun.place(SKY.city || (S.who?.salah ? S.who.city : null), SKY.zone || skyZone(), zone(TODAY));
 const svgEl = h => { const t = document.createElement('div'); t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg">${h}</svg>`; return [...t.firstChild.childNodes]; };
 
-/* the sun and the moon, each in a small dark setting, so they are seen over a white app and over a black one. The moon's setting is its dark side */
+/* the sun and the moon on a line, each in a small dark setting, so they are seen over a white app and over a black one. The moon's setting is its dark side */
 const BEAD = '<g class="bead-m"><circle r="10" class="b-set"/><circle r="8.5" class="b-off"/><path class="b-moon"/><g class="b-sea"><ellipse cx="-2.5" cy="-3" rx="2.7" ry="2.2"/><ellipse cx="2.5" cy="-1.7" rx="2.2" ry="1.7"/><ellipse cx="-3.9" cy="1.6" rx="2" ry="2.6"/><circle cx="4.7" cy="-.8" r="1.2"/></g></g><g class="bead-s"><circle r="7.4" class="b-set"/><circle r="5.2" class="b-sun"/></g>';
+/* the moon behind the timer: large and soft, with tonight's face. Its lit part is only as bright as the numbers on it allow */
+class MoonDisc {
+  static ids = 0;
+  constructor() {
+    const id = 'mn' + MoonDisc.ids++; this.n = el(`<div class="mn" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="${id}c"><circle r="50"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><path class="m-cut" fill="#fff"/></mask><filter id="${id}f" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.3"/></filter></defs><circle r="49.5" class="m-off"/><g clip-path="url(#${id}c)"><path class="m-lit" filter="url(#${id}f)"/><g mask="url(#${id}m)" class="m-sea"><g><ellipse cx="-14" cy="-20" rx="15" ry="12"/><ellipse cx="13" cy="-14" rx="11" ry="9"/><ellipse cx="21" cy="1" rx="10" ry="8"/><ellipse cx="-27" cy="4" rx="10" ry="17"/><ellipse cx="-12" cy="21" rx="9" ry="7"/><circle cx="36" cy="-12" r="5.500"/></g></g></g></svg></div>`);
+    this.lit = this.n.querySelector('.m-lit'); this.cut = this.n.querySelector('.m-cut'); this.sea = this.n.querySelector('.m-sea>g');
+  }
+  put(x, y, r, o) { // the middle, the radius, and how much of it is seen
+    const m = SKY.face, s = this.n.style; s.opacity = o.toFixed(3); if (!o || !m) return; s.transform = `translate(${(x - r).toFixed(1)}px,${(y - r).toFixed(1)}px)`; s.width = s.height = (2 * r).toFixed(1) + 'px';
+    if (this.m === m) return; this.m = m; const d = Sun.lit(m, 50, 3.3), t = `rotate(${m.turn.toFixed(1)})`; for (const p of [this.lit, this.cut]) { p.setAttribute('d', d); p.setAttribute('transform', t); } this.sea.setAttribute('transform', `rotate(${m.lean.toFixed(1)})`); this.n.classList.toggle('new', m.dark);
+  }
+}
 class DayLine { // the line and what rides on it, in any shape. path: its outline as SVG, point: where a part of the way lies
-  constructor(host, cls = '') { this.n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.n.setAttribute('class', 'dline ' + cls); this.n.setAttribute('aria-hidden', 'true'); this.n.innerHTML = `<g class="d-ln"><path class="d-past" pathLength="1000"/><path class="d-left" pathLength="1000"/></g>${BEAD}`; host.append(this.n); [this.g, this.m, this.s] = this.n.children; [this.p, this.l] = this.g.children; }
+  constructor(host, cls = '', plain = false) { // plain: the place in the night is a small bead without a face, because the face is behind the timer
+    this.plain = plain; this.n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.n.setAttribute('class', 'dline ' + cls); this.n.setAttribute('aria-hidden', 'true'); this.n.innerHTML = `<g class="d-ln"><path class="d-past" pathLength="1000"/><path class="d-left" pathLength="1000"/></g>${BEAD}`; host.append(this.n); [this.g, this.m, this.s] = this.n.children; if (plain) this.m.innerHTML = '<circle r="6.4" class="b-set"/><circle r="4.4" class="b-moon"/>'; [this.p, this.l] = this.g.children; }
   draw(st, path, point, rest, k = 1) { // rest: where the moon stands when the line is off
     if (this._d !== path) { this._d = path; this.p.setAttribute('d', path); this.l.setAttribute('d', path); } const f = Math.min(1, Math.max(0, st.f)), q = f * 1000, m = SKY.face, on = SKY.line;
-    if (m && this._m !== m) { this._m = m; const [, off, lit, sea] = this.m.children; lit.setAttribute('d', Sun.lit(m, 8.5)); lit.setAttribute('transform', `rotate(${m.turn.toFixed(1)})`); sea.setAttribute('transform', `rotate(${m.lean.toFixed(1)})`); this.m.classList.toggle('new', m.dark); }
+    if (m && this._m !== m && !this.plain) { this._m = m; const [, off, lit, sea] = this.m.children; lit.setAttribute('d', Sun.lit(m, 8.5)); lit.setAttribute('transform', `rotate(${m.turn.toFixed(1)})`); sea.setAttribute('transform', `rotate(${m.lean.toFixed(1)})`); this.m.classList.toggle('new', m.dark); }
     this.g.style.display = on ? '' : 'none'; this.l.style.strokeDasharray = `0 ${q.toFixed(1)} ${(1000 - q).toFixed(1)} 1001`; const put = (g, [a, b], o, z = 1) => { g.setAttribute('transform', `translate(${a.toFixed(2)},${b.toFixed(2)}) scale(${(k * z).toFixed(3)})`); g.style.opacity = o.toFixed(2); };
-    put(this.s, point(st.sun ? f : 1), on ? st.oSun : 0); put(this.m, on ? point(st.sun ? (st.oMoon ? 1 : 0) : f) : rest, st.oMoon, on ? .78 : 1); // on the line, the sun leaves at the right end and the moon comes in at the left
+    put(this.s, point(st.sun ? f : 1), on ? st.oSun : 0); put(this.m, on ? point(st.sun ? (st.oMoon ? 1 : 0) : f) : rest, this.plain && !on ? 0 : st.oMoon, on && !this.plain ? .78 : 1); // on the line, the sun leaves at the right end and the moon comes in at the left
   }
 }
 const topEdge = (w, r) => `M1 ${r}A${r - 1} ${r - 1} 0 0 1 ${r} 1H${w - r}A${r - 1} ${r - 1} 0 0 1 ${w - 1} ${r}`; // just inside the shape, so it is seen on any app
 
 /* ---------- the colors ---------- */
 const skyVars = l => { const o = { '--sky': l.c.sky, '--sky2': l.c.sky2, '--bg': l.c.bg, '--raise': l.c.raise, '--soft': l.c.soft, '--soft2': l.c.soft, '--line': l.c.line, '--ink': l.c.ink, '--mute': l.c.mute, '--k1': l.c.k1, '--k2': l.c.k2, '--edge': l.c.edge }; for (const k in o) o[k] = Sun.hex(o[k]); o['--stars'] = l.stars.toFixed(2);
-  const g = SKY.ray, pale = k => g.c.map(v => Math.round(v + (255 - v) * k)).join(' '); o['--g'] = g.c.join(' '); o['--gc'] = pale(l.dark ? .1 : .5); o['--gw'] = pale(l.dark ? 0 : .6); o['--go'] = (g.o * (l.dark && g.y > .5 ? .34 : 1)).toFixed(3); o['--air'] = Sun.hex(g.air); o['--gy'] = (g.y * 100).toFixed(1) + '%'; return o; };
+  const g = SKY.ray, pale = k => g.c.map(v => Math.round(v + (255 - v) * k)).join(' '); o['--g'] = g.c.join(' '); o['--gc'] = pale(l.dark ? .1 : .5); o['--gw'] = pale(l.dark ? 0 : .6); o['--go'] = (g.o * (l.dark && g.y > .5 ? .34 : 1)).toFixed(3); o['--air'] = Sun.hex(g.air); o['--gy'] = (g.y * 100).toFixed(1) + '%'; o['--gb'] = SKY.high > -7 ? o['--go'] : '0'; o['--ml'] = Sun.hex(SKY.shine.c); o['--mh'] = SKY.shine.o.toFixed(3); return o; };
 function skyPut() {
   const { li, st } = SKY, r = root; r.classList.toggle('sky', SKY.on); r.classList.toggle('sundown', !st.sun);
   if (!SKY.on) { for (const k of Object.keys(skyVars(li))) r.style.removeProperty(k); const v = SKY.phone || store('dw-look') || ''; v ? r.dataset.look = v : delete r.dataset.look; return; }
@@ -32,13 +45,13 @@ function skyPut() {
 /* the turn between light and dark words: one slow breath over the whole screen, never color by color, because half way nothing could be read */
 let skyDark = null;
 function skyPaint(quick = SKY.quick) {
-  const P = skyPlace(), z = zone(TODAY); SKY.P = P; SKY.st = Sun.at(TODAY, S.now, P, z); SKY.li = Sun.light(TODAY, S.now, P, z); SKY.face = Sun.moon(Sun.nightOf(TODAY, S.now, P, z) + (SKY.moon || 0), P, z); SKY.ray = Sun.glow(Sun.high(TODAY, S.now, P, z), Sun.moonlight(TODAY + (SKY.moon || 0), S.now, P, z)); const d = SKY.on ? SKY.li.dark : 'off', turns = skyDark !== null && skyDark !== d; skyDark = d;
+  const P = skyPlace(), z = zone(TODAY); SKY.P = P; SKY.st = Sun.at(TODAY, S.now, P, z); SKY.li = Sun.light(TODAY, S.now, P, z); SKY.face = Sun.moon(Sun.nightOf(TODAY, S.now, P, z) + (SKY.moon || 0), P, z); SKY.high = Sun.high(TODAY, S.now, P, z); SKY.shine = Sun.shine(Sun.moonUp(TODAY + (SKY.moon || 0), S.now, P, z), SKY.face.k); SKY.seen = Sun.seen(SKY.high); SKY.ray = Sun.glow(Sun.high(TODAY, S.now, P, z), Sun.moonlight(TODAY + (SKY.moon || 0), S.now, P, z)); const d = SKY.on ? SKY.li.dark : 'off', turns = skyDark !== null && skyDark !== d; skyDark = d;
   if (turns && document.startViewTransition && !document.hidden && !calm() && !SKY.busy) { root.style.setProperty('--turn', quick ? '.5s' : '3s'); SKY.busy = true; const t = document.startViewTransition(() => { skyPut(); skyDraw(); }); t.finished.catch(() => {}).then(() => { SKY.busy = false; skyPut(); skyDraw(); }); t.ready.catch(() => {}); } else if (!SKY.busy) { skyPut(); skyDraw(); }
 }
 
 /* ---------- where it shows ---------- */
 const dome = el('<div id="dome" aria-hidden="true"></div>'), stars = document.createElement('i'); stars.id = 'stars'; $('#app').prepend(dome); dome.append(stars);
-const topLine = new DayLine($('.head'), 'd-top'), rim = new DayLine(other, 'd-rim'), wash = el('<div class="wash"></div>'), ray = el('<div class="ray"></div>'); isle.prepend(wash); $('.pass', isle).after(ray); let nightDay = null;
+const topLine = new DayLine($('.head'), 'd-top'), rim = new DayLine(other, 'd-rim', true), disc = new MoonDisc(), wash = el('<div class="wash"></div>'), ray = el('<div class="ray"></div>'); isle.prepend(wash); $('.pass', isle).after(ray, disc.n); let nightDay = null;
 stars.style.background = [[4, 20], [13, 78], [22, 8], [34, 62], [42, 4], [57, 70], [66, 10], [76, 82], [86, 14], [96, 58]].map(([x, y], i) => `radial-gradient(circle at ${x}% ${y}%,rgb(255 255 255/${.35 + i % 4 * .15}) 0 ${.6 + i % 3 * .25}px,transparent ${1.1 + i % 3 * .3}px)`).join();
 const arc = 9;
 function skyDraw() {
@@ -48,10 +61,13 @@ function skyDraw() {
 }
 /* the bubble: pale by day and dark by night, with the light of the hour coming in from the right, under the words. The line, when it's on, is its own upper
    edge. At Salah it keeps the colors of that prayer, and only the moon, or the sun of the line, stays with it */
+const wides = new Map(), ckWide = () => { const n = $('.ck', isle), k = n.textContent.length; if (!wides.has(k)) { const w = n.scrollWidth; if (!w || document.fonts?.status !== 'loaded') return w || 90; wides.set(k, w); } return wides.get(k); };
+/* where the moon stands in the bubble: right behind the timer, 19.5 in radius when it's small and 48 when it's open. In between it grows with the bubble */
+function moonSpot(w, h, c) { const p = Math.min(1, Math.max(0, (h - 44) / 70)), at = (a, b) => a + (b - a) * p, k = c > 100 ? .8 : 1, y = Math.max(53, 29 + (I.f?.over ? 22 : 0)); return [w - at(18 + c * .27, 22 + c * k / 2), at(22, y), at(19.5, 48)]; }
 const skyIsle = globalThis.skyIsle = () => {
   const n = rim.n, on = SKY.on && I.f && isle.style.visibility !== 'hidden' && SKY.st; n.style.visibility = on ? 'visible' : 'hidden'; if (!on) return; const w = I.w.x, h = I.h.x, r = Math.min(I.r.x, h / 2), st = SKY.st, p = f => Sun.way(f, w, r);
   n.style.transform = isle.style.transform; n.style.width = w.toFixed(1) + 'px'; n.style.height = h.toFixed(1) + 'px'; n.classList.toggle('d-pray', I.f.k === 'pray'); n.style.opacity = Math.max(0, Math.min(1, (w - 60) / 60)).toFixed(2);
-  n.style.setProperty('--r', r.toFixed(1) + 'px'); rim.draw(st, topEdge(w, r), p, Sun.corner(w, r), Math.min(1, .86 + (h - 44) / 500));
+  n.style.setProperty('--r', r.toFixed(1) + 'px'); rim.draw(st, topEdge(w, r), p, [0, 0], Math.min(1, .86 + (h - 44) / 500)); disc.put(...moonSpot(w, h, ckWide()), SKY.seen);
 };
 /* the day's page: hours with daylight are lit, the others lie in shade, and the line runs down the right edge from sunrise to sunset */
 const skyPage = globalThis.skyPage = (day, at, O) => {

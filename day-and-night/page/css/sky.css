@@ -13,7 +13,11 @@
 /* the bubble */
 .d-rim{position:absolute;z-index:3;left:50%;top:8px;visibility:hidden}.d-rim .d-past{stroke:#fff;opacity:.2;stroke-width:2}.d-rim .d-left{stroke-width:2}.d-rim.d-pray .d-ln{opacity:0}
 .wash,.ray{display:none}.sky #isle{--k:var(--k2);--s:#eef3f2}.sky #isle :is(.wash,.ray){display:block;inset:0;width:100%;height:100%;transform:none}.sky #isle .wash{background:linear-gradient(var(--k1),var(--k2))}
-.sky #isle .ray,.sky .np-r{opacity:var(--go,0);background:radial-gradient(56% 150% at 103% var(--gy),rgb(var(--gc)/.95),rgb(var(--g)/.9) 24%,rgb(var(--gw)/.5) 60%,rgb(var(--gw)/0))}
+.mn{display:none}.sky .mn{display:block;position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;transition:none!important;box-shadow:0 0 26px 5px rgb(150 168 224/calc(var(--mh,0)*.3))}.np .mn{z-index:1}.mn svg{display:block;width:100%;height:100%;overflow:visible}
+.m-off{fill:#0c1130;fill-opacity:.55;stroke:#8f9ac4;stroke-opacity:.42;stroke-width:1}.new .m-off{fill:#0a0e28;fill-opacity:.75;stroke-opacity:.7}.m-lit{fill:var(--ml,#6b7391)}.m-sea{fill:#1b2145;opacity:.17}
+.sky #isle.pray .mn,.np.pray .mn{box-shadow:none}.pray .m-off{fill:#000;fill-opacity:.24;stroke:#fff;stroke-opacity:.2}.pray .m-lit{fill:#fff;fill-opacity:.13}.pray .m-sea{display:none}.dot .mn{opacity:0!important}
+.sky[data-look=light] :not(.pray)>.mn,.sky[data-look=light] .np:not(.pray) .mn{box-shadow:none}.sky[data-look=light] :is(#isle,.np):not(.pray) .m-off{fill:#3a3f78;fill-opacity:.16;stroke:#5b629a;stroke-opacity:.4}.sky[data-look=light] :is(#isle,.np):not(.pray) .m-lit{fill:#fff;fill-opacity:.85}
+.sky #isle .ray,.sky .np-r{opacity:var(--gb,0);background:radial-gradient(56% 150% at 103% var(--gy),rgb(var(--gc)/.95),rgb(var(--g)/.9) 24%,rgb(var(--gw)/.5) 60%,rgb(var(--gw)/0))}
 /* toward both ends the line sinks out of sight, like a horizon */
 .d-rim .d-ln,.d-note .d-ln{-webkit-mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mask-origin:stroke-box;mask-clip:stroke-box}
 .sky.sundown :is(.d-rim,.d-note) .d-left{stroke:#b9c4ee}.sky.sundown .d-top .d-left{stroke:var(--edge)}
