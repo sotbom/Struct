@@ -3,7 +3,7 @@
 For the session that owns android/ and prototype/. The user picks the set first (page: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX, source page/index.html). Nothing here is agreed until then. Based on main at 4ff9103.
 
 ## The files
-`sounds/<glass|wood|water>/`: Ogg Vorbis, mono, 48 kHz, 9 to 35 KB each. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
+`sounds/<shore|courtyard|duff|wood>/` (second round, 31 Dec: sea, wind, a fountain, a duff and dry wood, because the user wants no bells or piano): Ogg Vorbis, mono, 48 kHz, 8 to 40 KB each, at most 3.8 seconds. `round-1/` is what they turned down, don't use it. On the page courtyard is called Yard. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
 
 | File | When |
 | --- | --- |
@@ -12,7 +12,7 @@ For the session that owns android/ and prototype/. The user picks the set first 
 | struct_deep, struct_shallow, struct_break | a task begins and nothing ran right before it |
 | struct_salah | 10 minutes before a Salah's time ends (the Salah checkbox session needs this one) |
 
-All were made by make.py from sine waves and noise, nothing sampled. measure.py reads the files back.
+All were made by make.py, which works out how a drum skin, a piece of wood, bubbles and wind sound. Nothing is sampled. measure.py reads the files back.
 
 ## Which one plays
 Only in `begin()` in BubbleService.kt, which runs once for each change. Pass it `what`.
@@ -66,7 +66,7 @@ In the bubble's rows in Struct's menu: "Task sounds" and "Salah reminder sound",
 Same Sounds.play with struct_salah and its own switch. Not while that Salah's own quiet time runs, since the person is most likely praying: look again when it ends, and play then only if it's unchecked and time is left. Once for each Salah. On a silent phone the bubble and a buzz have to do, and that includes the night: Isha's last reminder comes 10 minutes before Fajr (decision 111), and with the phone's own night-time Do Not Disturb on, it makes no sound. Tell the user so beside that switch.
 
 ## Not checked, and how to
-- Nobody has listened yet. measure.py knows length, loudness, peaks, clicks at the end and what a small speaker leaves, on a rough model of one, not the Redmi 13C.
+- Nobody has listened yet. measure.py knows length, loudness, peaks, clicks at the end and what a small speaker leaves, on a rough model of one, not the Redmi 13C. No measured spectrum of a real duff could be opened, so the drum follows the theory of a round skin, not a recording. A low drum stroke loses its lowest part on a phone: about 5 dB of what an ear finds loud, which is already made up for.
 - On the emulator: `dumpsys audio` shows each player with its usage and state. Try normal, vibrate, silent, Do Not Disturb, Salah, `cmd audio` or a fake call mode, and two changes within one sound.
 - On the Redmi: with the screen off for an hour, at low battery, with Bluetooth earphones.
 - The sounds are part of the installed app, so they need a real update, not a page update.
