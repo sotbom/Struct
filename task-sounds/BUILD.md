@@ -1,6 +1,6 @@
 # Task sounds in Struct: how to build them
 
-For the session that owns android/ and prototype/. The user picks the set first (page: page/index.html, link in README.md). Nothing here is agreed until then. Based on main at 4ff9103.
+For the session that owns android/ and prototype/. The user picks the set first (page: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX, source page/index.html). Nothing here is agreed until then. Based on main at 4ff9103.
 
 ## The files
 `sounds/<glass|wood|water>/`: Ogg Vorbis, mono, 48 kHz, 9 to 35 KB each. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
@@ -63,7 +63,7 @@ A sketch, not compiled. It needs `<uses-permission android:name="android.permiss
 In the bubble's rows in Struct's menu: "Task sounds" and "Salah reminder sound", both on at first, kept in Store. Turning one on plays a sample (struct_end_deep, struct_salah), which also shows how loud it is. If `why` says no, show it in words, like "Your phone is on silent". The tests screen can have a button for each file.
 
 ## The Salah reminder
-Same Sounds.play with struct_salah and its own switch. Not while that Salah's own quiet time runs, since the person is most likely praying: look again when it ends, and play then only if it's unchecked and time is left. Once for each Salah. On a silent phone the bubble and a buzz have to do.
+Same Sounds.play with struct_salah and its own switch. Not while that Salah's own quiet time runs, since the person is most likely praying: look again when it ends, and play then only if it's unchecked and time is left. Once for each Salah. On a silent phone the bubble and a buzz have to do, and that includes the night: Isha's last reminder comes 10 minutes before Fajr (decision 111), and with the phone's own night-time Do Not Disturb on, it makes no sound. Tell the user so beside that switch.
 
 ## Not checked, and how to
 - Nobody has listened yet. measure.py knows length, loudness, peaks, clicks at the end and what a small speaker leaves, on a rough model of one, not the Redmi 13C.
