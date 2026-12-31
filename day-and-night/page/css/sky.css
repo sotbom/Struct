@@ -15,7 +15,7 @@
 .wash,.ray{display:none}.sky #isle{--k:var(--k2);--s:#eef3f2}.sky #isle :is(.wash,.ray){display:block;inset:0;width:100%;height:100%;transform:none}.sky #isle .wash{background:linear-gradient(var(--k1),var(--k2))}
 .sky #isle .ray,.sky .np-r{opacity:var(--go,0);background:radial-gradient(56% 150% at 103% var(--gy),rgb(var(--gc)/.95),rgb(var(--g)/.9) 24%,rgb(var(--gw)/.5) 60%,rgb(var(--gw)/0))}
 /* toward both ends the line sinks out of sight, like a horizon */
-.d-rim .d-ln,.d-note .d-ln{-webkit-mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.d-rim .d-ln,.d-note .d-ln{-webkit-mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mask-origin:stroke-box;mask-clip:stroke-box}
 .sky.sundown :is(.d-rim,.d-note) .d-left{stroke:#b9c4ee}.sky.sundown .d-top .d-left{stroke:var(--edge)}
 .sky #isle.shallow .pass{background:color-mix(in oklab,var(--c) 62%,#20282a)}
 #isle:is(.pray,.dot) :is(.wash,.ray){opacity:0!important}
