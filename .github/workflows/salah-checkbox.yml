@@ -1,0 +1,24 @@
+name: Look at the Salah checkbox
+# Opens the Salah page at phone size, checks its rules and prints its pictures into the log as text
+on:
+  push:
+    branches: ['claude/project-thread-vo46g4']
+    paths: ['salah-checkbox/**', '.github/workflows/salah-checkbox.yml']
+permissions:
+  contents: read
+concurrency:
+  group: salah-checkbox
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund playwright-core@1.60.0
+        working-directory: salah-checkbox/look
+      - run: node shots.js
+        working-directory: salah-checkbox/look

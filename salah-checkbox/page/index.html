@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Struct Salah checkbox</title>
+<meta name="claude:search" content="A page to play through a Salah day in Struct, a deep work planning app. A person steps through nine moments, or drags the time, and watches one floating countdown bubble carry a checkbox for each prayer: a ring on the end of the running task, a countdown in its last 30 minutes, and a call with a sound in its last 10. It answers to taps and swipes, and shows the same checkbox on the day page. Also: prayer tracker, namaz reminder, salat checklist.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/plan.css">
+<link rel="stylesheet" href="css/week.css">
+<link rel="stylesheet" href="css/month.css">
+<link rel="stylesheet" href="css/year.css">
+<link rel="stylesheet" href="css/events.css">
+<link rel="stylesheet" href="css/labels.css">
+<link rel="stylesheet" href="css/sheets.css">
+<link rel="stylesheet" href="css/todos.css">
+<link rel="stylesheet" href="css/now.css">
+<link rel="stylesheet" href="css/journal.css">
+<link rel="stylesheet" href="css/checkin.css">
+<link rel="stylesheet" href="css/ask.css">
+<link rel="stylesheet" href="css/guide.css">
+<link rel="stylesheet" href="css/analytics.css">
+<link rel="stylesheet" href="css/goals.css">
+<link rel="stylesheet" href="css/routines.css">
+<link rel="stylesheet" href="css/salah.css">
+<link rel="stylesheet" href="css/questions.css">
+<link rel="stylesheet" href="css/late.css">
+<link rel="stylesheet" href="css/ticks.css">
+<link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+<div id="stage">
+<main id="app">
+  <section id="coach" aria-live="polite" hidden></section>
+  <div id="main">
+    <div id="ex" role="status" hidden><span class="num"></span><button data-m="real">Back to now</button></div>
+    <div class="head"><div><h1 id="h"></h1><small id="hs"></small></div><button class="ic" data-m="prev" aria-label="Earlier"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7"/></svg></button><button class="ic" data-m="next" aria-label="Later"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M8 4l7 7-7 7"/></svg></button><button class="ic" data-m="help" aria-label="How this screen works">?</button><button class="ic" data-m="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 7h14M4 15h14"/></svg></button></div>
+    <div id="subs" role="tablist"></div>
+    <div id="pane"></div>
+  </div>
+  <nav id="tabs" aria-label="Screens"><button data-t="today">Today</button><button data-t="week">Week</button><button data-t="month">Month</button><button data-t="stats">Analytics</button><button data-t="goals">Goals</button></nav>
+  <div id="bin" aria-hidden="true"><i>✕</i><span></span></div>
+  <div id="scrim"></div>
+  <div id="hero" aria-hidden="true"><i class="bx"></i></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="Details"><div class="body"></div></div>
+  <section id="other" aria-label="Another app, simulated">
+    <div class="fake"><p>Another app on your phone (simulated)</p><div id="lines"></div></div><div id="oscrim"></div><div id="isle" role="group" tabindex="0"></div><div id="note" hidden></div>
+    <div class="sheet" id="card" role="dialog" aria-label="Answers"><div class="body"></div></div>
+  </section>
+  <section class="full" id="ask" aria-label="Question"></section>
+  <section class="full" id="fold" aria-label="Day closed"></section>
+  <section class="full" id="welcome" aria-label="Welcome"></section>
+  <div id="hint" role="status" hidden></div>
+  <div id="toast" role="status"></div>
+</main>
+</div>
+<aside id="dock">
+  <h2>A Salah day in Struct</h2>
+  <div class="t"><b id="dt" class="num"></b><p id="say" aria-live="polite"></p><button class="rb" id="next">Next</button></div>
+  <div id="moves" role="group" aria-label="Moments of the day"></div>
+  <div class="day"><div id="track" aria-hidden="true"></div><input type="range" id="hours" min="0" max="1439" step="1" aria-label="Drag through the day"></div>
+  <div class="v"><div id="views" role="group" aria-label="What to look at"><button data-v="bubble">Bubble</button><button data-v="app">In the app</button></div><button class="rb" id="more" aria-expanded="false" aria-controls="opts">Options</button></div>
+  <div id="opts">
+    <div class="o"><label for="o-city">City</label><select id="o-city"></select></div>
+    <div class="o"><span>Theme</span><div><button data-ph="">Phone’s</button><button data-ph="light">Light</button><button data-ph="dark">Dark</button></div></div>
+    <div class="o"><span>The sound at 10 minutes</span><div><button id="hear">Hear it</button></div></div>
+    <div id="notes">
+      <p><b>When each time ends.</b> Fajr at sunrise, Zuhr when Asr begins, Asr at sunset, Maghrib when Isha begins. Isha at Fajr, as you chose. The colored bars on the day show each one.</p>
+      <p><b>What is kept.</b> Each tick stays on the phone until the next Fajr, then it’s gone. There’s no history and no score.</p>
+      <p><b>The sound.</b> It rings like an alarm, so it’s heard on a silent phone too. While you’re in the time set aside for Salah, it waits.</p>
+      <p>The tasks and the day are a sample.</p>
+    </div>
+  </div>
+</aside>
+<script src="js/motion.js"></script>
+<script src="js/glide.js"></script>
+<script src="js/routine.js"></script>
+<script src="js/base.js"></script>
+<script src="js/clock.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/day.js"></script>
+<script src="js/routines.js"></script>
+<script src="js/salah.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/todos.js"></script>
+<script src="js/now.js"></script>
+<script src="js/journal.js"></script>
+<script src="js/checkin.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/week.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/events.js"></script>
+<script src="js/month.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/ticks.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/demo.js"></script>
+</body>
+</html>
