@@ -7,7 +7,7 @@ tools = sorted((Path(os.environ["ANDROID_HOME"]) / "build-tools").iterdir(), key
 run = lambda *a: subprocess.run(a, check=True, capture_output=True, text=True).stdout
 badging = run(str(tools / "aapt2"), "dump", "badging", apk)
 signed = run(str(tools / "apksigner"), "verify", "--verbose", "--print-certs", apk)
-WANTED = {"VIBRATE", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS", "USE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED", "ACCESS_NOTIFICATION_POLICY",
+WANTED = {"VIBRATE", "WAKE_LOCK", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS", "USE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED", "ACCESS_NOTIFICATION_POLICY",
           "INTERNET", "ACCESS_NETWORK_STATE", "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION"}  # the last four are the updater's
 has = set(re.findall(r"uses-permission: name='([^']+)'", badging))
 bad = []

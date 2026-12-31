@@ -68,22 +68,47 @@
      The bubble lives in the app, outside this page. It gets a copy of the coming days: only names, times and colors, kept on the phone. The page itself
      still saves nothing, so after a restart it can show another day than the bubble follows. Then the bubble keeps your earlier plan until you say otherwise */
   const AHEAD = 7, iso = n => { const [d, m, y] = dm(n); return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }, m2 = h => Math.round(h * 6000) / 100, mine = () => own && live && S.tour < 0;
+  /* for the checkbox: which prayer it is, when its time ends, and how long you usually pray */
+  const pray_ = (b, n) => ({ q: b.key, o: m2(b.extra ? endsAt(salahs().find(p => p.key === b.key) || b) : n === TODAY ? endsAt(b) : endsAt(b, n, (S.plan[n] || blankDay(n)).filter(p => p.k === 'pray' && !p.extra).sort((p, q) => p.s - q.s))), l: S.who.len?.[ofK(b)] || LENS[ofK(b)], ...(b.extra ? { x: 1 } : {}) });
   const copy = () => {
-    const days = {}; for (let n = TODAY; n < TODAY + AHEAD; n++) days[iso(n)] = (n in S.plan ? S.plan[n] : blankDay(n)).filter(b => b.e > b.s).map(b => ({ s: m2(b.s), e: m2(b.e), n: nameOf(b), k: kind(b), c: hueB(b), ...(b.k === 'pray' ? { a: m2(b.at), w: S.who.walk } : {}) })).sort((a, b) => a.s - b.s);
-    return { days, tasks: TASKS.filter(t => !t.rest).map(t => ({ id: t.id, n: t.n, c: hue(t), d: +!!t.deep, m: +!!t.mine })) };
+    const days = {}; for (let n = TODAY; n < TODAY + AHEAD; n++) days[iso(n)] = (n in S.plan ? S.plan[n] : blankDay(n)).filter(b => b.e > b.s).map(b => ({ s: m2(b.s), e: m2(b.e), i: b.id, n: nameOf(b), k: kind(b), c: hueB(b), f: +!!fixed_(b), ...(b.from ? { from: b.from } : {}), ...(b.k === 'pray' ? { a: m2(b.at), w: S.who.walk, ...(boxOn() ? pray_(b, n) : {}) } : {}) })).sort((a, b) => a.s - b.s);
+    if (boxOn() && S.night) days[iso(TODAY)]?.unshift({ s: m2(S.night.s), e: m2(S.night.e), i: 'night', n: S.night.n, k: 'pray', c: '', f: 1, a: m2(S.night.at), w: 0, q: 'I0', o: m2(endsAt(S.night)) });
+    return { box: +boxOn(), chime: +(S.who?.chime !== false), days, tasks: TASKS.filter(t => !t.rest).map(t => ({ id: t.id, n: t.n, c: hue(t), d: +!!t.deep, m: +!!t.mine })) };
   };
-  const seen = (c, d) => JSON.stringify((c.days[d] || []).filter(b => d !== iso(TODAY) || b.e > S.now * 60).map(b => [b.s, b.e, b.n, b.k])), differ = (a, b) => Object.keys(a.days).some(d => d >= iso(TODAY) && b.days[d] && seen(a, d) !== seen(b, d));
-  let base = null, held = null, said = '', sun = '';
+  const seen = (c, d) => JSON.stringify((c.days[d] || []).filter(b => b.i !== 'night' && (d !== iso(TODAY) || b.e > S.now * 60)).map(b => [b.s, b.e, b.n, b.k])), differ = (a, b) => Object.keys(a.days).some(d => d >= iso(TODAY) && b.days[d] && seen(a, d) !== seen(b, d));
+  let base = null, held = null, said = '', sun = '', told_ = false;
   const bar = on => { let n = $('#keep'); if (!on) return n?.remove(); if (n) return; n = document.createElement('div'); n.id = 'keep'; n.setAttribute('role', 'status'); n.innerHTML = '<span>The bubble follows the plan you had before Struct closed.</span><button>Use this page</button>'; $('#ex').after(n); $('button', n).onclick = () => { follow(); toast('The bubble follows this page now.'); }; };
-  const follow = () => { held = null; bar(false); Shell.day(JSON.stringify(base = copy())); };
+  const follow = () => { held = null; bar(false); base = copy(); send(base); };
+  /* What the bubble changed comes back here: a tick, a prayer that ended early, the task that goes on. turn counts these changes. A copy of the day with an
+     older count is refused, so the page never undoes what you did on the bubble */
+  let turn = null; const send = c => Shell.day(JSON.stringify({ ...c, turn })), T_ = (o, k) => Object.fromEntries(Object.entries(o || {}).map(([a, v]) => [a, k(v)]));
+  window.shellTicks = () => { if (turn === null || !mine() || !boxOn()) return; const later = {}; for (const p of salahs()) if (S.later[p.id] != null) later[p.key] = m2(S.later[p.id]); Shell.ticked(JSON.stringify({ turn, day: iso(TODAY), ticks: T_(S.ticks, m2), later, ...(S.remind ? { remind: { key: S.remind.key, at: m2(S.remind.at) } } : {}) })); };
+  function ticksIn() {
+    let o = null, d = null; try { o = JSON.parse(Shell.ticks() || 'null'); d = JSON.parse(Shell.held() || 'null'); } catch {} if (!boxOn()) return;
+    const n = d?.days?.[iso(TODAY)]?.find(b => b.q === 'I0'); if (n && !S.night) S.night = { id: 'night', key: 'I0', k: 'pray', n: n.n, s: n.s / 60, e: n.e / 60, at: n.a / 60 };
+    if (!o) return; const old = o.day === iso(TODAY - 1); if (!old && o.day !== iso(TODAY)) return; const t = {}, r = o.remind, keys = m => old ? (m?.I != null ? { I0: m.I - 1440 } : {}) : m || {};
+    Object.assign(t, T_(keys(o.ticks), v => v / 60)); S.ticks = t; S.later = {}; for (const [k, v] of Object.entries(keys(o.later))) { const p = salahs().find(q => q.key === k); if (p) S.later[p.id] = v / 60; }
+    S.remind = r && (!old || r.key === 'I') ? { key: old ? 'I0' : r.key, at: r.at / 60 - (old ? 24 : 0) } : null;
+    for (const p of salahs()) { const x = S.ticks[p.key] ?? S.later[p.id]; if (x != null && x >= p.s && x < p.e - 1 / 60) p.e = Math.max(p.s + 5e-7, min_(x)); } // done early, so its time ended there
+  }
+  function boxesIn() {
+    let l = null; try { l = JSON.parse(Shell.held() || 'null')?.days?.[iso(TODAY)]; } catch {} const own_l = S.plan[TODAY]; if (!l || !own_l) return; const by = new Map(own_l.map(b => [b.id, b])), near = (a, b) => Math.abs(a - b) < 1e-3;
+    const out = l.filter(x => x.q !== 'I0').map(x => { const s = x.s / 60, e = x.e / 60; let b = by.get(x.i); const f = by.get(x.from);
+      if (!b) { b = x.k === 'pray' ? put_(s, e, 'away', 0, { n: x.n, k: 'pray', key: x.q, at: s, extra: 1, fix: 1 }) : f ? put_(s, e, f.t, f.deep, { from: f.id, ...(x.p ? { part: 1 } : {}), ...own_(f) }) : x.t === 'break' ? put_(s, e, 'break') : (t => put_(s, e, t.id, t.deep))(task(x.t) || TASKS.find(t => t.n === x.n) || addTask(x.n, null, x.k === 'deep')); b.id = x.i; }
+      else { if (!near(b.s, s)) b.s = s; if (!near(b.e, e)) b.e = Math.max(e, s + 5e-7); if (x.p === 0) b.part = 0; } return b; });
+    const gone = own_l.filter(b => !out.includes(b) && b.e - b.s < 1e-3); S.plan[TODAY] = out.concat(gone).sort((a, b) => a.s - b.s);
+  }
+  function turnIn() { const n = Shell.turned(); if (n === turn || !mine()) return; const first = turn === null; turn = n; ticksIn(); if (!first && !held) { boxesIn(); base = copy(); } if (!inHand()) again(); }
+  window.shellTurn = () => { turnIn(); };
   function feed() {
     if (typeof S === 'undefined') return;
     if (typeof SKY === 'object' && SKY.P) { const k = JSON.stringify({ on: SKY.on, line: SKY.line, lat: SKY.P.lat, lng: SKY.P.lng, still: calm() }); if (k !== sun) Shell.sky(sun = k); } // the bubble works out the light by itself, so it needs only the place
-    if (!mine()) return; const c = copy();
+    if (typeof volTell === 'function' && !told_) { told_ = true; volTell(); }
+    if (!mine()) return; turnIn(); const c = copy();
     if (!base) { try { held = JSON.parse(Shell.held() || 'null'); } catch { held = null; } if (held && !(JSON.parse(seen(held, iso(TODAY))).length && differ(held, c))) held = null; base = c; } // the first look after the page opened
     if (held && !differ(held, c)) held = null;
-    if (held && differ(base, c)) { const was = held; follow(); toast('The bubble follows this page now.', () => { held = was; base = copy(); Shell.day(JSON.stringify(was)); bar(true); }); } // you changed the day here, so this one counts
-    bar(!!held); base = c; if (!held) Shell.day(JSON.stringify(c));
+    if (held && differ(base, c)) { const was = held; follow(); toast('The bubble follows this page now.', () => { held = was; base = copy(); send(was); bar(true); }); } // you changed the day here, so this one counts
+    bar(!!held); base = c; if (!held) send(c);
     const a = Shell.answers(); if (!held && (a !== said || a !== '[]')) { said = a; noteSaid(JSON.parse(a)); }
     first();
   }
@@ -93,14 +118,15 @@
   window.shellSaid = later; window.shellPrayed = () => { if (!held && mine() && prayerOn()) { backNow(); later(); } }; window.shellNow = () => { if (mine()) go('today', 'now'); };
 
   /* its switches, in the menu and once by itself */
+  const heard = n => { const w = Shell.hear(n); if (w) toast(`It’s on. You can’t hear it now, because ${w.replace(' was ', ' is ').replace('you were', 'you’re')}.`); }; addEventListener('click', e => { if (e.target.closest?.('[data-a=chm]') && S.who?.chime !== false) heard('salah'); }); // the reminder's own switch stands with the Salah times
   let up = false; const state = () => JSON.parse(Shell.bubble());
   const steps = window.shellSteps = () => { if (up && sheetOpen() && $('#sheet .bub')) bubbleSheet(); };
   function bubbleSheet() {
     const q = state(), ok = q.steps.filter(s => s.id !== 'quiet').every(s => s.on !== false); up = true;
-    openSheet(top_('The bubble', 'Your running task and the time left, over any app', '') + `<div class="stack bub">${q.steps.map(s => `<div class="row sp"><span class="f">${s.name}${s.on ? '' : `<small style="display:block">${s.about}</small>`}</span>${s.on ? '<b class="pill" style="background:none;display:grid;place-items:center" aria-label="On">✓</b>' : `<button class="pill" data-a="al" data-v="${s.id}">${s.on === null ? 'Open' : 'Allow'}</button>`}</div>`).join('')}</div>
+    openSheet(top_('The bubble', 'Your running task and the time left, over any app', '') + `<div class="stack bub">${q.steps.map(s => `<div class="row sp"><span class="f">${s.name}${s.on ? '' : `<small style="display:block">${s.about}</small>`}</span>${s.on ? '<b class="pill" style="background:none;display:grid;place-items:center" aria-label="On">✓</b>' : `<button class="pill" data-a="al" data-v="${s.id}">${s.on === null ? 'Open' : 'Allow'}</button>`}</div>`).join('')}${q.on ? swRow('Task sounds', 'When a task ends or begins. A silent phone stays silent', 'snd', q.sounds) : ''}${q.on && q.sounds && typeof volRow === 'function' ? volRow('ta', 'How loud they are') : ''}</div>
       <div class="row" style="margin-top:18px">${q.on ? '<button class="btn f" data-a="off">Switch off</button>' : ''}<button class="btn f${q.on ? '' : ''}" data-a="ex">Show me</button>${q.on ? '' : '<button class="btn go f" data-a="on">Switch on</button>'}</div>${q.on && ok ? '' : `<p class="s" style="margin:12px 2px 0">${q.on ? 'It’s on, and works fully once these are allowed.' : 'It opens when a task begins, and moves to your notifications when you swipe it.'}</p>`}`, {
-      al: x => Shell.allow(x.dataset.v), on: () => { Shell.turn(true); feed(); setTimeout(() => { const s = state().steps[0]; bubbleSheet(); if (!s.on) Shell.allow('over'); }, 150); }, off: () => { Shell.turn(false); setTimeout(bubbleSheet, 150); },
-      ex: () => { if (!state().steps[0].on) return Shell.allow('over'); closeSheet(); Shell.example('task'); toast('An example, for two minutes. Swipe it up, or tap it.'); }, bye: () => { up = false; } });
+      al: x => Shell.allow(x.dataset.v), snd: x => { const on = !state().sounds; Shell.sounds(on); setTimeout(bubbleSheet, 60); if (on) heard('end_deep'); }, on: () => { Shell.turn(true); feed(); setTimeout(() => { const s = state().steps[0]; bubbleSheet(); if (!s.on) Shell.allow('over'); }, 150); }, off: () => { Shell.turn(false); setTimeout(bubbleSheet, 150); },
+      ex: () => { if (!state().steps[0].on) return Shell.allow('over'); closeSheet(); Shell.example('task'); toast('An example, for two minutes. Swipe it up, or tap it.'); }, bye: () => { up = false; } }); if (typeof volWire === 'function') volWire($('#sheet'), bubbleSheet);
   }
   window.bubbleRow = () => { const q = state(), no = q.on && q.steps.some(s => s.on === false); return `<div class="row sp" style="margin-top:8px"><span class="f">Bubble${no ? '<small style="display:block">Something is still to allow</small>' : ''}</span><button class="pill" data-a="bub">${q.on ? 'On' : 'Set up'}</button></div>`; };
   window.bubbleActs = { bub: bubbleSheet };

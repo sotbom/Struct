@@ -28,7 +28,7 @@ object Steps {
         if (xiaomi) Step("auto", "Background autostart", "Switch it on for Struct.", null) else null,
         Step("power", "Battery", if (xiaomi) "In App info: Battery saver, No restrictions." else "So the phone doesn’t close the bubble.", if (xiaomi) null else c.service<PowerManager>().isIgnoringBatteryOptimizations(c.packageName)))
 
-    fun json(c: Context): String { val s = Store(c); return JSONObject().put("on", s.on).put("asked", s.asked).put("steps", JSONArray(list(c).map { JSONObject().put("id", it.id).put("name", it.name).put("about", it.about).put("on", it.on ?: JSONObject.NULL) })).toString() }
+    fun json(c: Context): String { val s = Store(c); return JSONObject().put("on", s.on).put("asked", s.asked).put("sounds", s.sounds).put("steps", JSONArray(list(c).map { JSONObject().put("id", it.id).put("name", it.name).put("about", it.about).put("on", it.on ?: JSONObject.NULL) })).toString() }
 
     fun open(a: Activity, id: String) {
         val me = Uri.fromParts("package", a.packageName, null); val info = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)

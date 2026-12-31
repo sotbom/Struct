@@ -1,0 +1,36 @@
+/* ---------- a checkbox for each Salah: on the bubble, in the notification and on the page ---------- */
+#isle .rg,#isle .sn,#isle .sc,#isle .sg{pointer-events:none;opacity:0}
+#isle .rg{width:20px;height:20px;transform:translate(var(--rx,0),var(--ry,0)) scale(var(--rk,1));transform-origin:0 50%;z-index:2}
+#isle .rg svg{display:block;width:100%;height:100%;overflow:visible;transform:rotate(-90deg);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#isle .rg .g{opacity:.34}#isle .rg .q{stroke-dasharray:1;transition:stroke-dashoffset 1s linear}#isle .rg .u{fill:currentColor;stroke:none;transform:scale(0);transform-origin:12px 12px;transition:transform .42s var(--pop)}
+#isle .rg path{transform:rotate(90deg);transform-origin:12px 12px;stroke:var(--on,#16211f);stroke-width:3;stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .26s ease-out .16s}
+#isle.tkd .rg .u{transform:none}#isle.tkd .rg path{stroke-dashoffset:0}
+#isle.rm .rg,#isle.two-s .rg{opacity:1}#isle.pray:not(.bx1) .rg{opacity:0}#isle.small.s-late:not(.rm) .rg{opacity:0}#isle.solo .mk{opacity:0}
+/* the Salah before this one, when its time ended without a tick */
+#isle .rg2{width:20px;height:20px;border-radius:10px;box-shadow:inset 0 0 0 2.2px currentColor;opacity:0;pointer-events:none;transform:translate(22px,var(--vy,0)) translateY(2px);z-index:2}#isle.rm.s-late:is(.big,.ask) .rg2{opacity:.9}
+/* the row, or the pill on the end */
+#isle .sg{width:var(--sw,34px);height:var(--sh,34px);border-radius:var(--sr,17px);transform:translate(var(--sx,0),var(--sy,0));background:color-mix(in srgb,currentColor 11%,transparent);transition:opacity .22s,transform .42s var(--move),width .42s var(--move),height .42s var(--move),border-radius .42s var(--move);z-index:1}
+#isle:is(.big,.ask).two-s .sg{opacity:1;pointer-events:auto}#isle.pray:is(.big,.ask).two-s .sg::before{content:"";position:absolute;left:14px;top:14px;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2.4px solid currentColor}#isle.small:is(.s-near,.two-t) .sg{opacity:1}
+#isle.s-near .sg{background:linear-gradient(135deg,var(--a),var(--b));box-shadow:inset 0 0 0 1px #ffffff2b}#isle.two-t .sg{background:#10191a99}
+#isle .sg[data-q=F]{--a:#24376b;--b:#8d5678}#isle .sg[data-q=Z]{--a:#125a94;--b:#1f86b8}#isle .sg[data-q=A]{--a:#80590f;--b:#ad681e}#isle .sg[data-q=M]{--a:#5e2c67;--b:#bd4c35}#isle .sg[data-q=I]{--a:#26356e;--b:#4a4f9c}
+#isle .sn{transform:translate(var(--vx,0),var(--vy,0));font-size:16px;line-height:24px;font-weight:600;white-space:nowrap;z-index:2}#isle:is(.big,.ask).two-s .sn{opacity:1}#isle.small.s-near .sn{opacity:var(--no,0)}#isle.s-near :is(.sn,.sc,.rg){color:#fff}#isle.s-near .rg{--on:#16211f}
+#isle .sc{transform:translate(var(--ux,0),var(--uy,0));font-size:16px;line-height:23px;font-weight:500;white-space:nowrap;z-index:2}#isle.small:is(.s-near,.two-t) .sc,#isle:is(.big,.ask).two-s .sc{opacity:1}#isle:is(.big,.ask).s-open .sc{color:var(--s)}#isle:is(.big,.ask).s-done .sc{text-decoration:underline;text-underline-offset:3px;font-weight:600}
+/* the task's own mark, when the Salah has the front */
+#isle .mk{transform:translate(var(--mx,22px),var(--my,22px))!important;z-index:2}#isle.pray.two-t.small .mk{opacity:1;--c:var(--c2);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c2) 55%,white)}#isle.pray.two-t.deep.small .mk{background:color-mix(in srgb,var(--c2) 55%,white)}#isle.pray.two-t.rest.small .mk{box-shadow:none;border:2px dotted var(--s)}
+#isle.pray .pass,#isle.pray.deep .pass,#isle.pray.shallow .pass{background:#ffffff1f}#isle.solo .pass{background:none}#isle:is(.pray,.solo):is(.big,.ask) .nm{transform:translate(var(--nx),calc(14px + var(--ot))) scale(1.35)}#isle.solo .wd .ab{margin-top:40px}
+#isle.two-s:is(.big,.ask) .pass{height:calc(100% - 50px)}
+/* the answers */
+#isle .an{bottom:var(--ab,14px)}#isle.rm .an{grid-template-columns:1fr 1fr}#isle .an .w{grid-column:1/-1}#isle.rm .an [data-f=done],#isle .an .on{grid-column:1/-1;background:#fff;color:#16211f}#isle .an [data-f=undo]{background:none;text-decoration:underline;text-underline-offset:3px}#isle .an [data-f=tick]{grid-column:1/-1}#isle.then .an button{padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* the same box as a check mark, in the notification, on a sheet and in Now */
+.rk2{flex:none;width:24px;height:24px;border-radius:12px;box-shadow:inset 0 0 0 2.2px var(--ink);display:grid;place-items:center;color:var(--bg);transition:background-color .2s}.rk2 svg{fill:none;stroke:currentColor;width:15px;height:15px;opacity:0;scale:.5;transition:opacity .16s,scale .3s var(--pop)}:is(.on>.rk2,.rk2.on){background:var(--ink)}:is(.on>.rk2,.rk2.on) svg{opacity:1;scale:1}
+.tkl{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;margin:12px 0 4px;border-radius:16px;background:var(--soft)}.tkl b{flex:1;font-weight:600}.tkl span{color:var(--mute);font-size:15px}
+#other #note{pointer-events:auto}#note #nb{display:grid;gap:2px;border-radius:18px;overflow:hidden}#note .nr{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 16px;background:var(--raise)}#note .nr span{flex:1}#note .nr b{font-weight:600;display:block;line-height:1.25}#note .nr small{display:block}#note .nck{font-size:21px;font-weight:500!important}#note .mk{margin:0 5px}#note .mk.deep{background:color-mix(in srgb,var(--c) 55%,white)}#note .mk.rest{box-shadow:none;border:2px dotted var(--mute)}
+#note .na{background:var(--raise);padding:0 14px 12px 52px;margin-top:-2px}#note .na button{display:inline-block;width:auto;min-height:44px;padding:0 16px;border-radius:14px;background:light-dark(#e6ecec,#2d393c);font-weight:600}
+/* the ring before the name, on the page of the day */
+.bx.pray .rk{padding-left:28px}.bx.pray .rk::before{content:"";position:absolute;left:0;top:50%;width:19px;height:19px;margin-top:-9.5px;border-radius:10px;box-shadow:inset 0 0 0 2px var(--ink);background:no-repeat center/13px;transition:background-color .2s}
+.bx.pray .rk.done::before{background-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 7.5l3 3 6-7'/%3E%3C/svg%3E")}
+.bx.pray .rk.late::before{opacity:.5}
+/* later: when to remind */
+#isle.g3 .an{grid-template-columns:repeat(3,1fr)}#isle.g3 .an [data-f=undo]{grid-column:1/-1;height:44px}#isle .an .lk{background:none;height:44px}#isle .an .dial{grid-column:1/-1;margin:2px auto 8px;--dk:#16211f}#isle .an .on1{background:#fff;color:#16211f}#isle .an:has(.dial){gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.g3 .btn{padding:0 6px}#sheet .dial{width:min(100%,240px)}

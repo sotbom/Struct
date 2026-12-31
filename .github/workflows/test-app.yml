@@ -91,7 +91,19 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: pages, path: pages, if-no-files-found: error }
 
-  # Four phones side by side: the design and the updates, new pages, a whole day with the bubble, and the light of the hours
+  # The bubble follows each Salah by its own rules, and has to agree with the page at every minute and after every answer
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare the page with the bubble
+        run: |
+          mkdir -p /tmp/t && npm install --silent --no-audit --no-fund --prefix /tmp/t jsdom@31.3.0 && curl -fsSLo json.jar https://repo1.maven.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar
+          K=android/app/src/main/kotlin/com/sotbom/struct/test; node android/check/rules/page.js page.json & kotlinc -cp "$(ls -d "$ANDROID_HOME"/platforms/android-3*/android.jar | tail -1)" android/check/rules/*.kt $K/Day.kt $K/Salah.kt -include-runtime -d rules.jar 2> /dev/null; wait %1
+          java -cp json.jar:rules.jar RulesKt page.json
+
+  # Five phones side by side: the design and the updates, new pages, a whole day with the bubble, the light of the hours, and the checkbox of each Salah
   phone:
     needs: build
     runs-on: ubuntu-24.04
@@ -99,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [design, pages, day, sky]
+        part: [design, pages, day, sky, salah]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -124,6 +136,9 @@ jobs:
       - name: Look at day and night on it
         if: matrix.part == 'sky'
         run: node android/check/sky.mjs out/*.apk
+      - name: Tick every Salah on it
+        if: matrix.part == 'salah'
+        run: node android/check/salah.mjs out/*.apk
       - name: Try its clock, coming from the released version
         if: always() && matrix.part == 'day'
         run: |
@@ -141,7 +156,7 @@ jobs:
 
   # Only with the lasting key, because phones refuse an update with another signature
   release:
-    needs: [build, phone]
+    needs: [build, rules, phone]
     if: github.ref == 'refs/heads/main' && needs.build.outputs.lasting == 'true' && needs.build.outputs.only_pages != 'true'
     runs-on: ubuntu-24.04
     permissions:
@@ -172,7 +187,7 @@ jobs:
 
   # Only the design changed: its pages take the place of the ones in the installed apps
   pages:
-    needs: [build, phone]
+    needs: [build, rules, phone]
     if: github.ref == 'refs/heads/main' && needs.build.outputs.lasting == 'true' && needs.build.outputs.only_pages == 'true'
     runs-on: ubuntu-24.04
     permissions:

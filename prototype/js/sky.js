@@ -68,7 +68,7 @@ function skyDraw() {
    edge. At Salah it keeps the colors of that prayer, and only the moon, or the sun of the line, stays with it */
 const wides = new Map(), ckWide = () => { const n = $('.ck', isle), k = n.textContent.length; if (!wides.has(k)) { const w = n.scrollWidth; if (!w || document.fonts?.status !== 'loaded') return w || 90; wides.set(k, w); } return wides.get(k); };
 /* where the moon stands in the bubble: right behind the timer, 19.5 in radius when it's small and 48 when it's open. In between it grows with the bubble */
-function moonSpot(w, h, c) { const p = Math.min(1, Math.max(0, (h - 44) / 70)), at = (a, b) => a + (b - a) * p, k = c > 100 ? .8 : 1, y = Math.max(53, 29 + (I.f?.over ? 22 : 0)); return [w - at(18 + c * .27, 22 + c * k / 2), at(22, y), at(19.5, 48), at(0, (29 + (I.f?.over ? 22 : 0) - y) / 48), at(.33, .27), p > .2 && longWords() > w - 22 - c * k / 2 - 48]; }
+function moonSpot(w, h, c) { const p = Math.min(1, Math.max(0, (h - 44) / 70)), at = (a, b) => a + (b - a) * p, k = c > 100 ? .8 : 1, y = Math.max(53, 29 + (I.f?.over ? 22 : 0)); return [w - (I.k?.x ?? at(18, 22)) - at(c * .27, c * k / 2), at(22, y), at(19.5, 48), at(0, (29 + (I.f?.over ? 22 : 0) - y) / 48), at(.33, .27), p > .2 && longWords() > w - 22 - c * k / 2 - 48]; }
 /* where the longest line under the name ends. Only a long one reaches the moon */
 let long_ = ['', 0]; function longWords() { const l = ['.ab', '.isn'].map(q => $(q, isle)), t = l.map(n => n.textContent).join('|'); if (long_[0] !== t) { const g = document.createRange(); long_ = [t, 26 + Math.max(...l.map(n => { g.selectNodeContents(n); return g.getBoundingClientRect?.().width || 0; }))]; } return long_[1]; }
 const skyIsle = globalThis.skyIsle = () => {

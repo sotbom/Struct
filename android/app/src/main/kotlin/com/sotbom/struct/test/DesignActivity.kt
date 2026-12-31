@@ -123,13 +123,24 @@ class DesignActivity : Activity() {
         @JavascriptInterface fun first(): String = Sky.at(Store(this@DesignActivity), System.currentTimeMillis())?.let { s -> val c = { v: Int -> "#%06x".format(v and 0xffffff) }; JSONArray().put(if (s.dark) "dark" else "light").put(JSONObject().put("--bg", c(s.page)).put("--soft", c(s.soft)).put("--ink", c(s.words)).put("--sky", c(s.top))).toString() } ?: ""
         @JavascriptInterface fun sky(json: String) = runOnUiThread { val s = Store(this@DesignActivity); if (s.sky != json) { s.sky = json; BubbleService.look(this@DesignActivity, BubbleService.EDIT) } }
         /* the bubble: the page hands over its day, and gets back what you said on the bubble */
-        @JavascriptInterface fun day(json: String) = runOnUiThread { val s = Store(this@DesignActivity); if (s.day != json) { s.day = json; BubbleService.look(this@DesignActivity, BubbleService.EDIT) } }
+        @JavascriptInterface fun day(json: String) = runOnUiThread { val s = Store(this@DesignActivity); val was = s.day; s.take(json); if (s.day != was) BubbleService.look(this@DesignActivity, BubbleService.EDIT) }
+        /** the ticks of today's prayers, which the page and the bubble share. turned() counts what the bubble has changed */
+        @JavascriptInterface fun ticks(): String = Store(this@DesignActivity).ticks ?: ""
+        @JavascriptInterface fun turned(): Int = Store(this@DesignActivity).turn
+        @JavascriptInterface fun ticked(json: String) = runOnUiThread { val s = Store(this@DesignActivity); val was = s.ticks; s.takeTicks(json); if (s.ticks != was) BubbleService.look(this@DesignActivity, BubbleService.EDIT) }
         @JavascriptInterface fun held(): String = Store(this@DesignActivity).day ?: ""
         @JavascriptInterface fun answers(): String = JSONArray(Store(this@DesignActivity).answers()).toString()
         @JavascriptInterface fun bubble(): String = Steps.json(this@DesignActivity)
         @JavascriptInterface fun seen() { Store(this@DesignActivity).asked = true }
         @JavascriptInterface fun allow(id: String) = runOnUiThread { Steps.open(this@DesignActivity, id) }
         @JavascriptInterface fun turn(on: Boolean) = runOnUiThread { BubbleService.switch(this@DesignActivity, on) }
+        /** how loud: alarms and Salah, and tasks, 0 to 200 */
+        @JavascriptInterface fun volume(al: Int, ta: Int) = Loud.set(this@DesignActivity, al, ta)
+        @JavascriptInterface fun pull(kind: String, percent: Int): String = Ring.pull(this@DesignActivity, if (kind == Loud.TASK) Loud.TASK else Loud.ALARM, percent.coerceIn(0, 200))
+        @JavascriptInterface fun pulled() = Ring.pulled(this@DesignActivity)
+        @JavascriptInterface fun sounds(on: Boolean) { Store(this@DesignActivity).sounds = on }
+        /** plays a sound to hear it, and says why if it can't */
+        @JavascriptInterface fun hear(name: String): String = if (!name.matches(Regex("[a-z_]{1,20}"))) "" else (if (name == Ring.SALAH) Ring.alarm(this@DesignActivity, name) else Ring.task(this@DesignActivity, name)) ?: ""
         @JavascriptInterface fun example(kind: String) = runOnUiThread { BubbleService.example(this@DesignActivity, kind) }
         /* the design's own pages: they say that they opened well, or what went wrong */
         @JavascriptInterface fun opened() = runOnUiThread { hand.removeCallbacks(late); if (Pages.opened(this@DesignActivity)) tell("shellNew") else renew(true) }
@@ -211,6 +222,8 @@ class DesignActivity : Activity() {
         fun pages() { me?.renew(true) }
         fun answered() { me?.tell("shellSaid") }
         fun back() { me?.tell("shellPrayed") }
+        /** the bubble changed the day or a tick */
+        fun changed() { me?.tell("shellTurn") }
 
         /** The updater needs the internet, this page doesn't. Together with the answers above, nothing on the page can reach it */
         private const val WALL = "default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com; connect-src 'self'; form-action 'none'; base-uri 'none'"

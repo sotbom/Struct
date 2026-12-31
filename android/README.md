@@ -22,6 +22,20 @@ The page tells the bubble only whether it's on and which place the sun is worked
 - `Sky.kt` holds the light of one minute and draws it, for the bubble and the notification alike. `Strips.kt` carries the page's sky on behind the phone's own bars.
 - The bubble looks at the light once a minute and turns from light to dark once in the evening. The notification's picture is drawn anew every 10 minutes while the screen is on, and every 3 around sunrise and sunset.
 
+## The checkbox of each Salah
+
+Each Salah can be ticked, on the page or on the bubble, and both keep one list. A tick stays on the phone until the next Fajr and is gone then. There is no history and no score.
+
+- `Day.kt` works out where each Salah stands: open, 30 minutes left, the last reminder, or over. `Salah.kt` holds the ticks and what an answer does to the day. Every build compares both with the page, at every minute of three days and after every answer.
+- The last reminder comes 10 minutes before a Salah's time ends, and for Isha 30 minutes before Fajr. `Ring.kt` plays it as an alarm, so it rings on a silent phone, but not during a call. Its sound is `struct_salah` in `res/raw`.
+- When the bubble changes something, it counts one up. The page then takes over what changed, and an older copy of the day from the page is refused.
+
+## Sounds
+
+All sounds are dry wood, worked out from how wood swings. They stand in `res/raw` as `struct_NAME.ogg`. `Now.sound()` in `Day.kt` says which one a moment has: a task that ends, one that begins, or both in one file, so the second always comes at the right time. They play only within a minute of the change and only if the phone isn't on silent, in Do Not Disturb, in a call or recording. `Ring.kt` plays them, each from a choice, so that a file of your own can take its place later.
+
+How loud they are is one number for the Salah reminder and one for tasks, 0 to 200%. `Ring.open()` is the only place that uses it. Up to 100% the player turns the sound down. Past that `Loud.kt` makes louder files on the phone, once, when you let go of the slider: the deep part steps back, the loudest knocks get a push, and a limiter keeps them from tearing. The sums are those of `prototype/js/loud.js`, and `PUSH` belongs to these sound files: new sounds need new numbers. If a louder file is missing or damaged, the normal one plays. With earphones it stays at 100%.
+
 ## Updates
 
 The app updates itself. It reads one small file, `latest.json`, when you open it and a few times a day. When that names a newer version, the app fetches it, checks its size, checksum and signature, and installs it. Android needs one switch for that, once. Phones that don't allow it without a tap ask for one.

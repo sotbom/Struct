@@ -39,6 +39,10 @@ class BubbleService : Service(), Island.Acts {
     private val hand = Handler(Looper.getMainLooper())
     private val tick = Runnable { check(null) }
     private var now = Days(emptyList()).at(0)
+    /** the prayer you ticked a moment ago, which you can still take back, and the question that follows an answer */
+    private var undo: Box? = null; private var step: Step? = null
+    private val forget = Runnable { undo = null; check(null) }
+    private fun look(): Now { val t = time(); return store.days().at(t, undo).also { n -> step?.let { q -> n.step = q } } }
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { island.awake = !locked(); if (i.action != Intent.ACTION_SCREEN_OFF) check(null) }
@@ -50,12 +54,13 @@ class BubbleService : Service(), Island.Acts {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, id: Int): Int {
-        val what = intent?.action; now = store.days().at(time()); front() // Android wants the notice within seconds of every start
+        val what = intent?.action; now = look(); front() // Android wants the notice within seconds of every start
         if (store.on && store.open && fresh) cameBack(what)
         fresh = false
         when (what) {
             GONE -> { store.add("pulled", "n" to name()); hand.postDelayed({ if (me === this) front() }, 300) }
             BACK -> back()
+            TICK -> { check(null); if (me != null) tick(false); return START_STICKY }
         }
         check(what)
         if (what == ASK && me != null) { if (!island.up) island.show(now, false); island.ask() }
@@ -83,26 +88,38 @@ class BubbleService : Service(), Island.Acts {
 
     /** Looks at the clock and the day, and puts everything right: the bubble, the notification, the sound and the next alarm */
     fun check(what: String?) {
-        val was = now; now = store.days().at(time()); schedule(this, now)
+        val was = now; now = look(); schedule(this, now)
         hush(this, now, was)
         if (!store.on && store.example == null || now.phase == Phase.NONE) return end()
         if (!store.open) { store.open = true; store.opened = time() }
-        if (now.key != store.shown) {
+        if (step != null) island.show(now, false) // a question is open. What has begun meanwhile comes after it
+        else if (now.key != store.shown) {
             // while you change the day on the page, the bubble waits until you leave the page
-            if (what == EDIT && DesignActivity.inFront) island.clear() else { store.shown = now.key; begin() }
+            if (what == EDIT && DesignActivity.inFront && now.phase != Phase.CALL) island.clear() else { store.shown = now.key; begin(what) }
         } else if (island.up || !store.swiped) island.show(now, false)
+        else if (now.two?.stage == Stage.NEAR && was.two?.stage == Stage.OPEN) { store.swiped = false; island.show(now, false) } // swiped away. Only the last 30 minutes bring it back, small
+        if (now.two?.stage == Stage.NEAR && was.two?.stage == Stage.OPEN && was.two?.box?.id == now.two?.box?.id) Buzz.play(this, "20", true)
         front(); hand.removeCallbacks(tick); if (now.change > 0) hand.postDelayed(tick, (now.change - time() + 30).coerceIn(30, 3_600_000)); changed()
     }
 
     /** Something new begins: the bubble opens. A light buzz for work and for the adhaan, none for a break or your own time */
-    private fun begin() {
-        val e = island.show(now, true)
+    private fun begin(what: String?) {
+        val e = island.show(now, true); if (now.phase != Phase.CALL) loud(false)
+        if (now.phase == Phase.CALL) {
+            val mute = if (!store.chimes) "you switched it off" else Ring.alarm(this, Ring.SALAH); Buzz.play(this, "30,90,30", true); if (e != null || locked()) loud(true)
+            store.add("call", "n" to name(), "late" to (time() - now.from), "last" to (if (now.asked) 0 else 1), "v" to Ring.level, "mute" to (mute ?: "")); return
+        }
         store.add(if (e == null) "show" else "hidden", "n" to name(), "late" to (time() - now.from), "locked" to locked(), *(if (e != null && e != "off") arrayOf("error" to e) else emptyArray()))
         if (now.phase == Phase.ADHAAN) Buzz.play(this, "60,120,60", true) else if (now.phase == Phase.TASK && now.box!!.work) Buzz.play(this, "24", true)
+        if (what == null || what == DUE) now.sound(time())?.let { s -> // not for what you change yourself, and not after a restart
+            // right after Salah the phone needs a moment to have its sound back
+            val key = now.key; val play = Runnable { if (now.key == key) store.add("sound", "n" to s, "mute" to ((if (!store.sounds) "you switched it off" else Ring.task(this, s)) ?: ""), "v" to Ring.level) }
+            if (store.days().boxes.any { it.salah && now.from - it.end in -2_000..60_000 }) hand.postDelayed(play, 1500) else play.run()
+        }
     }
 
     private fun end() {
-        island.clear(); hand.removeCallbacks(tick); store.open = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); changed()
+        island.clear(); loud(false); hand.removeCallbacks(tick); store.open = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); changed()
     }
 
     /* ---------- what you do on the bubble ---------- */
@@ -111,7 +128,56 @@ class BubbleService : Service(), Island.Acts {
         if (store.example == null) store.answer(now, what, t) else return
         store.add("said", "n" to name(), "what" to (if (what == "on") "On it" else if (what == "break") "On a break" else "Something else, ${t?.name}")); front(); DesignActivity.answered()
     }
-    override fun back() { val b = now.box ?: return; if (!now.salah) return; store.back(b, time()); DesignActivity.back(); check(null) }
+    override fun back() { val b = now.box ?: return; if (!now.salah) return; if (store.days().box) return done(); store.back(b, time()); DesignActivity.back(); check(null) }
+
+    /* ---------- the checkbox of a Salah ---------- */
+    private val gone = 4_500L
+    private fun after(n: Box) = store.days().after(time(), n.day)?.takeIf { it.day == n.day }
+    private fun settle(n: Boolean = false) { DesignActivity.changed(); store.shown = look().key; check(null); if (n) island.grow() }
+    private fun ticked(p: Box) { Ring.stop(this); loud(false); store.tick(p, time()); store.add("tick", "n" to p.name); Buzz.play(this, "14,40,14") }
+    /** the row at the bottom, and the button in the notification. A second tap takes it back for as long as it's there */
+    override fun tick(row: Boolean) {
+        if (now.salah && !row) return done(); val two = now.two?.takeIf { it.stage != null && now.phase != Phase.CALL }; val p = two?.box ?: now.box?.takeIf { now.pray } ?: return; hand.removeCallbacks(forget)
+        if (two?.stage == Stage.DONE) { undo = null; store.untick(p); store.add("untick", "n" to p.name) } else { ticked(p); undo = p; hand.postDelayed(forget, gone) }
+        if (now.phase == Phase.CALL) settle() else { DesignActivity.changed(); store.shown = look().key; check(null) }
+    }
+    /** "Done with Salah" ends its time and gives the phone its sound back. "I've prayed", later on, only ticks it */
+    override fun done() {
+        val p = now.box ?: return; val t = time(); if (store.example != null) { store.example = null; return check(null) }
+        if (now.phase == Phase.CALL || now.phase == Phase.SOLO) { ticked(p); step = null; undo = p; hand.removeCallbacks(forget); island.filled { hand.postDelayed(forget, gone); settle(true) }; return }
+        if (!now.salah) return; val back = store.day to store.ticks; if (p.prayer != "") ticked(p); store.edit(p.day, t) { end(p.id) }
+        val z = after(p); if (z != null && z.start - t < 180_000 || p.extra) { island.filled { settle(true) }; hush(this, look(), now); return } // under three minutes there is nothing to ask
+        step = Step(Step.How.DONE, p, t, back, null, z); hush(this, store.days().at(t), now); island.filled { DesignActivity.changed(); store.shown = look().key; check(null); island.ask(true) }
+    }
+    override fun later() {
+        val p = now.box ?: return; val t = time(); if (!now.salah) return; if (store.example != null) { store.example = null; return check(null) }
+        val back = store.day to store.ticks; store.putOff(p, t); val goes = store.edit(p.day, t) { gone -> end(p.id)?.let { goOn(p.id, it, gone) } }; store.add("later", "n" to p.name)
+        if (Later.most(p, t) < 5 || p.extra) { settle(true); return }; step = Step(Step.How.LATER, p, t, back, goes, after(p)); settle(); island.ask(true)
+    }
+    override fun going() {
+        val p = now.box ?: return; val t = time(); Ring.stop(this); loud(false); if (store.example != null) { store.example = null; return check(null) }; store.remind(p, null)
+        store.edit(p.day, t) { going(p.name, p.prayer, store.length(p), Days.minutes(java.time.LocalDate.parse(p.day), p.over)) }; step = null; settle(true)
+    }
+    override fun again() { val p = now.box ?: return; Ring.stop(this); store.remind(p, null); step = Step(Step.How.AGAIN, p, time(), null, null, null); settle(); island.ask(true) }
+    override fun dial(on: Boolean) { val q = step ?: return; step = Step(if (on) Step.How.DIAL else if (q.back != null) Step.How.LATER else Step.How.AGAIN, q.p, q.from, q.back, q.goes, q.next); now = look(); island.show(now, false); island.ask(true) }
+    override fun remind(m: Int) { val q = step ?: return; val t = time() + m * 60_000L; store.remind(q.p, t); store.add("remind", "n" to q.p.name, "for" to t); Buzz.play(this, "14,40,14"); step = null; settle(true) }
+    override fun undo() { val q = step ?: return; step = null; q.back?.let { store.put(it) }; settle(); island.ask(true) }
+    override fun then(what: String, t: Task?) {
+        val q = step ?: return; step = null
+        when (what) { "next" -> store.edit(q.p.day, time()) { early(it) }; "rest" -> store.edit(q.p.day, time()) { fill(it, null) }; "other" -> store.edit(q.p.day, time()) { fill(it, t) } }
+        settle(what != "free")
+    }
+    /** nobody answered: the task has the front again, and the circle stays */
+    override fun quiet() { val call = now.phase == Phase.CALL && now.asked; if (step == null && !call) return; if (step == null) now.box?.let { store.remind(it, null) }; step = null; settle() }
+
+    /** with the screen off nobody sees the bubble, so the reminder is a notification of its own as well. Its sound comes from Ring */
+    private fun loud(on: Boolean) {
+        val m = service<NotificationManager>(); if (!on) return m.cancel(2); val p = now.box ?: return
+        m.createNotificationChannel(NotificationChannel("salah", "Salah reminders", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); setShowBadge(false); description = "When a Salah you haven’t ticked is nearly over. The sound follows the alarm volume." })
+        fun make() = Notification.Builder(this, "salah").setSmallIcon(R.drawable.ic_dot).setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setShowWhen(false).setTimeoutAfter((p.over - time()).coerceAtLeast(60_000))
+        m.notify(2, make().setContentTitle(p.name).setContentText(if (now.asked) "You asked me to remind you. Until ${Store.clock(p.over)}." else "There’s still time to pray, until ${Store.clock(p.over)}.").setContentIntent(send(ASK, 2)).setPublicVersion(make().setContentTitle("A reminder").build())
+            .addAction(Notification.Action.Builder(null, "I’ve prayed", send(TICK, 6)).build()).build())
+    }
 
     private fun name() = now.box?.name ?: now.ended?.let { "After ${it.name}" } ?: "Free time"
     private fun locked() = service<KeyguardManager>().isKeyguardLocked || !service<PowerManager>().isInteractive
@@ -124,15 +190,16 @@ class BubbleService : Service(), Island.Acts {
         var title = when (n.phase) { Phase.FREE -> "Free time"; Phase.DONE -> "${n.ended?.name} has ended"; Phase.NONE -> "Struct"; else -> b!!.name }
         val about = when (n.phase) {
             Phase.TASK -> "${long(b!!.end - b.start)}, until ${Store.clock(b.end)}"; Phase.FREE -> "Until ${Store.clock(n.until)}"; Phase.DONE -> "Nothing more is planned today"; Phase.NONE -> "Getting your day"
+            Phase.CALL, Phase.SOLO -> "Until ${endWord(b!!)}"
             Phase.ADHAAN -> "Time for wudu"; Phase.SALAH -> if (Quiet.holds(this, store)) "Silent until ${Store.clock(b!!.end)}" else "Until ${Store.clock(b!!.end)}"
         }.let { if (what == "else" || what == "break") "Until ${Store.clock(n.until)}" else it } // short, because the countdown needs the room
         if (what == "else") title = said.optString("n"); if (what == "break") title = "On a break"
-        val then = if (n.phase == Phase.ADHAAN) "Congregation at ${Store.clock(b!!.stand)}" else n.next?.takeIf { n.phase != Phase.DONE && n.phase != Phase.NONE }?.let { "Next: ${it.name} at ${Store.clock(it.start)}" }
+        val then = if (n.phase == Phase.ADHAAN) "Congregation at ${Store.clock(b!!.stand)}" else second(n) ?: n.next?.takeIf { n.phase != Phase.DONE && n.phase != Phase.NONE && n.phase != Phase.SOLO }?.let { "Next: ${it.name} at ${Store.clock(it.start)}" }
         val kind = if (what == "else") (if (said.optInt("d") == 1) "deep" else "shallow") else if (what == "break") "rest" else b?.kind ?: "rest"
-        val hue = if (what == "else") store.tasks().firstOrNull { it.name == title }?.color ?: Days.color("slate") else if (n.salah) Island.SKY[b!!.name]?.get(1) ?: 0 else b?.color ?: 0
-        val color = if (hue == 0) 0xff7a8a88.toInt() else if (Look(this).isDark) Island.mix(hue, -1, .42f) else hue; val counts = n.phase != Phase.DONE && n.phase != Phase.NONE
+        val hue = if (what == "else") store.tasks().firstOrNull { it.name == title }?.color ?: Days.color("slate") else if (n.pray) Island.of(b!!)[1] else b?.color ?: 0
+        val color = if (hue == 0) 0xff7a8a88.toInt() else if (Look(this).isDark) Island.mix(hue, -1, .42f) else hue; val counts = n.phase != Phase.DONE && n.phase != Phase.NONE && !(n.phase == Phase.SOLO && n.two?.stage != Stage.NEAR)
         fun view(tall: Boolean) = RemoteViews(packageName, R.layout.running).apply {
-            setImageViewResource(R.id.mark, if (n.salah || kind == "deep") R.drawable.mark_deep else if (kind == "shallow" || kind == "none") R.drawable.mark_shallow else R.drawable.mark_rest); setInt(R.id.mark, "setColorFilter", color)
+            setImageViewResource(R.id.mark, if (n.pray || kind == "deep") R.drawable.mark_deep else if (kind == "shallow" || kind == "none") R.drawable.mark_shallow else R.drawable.mark_rest); setInt(R.id.mark, "setColorFilter", color)
             setTextViewText(R.id.name, title); setTextViewText(R.id.about, about); setTextViewText(R.id.then, then); setViewVisibility(R.id.then, if (tall && then != null) View.VISIBLE else View.GONE)
             setChronometer(R.id.left, SystemClock.elapsedRealtime() + n.until - time(), null, counts); setChronometerCountDown(R.id.left, true); setViewVisibility(R.id.left, if (counts) View.VISIBLE else View.GONE)
         }
@@ -143,16 +210,21 @@ class BubbleService : Service(), Island.Acts {
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
         val pub = make().setContentTitle("A task is running").apply { if (counts) setShowWhen(true).setWhen(n.until).setUsesChronometer(true).setChronometerCountDown(true) }.build()
         val note = make().setContentTitle(title).setContentText(about).setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(shape(false)).setCustomBigContentView(shape(true))
-            .setContentIntent(tap).setDeleteIntent(send(GONE, 4)).setPublicVersion(pub).apply { if (n.salah) addAction(Notification.Action.Builder(null, "I’m back", send(BACK, 5)).build()) }.build()
+            .setContentIntent(tap).setDeleteIntent(send(GONE, 4)).setPublicVersion(pub).apply { act(n)?.let { addAction(Notification.Action.Builder(null, it, send(if (n.salah) BACK else TICK, 5)).build()) } }.build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, note)
         // the light and the passed part are a picture, so it's drawn anew now and then while the screen is on, more often while the sun rises or sets
         hand.removeCallbacks(paint); if (sky != null && counts && island.awake) hand.postDelayed(paint, if (sky.soon) 180_000 else 600_000)
     }
     private val paint = Runnable { if (me === this) front() }
+    /** the second thing in the notification: the prayer that waits, or the task that runs beside it */
+    private fun second(n: Now): String? { val q = n.two ?: return null; val b = q.box; if (n.phase == Phase.SOLO) return null
+        return when (q.stage) { null -> "${b.name} until ${Store.clock(b.end)}"; Stage.DONE -> "${b.name} is ticked"; Stage.LATE -> null; else -> store.days().ticks.remind?.takeIf { store.days().ticks.slot(b) == it.first }?.let { "${b.name}: reminder at ${Store.clock(it.second)}" } ?: "${b.name} until ${endWord(b)}" } }
+    private fun act(n: Now): String? = if (n.salah) (if (store.days().box) "Done with Salah" else "I’m back") else if (n.phase == Phase.CALL) "I’ve prayed" else n.two?.takeIf { it.stage != null && it.stage != Stage.LATE }?.let { if (it.stage == Stage.DONE) "Undo ${it.box.name}" else "I’ve prayed ${it.box.name}" }
+    private fun endWord(b: Box) = Island.ends(b)
 
     /** The bubble again, resting in the panel: the same ground, light and moon, with Android's own countdown on it */
     private fun sky(s: Sky, tall: Boolean, n: Now, kind: String, hue: Int, title: String, about: String, then: String?) = RemoteViews(packageName, if (tall) R.layout.running_sky_tall else R.layout.running_sky).apply {
-        val h = if (tall) 136f else 41f; val prayer = n.box?.takeIf { n.salah }?.let { Island.SKY[it.name] ?: Island.SKY["Zuhr"]!! }; val day = s.day && prayer == null; val ink = if (day) s.ink else -1; val small = if (day) s.small else 0xffeef3f2.toInt(); val m = resources.displayMetrics
+        val h = if (tall) 136f else 41f; val prayer = n.box?.takeIf { n.pray && n.phase != Phase.SOLO || n.two?.stage == Stage.NEAR && n.phase == Phase.SOLO }?.let { Island.of(it) }; val day = s.day && prayer == null; val ink = if (day) s.ink else -1; val small = if (day) s.small else 0xffeef3f2.toInt(); val m = resources.displayMetrics
         val done = ((time() - n.from).toFloat() / (n.until - n.from).coerceAtLeast(1)).coerceIn(0f, 1f)
         setImageViewBitmap(R.id.ground, Painter.sheet(this@BubbleService, 300f, h) { c, r, d ->
             if (prayer != null) c.drawRect(r, Paint().apply { shader = LinearGradient(0f, 0f, r.right, r.bottom, prayer, null, Shader.TileMode.CLAMP) }) else ground(c, r, s, 1f)
@@ -181,7 +253,7 @@ class BubbleService : Service(), Island.Acts {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        const val DUE = "due"; const val ASK = "ask"; const val GONE = "gone"; const val BACK = "back"; const val EDIT = "edit"; const val BOOT = "boot"; const val UPDATE = "update"
+        const val DUE = "due"; const val ASK = "ask"; const val GONE = "gone"; const val BACK = "back"; const val EDIT = "edit"; const val BOOT = "boot"; const val UPDATE = "update"; const val TICK = "tick"
         /** true until this process has started the service once */
         private var fresh = true
         private var me: BubbleService? = null
