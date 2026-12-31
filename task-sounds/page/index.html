@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Struct task sounds</title>
-<meta name="claude:search" content="A listening page for the sounds of Struct, a day planning app. A person picks one of four sound sets made of dry wood, sea and wind, a fountain and a frame drum, shapes the wood with six sliders (pitch, softness, damping, hollow, space and pace), and taps a moment of the day to hear it: a task ends and deep work, shallow work, a break or nothing follows, and a prayer reminder. A bubble and the drawn notes move along. A short game tests whether the sounds can be told apart without looking.">
+<meta name="claude:search" content="A listening page for the sounds of Struct, a day planning app. A person picks one of four sound sets made of dry wood, sea and wind, a fountain and a frame drum, compares louder versions of the deep work knock, shapes the wood with six sliders (pitch, softness, damping, hollow, space and pace), and taps a moment of the day to hear it: a task ends and deep work, shallow work, a break or nothing follows, and a prayer reminder. A bubble and the drawn notes move along. A short game tests whether the sounds can be told apart without looking.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&display=swap" rel="stylesheet">
@@ -47,6 +47,7 @@ main{max-width:552px;margin-inline:auto;padding:22px 16px 48px;display:grid;gap:
 .mo .go{fill:var(--mute);transition:fill .3s}.mo[aria-current=true] span{color:var(--now)}.mo[aria-current=true] small{color:var(--mute)}.mo[aria-current=true] :is(.go,circle,rect){fill:var(--now)}.mo[aria-current=true] .flow{stroke:var(--now)}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pill{min-height:48px;border-radius:16px;background:var(--soft);font-weight:600;text-align:center;padding:0 8px}
 .main{width:100%;min-height:52px;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;margin-top:14px}
+#carry{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#carry button{min-height:76px;border-radius:18px;background:var(--soft);text-align:center;font-weight:600;font-size:21px;line-height:1.2;transition:background-color .3s,color .3s}#carry small{display:block;font-size:13px;font-weight:400;color:inherit}#carry [aria-pressed=true],#how [aria-pressed=true]{background:var(--ink);color:var(--bg)}#how{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#cw{margin-top:12px;color:var(--mute);min-height:46px}
 #ans{grid-template-columns:repeat(2,minmax(0,1fr))}#ans button:disabled{opacity:.45;cursor:default}#ans .yes{background:light-dark(#d5efd9,#1f4a2b);opacity:1!important}#ans .no{background:light-dark(#fbdcd3,#5b2718);opacity:1!important}
 #say{min-height:24px;margin-top:12px}
 dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:var(--mute)}
@@ -67,6 +68,13 @@ dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:va
   <div id="quick" role="group" aria-label="Play a moment"><button data-k="deep">Deep</button><button data-k="shallow">Shallow</button><button data-k="break">Break</button><button data-k="free">End</button><button data-k="salah">Salah</button></div></div>
 </div>
 <main>
+  <section>
+    <h2>Deep work, louder</h2>
+    <p><small>Listen on your phone’s own speaker. The rhythm is the same in all four.</small></p>
+    <div class="row" id="carry" role="group" aria-label="How loud the deep work sound is"></div>
+    <p id="cw" role="status"></p>
+    <div class="row" id="how" role="group" aria-label="What plays"><button class="pill" data-o="1">Deep sound alone</button><button class="pill" data-o="0">After a task ends</button></div>
+  </section>
   <section>
     <h2 id="kh">Shape the wood</h2>
     <p><small id="kw">Move a slider, and the last moment plays again.</small></p>
@@ -101,7 +109,7 @@ dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:va
       <div><dt>On a call, or recording a voice message</dt><dd>No sound. Only the bubble and the light buzz.</dd></div>
       <div><dt>Music is playing</dt><dd>The music gets quieter for a moment, then comes back.</dd></div>
       <div><dt>During a deep task</dt><dd>Silent until it ends. Only the Salah reminder may sound.</dd></div>
-      <div><dt>Turning them off</dt><dd>One switch for task sounds and one for the Salah reminder, in Struct’s menu. They’re as loud as your notifications. This page is as loud as your media.</dd></div>
+      <div><dt>Turning them off</dt><dd>One switch for task sounds and one for the Salah reminder, in Struct’s menu. The app is as loud as your notifications. This page is as loud as your media.</dd></div>
     </dl>
   </section>
 </main>
@@ -113,8 +121,11 @@ const $ = q => document.querySelector(q), root = document.documentElement;
 const SET = { wood: ['Wood', 'clacks only'], shore: ['Shore', 'sea and wind'], courtyard: ['Yard', 'a fountain'], duff: ['Duff', 'drum only'] }, HEARD = 10;
 /* key, name, from what to what, least, most */
 const KNOBS = [['pitch', 'Pitch', 'low to high', 1, 12], ['soft', 'Softness', 'hard to soft', 0, 10], ['damp', 'Damping', 'rings to dry', 0, 10], ['hollow', 'Hollow', 'solid to hollow', 0, 10], ['space', 'Space', 'close to open', 0, 10], ['pace', 'Pace', 'slow to quick', 0, 10]];
-const STARTS = [['Start', Wood.START], ['Softer', { pitch: 5, soft: 9, damp: 5, hollow: 4, space: 4, pace: 4 }], ['Drier', { pitch: 7, soft: 4, damp: 8, hollow: 2, space: 2, pace: 6 }], ['Big log', { pitch: 3, soft: 7, damp: 4, hollow: 8, space: 5, pace: 4 }]];
-let mine = { ...Wood.START }; try { const m = JSON.parse(localStorage.getItem('struct-wood') || 'null'); if (m) for (const [k, , , a, b] of KNOBS) if (m[k] >= a && m[k] <= b) mine[k] = Math.round(m[k]); } catch {}
+/* the settings they chose on 31 December, and how far the deep knock is moved to where a phone's speaker plays it */
+const YOURS = { pitch: 3, soft: 9, damp: 9, hollow: 8, space: 4, pace: 5 };
+const CARRY = [['Now', 'in the app', 'What the app plays today.'], ['1', 'louder', 'Closest to your sound, and a little fuller.'], ['2', 'louder still', 'Clearly louder, on a slightly smaller log. This is my pick.'], ['3', 'loudest', 'As loud as shallow work. The knock is harder and less deep.']];
+const STARTS = [['Yours', YOURS], ['Softer', { pitch: 5, soft: 9, damp: 5, hollow: 4, space: 4, pace: 4 }], ['Drier', { pitch: 7, soft: 4, damp: 8, hollow: 2, space: 2, pace: 6 }], ['Big log', { pitch: 3, soft: 7, damp: 4, hollow: 8, space: 5, pace: 4 }]];
+let mine = { ...YOURS, carry: 0 }, alone = 1; try { const m = JSON.parse(localStorage.getItem('struct-wood-2') || 'null'); if (m && [1, 2, 3].includes(m.carry)) mine.carry = m.carry; if (m) for (const [k, , , a, b] of KNOBS) if (m[k] >= a && m[k] <= b) mine[k] = Math.round(m[k]); } catch {}
 const WORDS = {
   shore: { deep: 'Three drum strokes, each further away, in a light wind', shallow: 'Three quick clacks of driftwood', break: 'A wave rolls in and draws back', free: 'A clack, a drum stroke, and water running back', salah: 'Drum, clack-clack. Twice' },
   courtyard: { deep: 'Three drum strokes, each further away', shallow: 'Three quick clacks and a splash', break: 'A fountain comes near and fades', free: 'A clack, then one drum stroke', salah: 'Drum, clack-clack. Twice, over a faint fountain' },
@@ -203,18 +214,22 @@ $('#list').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { sto
 $('#solo').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k, 1); } };
 $('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; stopAll(); quizOff(); set = b.dataset.s; if (set !== 'wood') ahead(); draw(); knobs(); $('#set-' + set).focus({ preventScroll: true }); play(cur, part); };
 /* the sliders. They keep their place while you change the set or the moment, and until you come back */
-let soon; const words = () => 'Wood: ' + KNOBS.map(([k, n]) => `${n.toLowerCase()} ${mine[k]}`).join(', ');
+let soon; const words = () => 'Wood: ' + KNOBS.map(([k, n]) => `${n.toLowerCase()} ${mine[k]}`).join(', ') + (mine.carry ? `, deep ${mine.carry}` : '');
 function knobs() {
   const w = set === 'wood', L = w ? KNOBS : KNOBS.slice(0, 1); $('#kh').textContent = w ? 'Shape the wood' : 'Pitch'; $('#kw').textContent = w ? 'Move a slider, and the last moment plays again.' : 'The other sliders are for the wood, the sound you chose.'; $('#starts').hidden = $('#mine').hidden = !w;
   $('#knobs').innerHTML = L.map(([k, n, t, a, b]) => `<div class="knob"><label for="k-${k}">${n}<small>${t}</small></label><input id="k-${k}" data-k="${k}" type="range" min="${a}" max="${b}" step="1" value="${mine[k]}"><output for="k-${k}"></output></div>`).join(''); shown();
 }
 function shown() {
   for (const [k, , , a, b] of KNOBS) { const i = $('#k-' + k); if (!i) continue; i.value = mine[k]; i.style.setProperty('--at', (mine[k] - a) / (b - a) * 100 + '%'); i.nextElementSibling.textContent = mine[k]; }
-  $('#code').textContent = words(); $('#starts').innerHTML = STARTS.map(([n, s], i) => `<button class="pill" id="st-${i}" data-i="${i}" aria-pressed="${KNOBS.every(([k]) => s[k] === mine[k])}">${n}</button>`).join('');
+  $('#carry').innerHTML = CARRY.map(([n, w], i) => `<button id="c-${i}" data-c="${i}" aria-pressed="${i === mine.carry}">${n}<small>${w}</small></button>`).join(''); $('#cw').textContent = CARRY[mine.carry][2];
+  document.querySelectorAll('#how button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.o === alone)); $('#code').textContent = words(); $('#starts').innerHTML = STARTS.map(([n, s], i) => `<button class="pill" id="st-${i}" data-i="${i}" aria-pressed="${KNOBS.every(([k]) => s[k] === mine[k])}">${n}</button>`).join('');
 }
-function turned() { try { localStorage.setItem('struct-wood', JSON.stringify(mine)); } catch {} shown(); $('#copy').textContent = 'Copy my settings'; stopAll(); if (set !== 'wood') ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 170); }
+function turned() { try { localStorage.setItem('struct-wood-2', JSON.stringify(mine)); } catch {} shown(); $('#copy').textContent = 'Copy my settings'; stopAll(); if (set !== 'wood') ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 170); }
 $('#knobs').addEventListener('input', e => { const k = e.target.dataset.k; if (k && mine[k] !== +e.target.value) { mine[k] = +e.target.value; turned(); } });
-$('#starts').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mine = { ...STARTS[b.dataset.i][1] }; turned(); $('#st-' + b.dataset.i).focus({ preventScroll: true }); } };
+$('#starts').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mine = { ...STARTS[b.dataset.i][1], carry: mine.carry }; turned(); $('#st-' + b.dataset.i).focus({ preventScroll: true }); } };
+const compare = () => { if (set !== 'wood') { set = 'wood'; draw(); knobs(); } stopAll(); quizOff(); play('deep', alone); };
+$('#carry').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; mine.carry = +b.dataset.c; try { localStorage.setItem('struct-wood-2', JSON.stringify(mine)); } catch {} compare(); shown(); $('#c-' + mine.carry).focus({ preventScroll: true }); };
+$('#how').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { alone = +b.dataset.o; shown(); compare(); } };
 $('#copy').onclick = async e => { try { await navigator.clipboard.writeText(words()); e.target.textContent = 'Copied. Paste it to me'; } catch { const r = document.createRange(); r.selectNodeContents($('#code')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = 'Hold the marked line to copy it'; } };
 $('#quick').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k); } };
 const quizOff = () => { quiz = null; right = asked = 0; $('#ask').textContent = 'Play one'; $('#say').textContent = ''; document.querySelectorAll('#ans button').forEach(b => { b.disabled = true; b.className = 'pill'; }); };

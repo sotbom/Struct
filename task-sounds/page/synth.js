@@ -1,7 +1,7 @@
 /* Dry wood, worked out from how it vibrates. The listening page and make-wood.mjs (the final files) both run this same code,
    so the app plays what was heard. Nothing is sampled. Nothing is pushed past what a speaker can take: levels are only ever turned down. */
 (root => {
-const SR = 48000, START = { pitch: 5, soft: 6, damp: 5, hollow: 5, space: 4, pace: 5 };
+const SR = 48000, START = { pitch: 5, soft: 6, damp: 5, hollow: 5, space: 4, pace: 5, carry: 0 };
 /* second, size of the piece in Hz at pitch 10, how hollow, how hard, how far away */
 const HI = [1180, 0], TOP = [1420, 0], MID = [760, .25], END = [500, .7], LOG = [430, .9];
 const bounce = () => { const o = []; let at = 0, gap = .30, v = 1; while (gap > .024 && o.length < 16) { const n = o.length; o.push([at, [900 * (1 + .02 * (n % 3 - 1)), .2], v, .12 * Math.min(1, n / 6)]); at += gap; gap *= .78; v *= .86; } return o; };
@@ -38,7 +38,7 @@ function touch(x, ms) { // spreads every start over a soft bump of this length. 
 
 /* ---- one knock: two pieces meet, each swings like a free bar, and dies */
 function knock(g, [size10, body10], v, p) {
-  const r = 2 ** ((p.pitch - 10) * .125), f1 = size10 * r ** (size10 >= 700 ? 1 : size10 >= 480 ? .75 : .55); // the large logs move less than the small pieces, or a phone would lose them first
+  const r = 2 ** ((p.pitch - 10) * .125), f1 = (p.up || 1) * size10 * r ** (size10 >= 700 ? 1 : size10 >= 480 ? .75 : .55); // the large logs move less than the small pieces, or a phone would lose them first
   const die = 2 ** ((5 - p.damp) / 3), body = body10 * p.hollow / 5 + Math.max(0, p.hollow - 5) * .07, o = new Float64Array(Math.round(SR * Math.min(1.1, .1 + 90 * die / f1 + .1 * die)));
   [[1, 1], [g.g(1.17, .015), .6]].forEach(([q, amp]) => [[1, 1, 1], [1.83, .38, .8], [2.70, .55, .8], [3.6, .2, .7], [5.15, .3, .7], [8.1, .16, .6]].forEach(([k, a, s]) => {
     const f = f1 * q * k * g.g(1, .006), z = g.g(1, .15); if (f < 9500) ring(o, f, amp * a * z, 70 * s * die / (Math.PI * f1 * q) / k ** .8); }));
@@ -64,11 +64,15 @@ function place(g, hits, p) {
 /* ---- the level. Loudness as an ear finds it, but never at the price of a clean sound */
 function ear(x) { const o = new Float64Array(x.length), a = 1 - Math.exp(-2 * Math.PI * 738 / SR), b = 1 - Math.exp(-2 * Math.PI * 108 / SR); let p = 0, q = 0; for (let i = 0; i < x.length; i++) { p += a * (x[i] - p); const y = x[i] - p; q += b * (y - q); o[i] = (y - q) * 1.26; } return o; }   // low notes weigh less, as they do for an ear
 function loud(y) { let best = [0, 0]; [.125, .4].forEach((s, j) => { const w = Math.round(s * SR); let c = 0; for (let i = 0; i < y.length + w; i++) { c += i < y.length ? y[i] ** 2 : 0; if (i >= w) c -= y[i - w] ** 2; if (c > best[j]) best[j] = c; } best[j] = 10 * Math.log10(best[j] / w + 1e-12); }); return (best[0] + best[1]) / 2; }
-const TARGET = -18.5, LOWCAP = .42, PEAK = .84;
-function level(long, name) {
+const TARGET = -18.5, LOWCAP = .42, PEAK = .84, CARRY = [0, -31, -26, -21];
+/* carry: how far a low knock is moved to where a phone's small speaker can play it. 0 leaves it as it is. A slightly smaller log, struck a little harder and
+   ringing a little longer, less of the part that only big speakers have, and its loudness set by what the small one plays */
+const reach = (p, c) => c ? { ...p, soft: Math.max(0, p.soft - 1.5 * c), damp: Math.max(0, p.damp - c), up: 1 + .16 * c } : p;
+function phone(x) { const a = 1 - Math.exp(-2 * Math.PI * 650 / SR), o = new Float64Array(x.length); let p = 0, q = 0; for (let i = 0; i < x.length; i++) { p += a * (x[i] - p); const y = x[i] - p; q += a * (y - q); o[i] = y - q; } return o; }
+function level(long, name, c = 0) {
   const m = top(long) * 5e-4; let end = long.length; while (end > 1 && Math.abs(long[end - 1]) < m) end--; const x = long.subarray(0, end);
-  const cut = high(150, 4), under = low(420, 3); const [a, l] = shaped(x, cut, f => cut(f) * under(f)), y = ear(a); const want = 10 ** ((TARGET + LOUD[name] - loud(y)) / 20);
-  const k = Math.min(1, LOWCAP / (top(l) * want)), o = new Float64Array(a.length); for (let i = 0; i < o.length; i++) o[i] = (a[i] - (1 - k) * l[i]) * want;  // the lowest part is what makes a small speaker rattle: only that part is turned down
+  const cut = high(150, 4), under = low(420, 3); const [a, l] = shaped(x, cut, f => cut(f) * under(f)), y = ear(c ? phone(a) : a); const want = 10 ** (((c ? CARRY[c] : TARGET + LOUD[name]) - loud(y)) / 20);
+  const k = Math.min(1, LOWCAP * (1 - .12 * c) / (top(l) * want)), o = new Float64Array(a.length); for (let i = 0; i < o.length; i++) o[i] = (a[i] - (1 - k) * l[i]) * want;  // the lowest part is what makes a small speaker rattle: only that part is turned down
   return calm(o, PEAK);
 }
 function calm(x, peak) { // a slow hand on the volume: it starts to turn down 4 ms before a peak and lets go over 90 ms, so the shape of the wave stays whole
@@ -82,7 +86,7 @@ function finish(x) { const m = top(x) * 10 ** (-52 / 20); let k = x.length - 1; 
 const NAMES = Object.keys(PLAY);
 const kept = new Map();
 function one(name, p) { const key = name + JSON.stringify(p); if (!kept.has(key)) { if (kept.size > 14) kept.delete(kept.keys().next().value); kept.set(key, fresh(name, p)); } return kept.get(key); }
-function fresh(name, p) { const g = dice(1109 + 97 * NAMES.indexOf(name)), t = pace(p); return level(place(g, PLAY[name].map(([at, w, v, d]) => [at ? Math.max(0, at * t + g.g(0, .003)) : 0, knock(g, w, Math.min(v, 1.1), p), d]), p), name); }
+function fresh(name, p0) { const c = name === 'deep' ? p0.carry || 0 : 0, p = reach(p0, c), g = dice(1109 + 97 * NAMES.indexOf(name)), t = pace(p); return level(place(g, PLAY[name].map(([at, w, v, d]) => [at ? Math.max(0, at * t + g.g(0, .003)) : 0, knock(g, w, Math.min(v, 1.1), p), d]), p), name, c); }
 /* name: end, deep, shallow, break, salah, or end_deep and so on, where one follows the other */
 function make(name, set) { const p = { ...START, ...set }, [a, b] = name.split('_'); if (!b) return finish(one(a, p)); const x = one(a, p), y = one(b, p), at = Math.round(GAP * pace(p) * SR), o = new Float64Array(Math.max(x.length, at + y.length)); o.set(x); for (let i = 0; i < y.length; i++) o[at + i] += y[i]; return finish(calm(o, .9)); }
 root.Wood = { level, SR, START, PLAY, GAP, pace, make, knock, dice, NAMES };
