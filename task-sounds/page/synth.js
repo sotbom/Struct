@@ -21,11 +21,14 @@ function fft(re, im, back) { // in place, length a power of two
   if (back) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
 }
 const size = n => { let k = 1; while (k < n) k <<= 1; return k; };
-function shaped(x, gains) { // the same sound through several gains over frequency, all from one look at it
-  const n = size(x.length + 2400), re = new Float64Array(n), im = new Float64Array(n); re.set(x); fft(re, im);
-  return gains.map(h => { const a = new Float64Array(n), b = new Float64Array(n); for (let i = 0; i <= n / 2; i++) { const g = h(Math.max(1, i * SR / n)), j = (n - i) % n; a[i] = re[i] * g; b[i] = im[i] * g; a[j] = re[j] * g; b[j] = im[j] * g; } fft(a, b, true); return a.subarray(0, x.length); });
-}
-function together(x, k) { const n = size(x.length + k.length), a = new Float64Array(n), b = new Float64Array(n), c = new Float64Array(n), d = new Float64Array(n); a.set(x); c.set(k); fft(a, b); fft(c, d); for (let i = 0; i < n; i++) { const r = a[i] * c[i] - b[i] * d[i]; b[i] = a[i] * d[i] + b[i] * c[i]; a[i] = r; } fft(a, b, true); return a; }
+function shaped(x, g1, g2) { // the same sound through two gains over frequency: one look at it, one way back
+  const n = size(x.length + 2400), re = new Float64Array(n), im = new Float64Array(n), a = new Float64Array(n), b = new Float64Array(n); re.set(x); fft(re, im);
+  for (let i = 0; i <= n / 2; i++) { const f = Math.max(1, i * SR / n), p = g1(f), q = g2(f), j = (n - i) % n; for (const k of i === j ? [i] : [i, j]) { a[k] = p * re[k] - q * im[k]; b[k] = p * im[k] + q * re[k]; } }
+  fft(a, b, true); return [a, b].map(v => v.subarray(0, x.length)); }
+/* each dry sound with its own echo, all added up. Two real sounds share one look, and all share one way back */
+function echoes(pairs, len) { const n = size(len), A = new Float64Array(n), B = new Float64Array(n);
+  for (const [x, k] of pairs) { const re = new Float64Array(n), im = new Float64Array(n); re.set(x); im.set(k); fft(re, im); for (let i = 0; i < n; i++) { const j = (n - i) % n, xr = (re[i] + re[j]) / 2, xi = (im[i] - im[j]) / 2, kr = (im[i] + im[j]) / 2, ki = (re[j] - re[i]) / 2; A[i] += xr * kr - xi * ki; B[i] += xr * ki + xi * kr; } }
+  fft(A, B, true); return A; }
 const low = (fc, k) => f => 1 / Math.sqrt(1 + (f / fc) ** (2 * k)), high = (fc, k) => f => 1 / Math.sqrt(1 + (fc / f) ** (2 * k));
 const top = x => { let m = 0; for (const v of x) { const a = v < 0 ? -v : v; if (a > m) m = a; } return m; };
 function ring(o, f, a, tau) { const w = 2 * Math.PI * f / SR, r = Math.exp(-1 / (tau * SR)), c = 2 * r * Math.cos(w), d = r * r, n = Math.min(o.length, Math.ceil(tau * 9 * SR)); let y2 = 0, y1 = a * r * Math.sin(w); o[0] += 0; if (n > 1) o[1] += y1; for (let i = 2; i < n; i++) { const y = c * y1 - d * y2; o[i] += y; y2 = y1; y1 = y; } }
@@ -47,22 +50,24 @@ function knock(g, [size10, body10], v, p) {
 /* ---- the place: a few early echoes from near walls, and a short dark tail. Knocks at the same distance share one */
 function place(g, hits, p) {
   const far = new Map(), s = p.space / 5, len = .22 + .075 * p.space; hits.forEach(([at, x, d]) => { const k = Math.round(d * 4) / 4; far.has(k) ? far.get(k).push([at, x]) : far.set(k, [[at, x]]); });
-  const end = Math.max(...hits.map(([at, x]) => at * SR + x.length)), o = new Float64Array(Math.ceil(end + (len * 1.5 + .1) * SR));
+  const end = Math.max(...hits.map(([at, x]) => at * SR + x.length)), o = new Float64Array(Math.ceil(end + (len * 1.5 + .1) * SR)), pairs = [];
   for (const [d, l] of [...far].sort((a, b) => a[0] - b[0])) {
-    let dry = new Float64Array(Math.ceil(end) + 1); l.forEach(([at, x]) => { const i = Math.round(at * SR); for (let k = 0; k < x.length; k++) dry[i + k] += x[k]; }); if (d) dry = shaped(dry, [low(5200 * (1 - d) + 1300 * d, 1)])[0].map(v => v * (1 - .45 * d));
+    let dry = new Float64Array(Math.ceil(end) + 1); l.forEach(([at, x]) => { const i = Math.round(at * SR); for (let k = 0; k < x.length; k++) dry[i + k] += x[k]; }); if (d) { const a = 1 - Math.exp(-2 * Math.PI * (5200 * (1 - d) + 1300 * d) / SR), k = 1 - .45 * d; let y = 0; for (let i = 0; i < dry.length; i++) { y += a * (dry[i] - y); if (y < 1e-15 && y > -1e-15) y = 0; dry[i] = y * k; } }
     for (let i = 0; i < dry.length; i++) o[i] += dry[i];
-    const n = Math.round(len * (1 + .5 * d) * SR), e = new Float64Array(n + 2400); let a = 0, b = 0, q = 0; for (let i = 0; i < n; i++) { a += .24 * (g.g() - a); b += .035 * (a - b); const t = (a - b) * Math.exp(-6.9 * i / n) * Math.min(1, i / 480); e[i] = t; q += t * t; }
-    const wet = (.16 + .34 * d) * s / Math.sqrt(q); for (let i = 0; i < n; i++) e[i] *= wet; [[11, .2], [17, .15], [26, .12], [37, .08]].forEach(([ms, a]) => { const at = Math.round(ms * g.g(1, .04) * SR / 1000); for (let k = 0; k < 40; k++) e[at + k] += a * s * (1 + d) * .34 * .66 ** k; });
-    if (s) { const w = together(dry, e); for (let i = 0; i < o.length && i < w.length; i++) o[i] += w[i]; }
+    const n = Math.round(len * (1 + .5 * d) * SR / 4), e = new Float64Array(n + 700); let a = 0, b = 0, q = 0; for (let i = 0; i < n; i++) { a += .7 * (g.g() - a); b += .13 * (a - b); const t = (a - b) * Math.exp(-6.9 * i / n) * Math.min(1, i / 120); e[i] = t; q += t * t; }
+    const wet = 2 * (.16 + .34 * d) * s / Math.sqrt(q); for (let i = 0; i < n; i++) e[i] *= wet; [[11, .2], [17, .15], [26, .12], [37, .08]].forEach(([ms, a]) => { const at = Math.round(ms * g.g(1, .04) * SR / 4000); for (let k = 0; k < 12; k++) e[at + k] += a * s * (1 + d) * .8 * .2 ** k; });
+    const slow = new Float64Array(Math.ceil(dry.length / 4) + 2); for (let i = 0; i < dry.length; i++) { const u = i / 4, k = u | 0, w = u - k; slow[k] += dry[i] * (1 - w) / 4; slow[k + 1] += dry[i] * w / 4; } pairs.push([slow, e]);
   }
+  if (s) { const w = echoes(pairs, o.length >> 2); let y = 0, z = 0; for (let i = 0; i < o.length; i++) { const u = i / 4, k = u | 0; y += .42 * (w[k] + (w[k + 1] - w[k]) * (u - k) - y); z += .42 * (y - z); o[i] += z; } }
   return o;
 }
 /* ---- the level. Loudness as an ear finds it, but never at the price of a clean sound */
-const ear = f => { const q = f * f; return 12194 ** 2 * q * q / ((q + 20.6 ** 2) * Math.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2)) * 1.2589; };
+function ear(x) { const o = new Float64Array(x.length), a = 1 - Math.exp(-2 * Math.PI * 738 / SR), b = 1 - Math.exp(-2 * Math.PI * 108 / SR); let p = 0, q = 0; for (let i = 0; i < x.length; i++) { p += a * (x[i] - p); const y = x[i] - p; q += b * (y - q); o[i] = (y - q) * 1.26; } return o; }   // low notes weigh less, as they do for an ear
 function loud(y) { let best = [0, 0]; [.125, .4].forEach((s, j) => { const w = Math.round(s * SR); let c = 0; for (let i = 0; i < y.length + w; i++) { c += i < y.length ? y[i] ** 2 : 0; if (i >= w) c -= y[i - w] ** 2; if (c > best[j]) best[j] = c; } best[j] = 10 * Math.log10(best[j] / w + 1e-12); }); return (best[0] + best[1]) / 2; }
 const TARGET = -18.5, LOWCAP = .42, PEAK = .84;
-function level(x, name) {
-  const cut = high(150, 4), under = low(420, 3); let [a, l, y] = shaped(x, [cut, f => cut(f) * under(f), f => cut(f) * ear(f)]); const want = 10 ** ((TARGET + LOUD[name] - loud(y)) / 20);
+function level(long, name) {
+  const m = top(long) * 5e-4; let end = long.length; while (end > 1 && Math.abs(long[end - 1]) < m) end--; const x = long.subarray(0, end);
+  const cut = high(150, 4), under = low(420, 3); const [a, l] = shaped(x, cut, f => cut(f) * under(f)), y = ear(a); const want = 10 ** ((TARGET + LOUD[name] - loud(y)) / 20);
   const k = Math.min(1, LOWCAP / (top(l) * want)), o = new Float64Array(a.length); for (let i = 0; i < o.length; i++) o[i] = (a[i] - (1 - k) * l[i]) * want;  // the lowest part is what makes a small speaker rattle: only that part is turned down
   return calm(o, PEAK);
 }

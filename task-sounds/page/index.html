@@ -96,7 +96,8 @@ dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:va
     <h2>How they would behave in the app</h2>
     <p><small>My suggestions, open to change.</small></p>
     <dl>
-      <div><dt>Silent phone, Do Not Disturb and Salah</dt><dd>No sound at all.</dd></div>
+      <div><dt>Silent phone, or Do Not Disturb</dt><dd>No task sounds. Only the Salah reminder rings, as you asked.</dd></div>
+      <div><dt>During Salah</dt><dd>No sound at all.</dd></div>
       <div><dt>On a call, or recording a voice message</dt><dd>No sound. Only the bubble and the light buzz.</dd></div>
       <div><dt>Music is playing</dt><dd>The music gets quieter for a moment, then comes back.</dd></div>
       <div><dt>During a deep task</dt><dd>Silent until it ends. Only the Salah reminder may sound.</dd></div>
@@ -171,7 +172,7 @@ let bench, jobs = {}, jobNo = 0; try { bench = new Worker('synth.js'); bench.onm
 const carve = (name, set) => new Promise((ok, no) => { const here = () => { try { ok(Wood.make(name, set)); } catch (e) { no(e); } }; if (!bench) return here(); const id = ++jobNo; jobs[id] = { ok, no, again: here }; bench.postMessage({ id, name, set }); });
 /* one file holds the sounds of one set at one pitch. The neighbours are fetched ahead, so the next step plays at once */
 const pack = k => packs[k] ??= fetch(`p/${k}.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { delete packs[k]; throw e; });
-const ahead = () => set !== 'wood' && [mine.pitch, mine.pitch - 1, mine.pitch + 1].forEach(n => { if (n >= 1 && n <= 12) pack(`${set}-${n}`).catch(() => {}); });
+const ahead = () => set === 'wood' ? MO[cur][0] && !part && carve(MO[cur][0], { ...mine }).catch(() => {}) : [mine.pitch, mine.pitch - 1, mine.pitch + 1].forEach(n => { if (n >= 1 && n <= 12) pack(`${set}-${n}`).catch(() => {}); });
 async function sound(file, at = 0) {
   ctx ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state !== 'running') await ctx.resume();
   if (set === 'wood') { const key = 'wood/' + file + JSON.stringify(mine); if (bufs[key]) return bufs[key]; const x = await carve(file, { ...mine }), b = ctx.createBuffer(1, x.length, Wood.SR); b.copyToChannel(x, 0); const old = Object.keys(bufs).filter(k => k.startsWith('wood/')); if (old.length > 40) delete bufs[old[0]]; return bufs[key] = b; }
@@ -200,7 +201,7 @@ const stopAll = () => { const b = $('#all'); delete b.dataset.on; b.textContent 
 $('#all').onclick = all;
 $('#list').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k); $('#mo-' + b.dataset.k)?.focus({ preventScroll: true }); } };
 $('#solo').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k, 1); } };
-$('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; stopAll(); quizOff(); set = b.dataset.s; ahead(); draw(); knobs(); $('#set-' + set).focus({ preventScroll: true }); play(cur, part); };
+$('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; stopAll(); quizOff(); set = b.dataset.s; if (set !== 'wood') ahead(); draw(); knobs(); $('#set-' + set).focus({ preventScroll: true }); play(cur, part); };
 /* the sliders. They keep their place while you change the set or the moment, and until you come back */
 let soon; const words = () => 'Wood: ' + KNOBS.map(([k, n]) => `${n.toLowerCase()} ${mine[k]}`).join(', ');
 function knobs() {
@@ -211,7 +212,7 @@ function shown() {
   for (const [k, , , a, b] of KNOBS) { const i = $('#k-' + k); if (!i) continue; i.value = mine[k]; i.style.setProperty('--at', (mine[k] - a) / (b - a) * 100 + '%'); i.nextElementSibling.textContent = mine[k]; }
   $('#code').textContent = words(); $('#starts').innerHTML = STARTS.map(([n, s], i) => `<button class="pill" id="st-${i}" data-i="${i}" aria-pressed="${KNOBS.every(([k]) => s[k] === mine[k])}">${n}</button>`).join('');
 }
-function turned() { try { localStorage.setItem('struct-wood', JSON.stringify(mine)); } catch {} shown(); $('#copy').textContent = 'Copy my settings'; stopAll(); ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 170); }
+function turned() { try { localStorage.setItem('struct-wood', JSON.stringify(mine)); } catch {} shown(); $('#copy').textContent = 'Copy my settings'; stopAll(); if (set !== 'wood') ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 170); }
 $('#knobs').addEventListener('input', e => { const k = e.target.dataset.k; if (k && mine[k] !== +e.target.value) { mine[k] = +e.target.value; turned(); } });
 $('#starts').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mine = { ...STARTS[b.dataset.i][1] }; turned(); $('#st-' + b.dataset.i).focus({ preventScroll: true }); } };
 $('#copy').onclick = async e => { try { await navigator.clipboard.writeText(words()); e.target.textContent = 'Copied. Paste it to me'; } catch { const r = document.createRange(); r.selectNodeContents($('#code')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = 'Hold the marked line to copy it'; } };

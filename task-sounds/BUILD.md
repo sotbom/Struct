@@ -1,9 +1,9 @@
 # Task sounds in Struct: how to build them
 
-For the session that owns android/ and prototype/. The user chose the wood clacks alone, lower (31 Dec, 08:22 PKT), and is trying pitches. Wait for their number. The user picks the set first (page: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX, source page/index.html). Nothing here is agreed until then. Based on main at 4ff9103.
+For the session that owns android/ and prototype/. The user chose the wood clacks alone, lower (31 Dec), and is shaping them with six sliders on the page: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX, source page/. Wait for their settings, a line like "Wood: pitch 5, softness 6, damping 5, hollow 5, space 4, pace 5". Nothing here is agreed until then. Based on main at 4ff9103.
 
 ## The files
-`sounds/wood/` holds the final files at one pitch, now 5, my suggestion. With the user's number: `python3 make.py wood NUMBER`, which makes the same files that the page plays at that number. A half step like 4.5 works too. Ogg Vorbis, mono, 48 kHz, 8 to 26 KB each, at most 2.6 seconds. `round-1/` is what they turned down, don't use it. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
+`sounds/wood/` holds the final files at the settings in its settings.txt, now my start values. With the user's line: `node make-wood.mjs pitch=5 softness=6 damping=5 hollow=5 space=4 pace=5`. It runs page/synth.js, the same code that the page plays, so the files are what they heard, packed as Ogg Vorbis, mono, 48 kHz, 8 to 30 KB each. `node check-wood.mjs` looks for clipping, clicks and added tones. `round-1/` is what they turned down, don't use it. Don't copy settings.txt. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
 
 | File | When |
 | --- | --- |
@@ -12,7 +12,7 @@ For the session that owns android/ and prototype/. The user chose the wood clack
 | struct_deep, struct_shallow, struct_break | a task begins and nothing ran right before it |
 | struct_salah | 10 minutes before a Salah's time ends (the Salah checkbox session needs this one) |
 
-All were made by make.py, which works out how a drum skin, a piece of wood, bubbles and wind sound. Nothing is sampled. measure.py reads the files back.
+All is worked out from how wood swings. Nothing is sampled.
 
 ## Which one plays
 Only in `begin()` in BubbleService.kt, which runs once for each change. Pass it `what`.
@@ -51,7 +51,7 @@ object Sounds {
 ```
 A sketch, not compiled. It needs `<uses-permission android:name="android.permission.WAKE_LOCK" />`, which asks the person nothing.
 
-- **Silent or vibrate, Do Not Disturb, Salah:** no sound. The code asks first, and the notification usage follows the phone's own silent setting as well. Decision 97 is safe twice: the phase gives no sound, and Quiet holds.
+- **Silent or vibrate, Do Not Disturb, Salah:** no task sound. The Salah reminder is the exception, see below. The code asks first, and the notification usage follows the phone's own silent setting as well. Decision 97 is safe twice: the phase gives no sound, and Quiet holds.
 - **A call:** `mode` is not normal during phone calls and in apps that set it for theirs, as WhatsApp should. Try a real WhatsApp call. Only the buzz.
 - **Recording:** a voice message to a client shouldn't have a chime in it. If the list can't be trusted on the Redmi (some phones keep a hotword recording open), leave this check out rather than lose every sound.
 - **Music:** Android lowers it for the length of the sound and brings it back. Speech, like a podcast or lecture, isn't lowered, so both are heard for 1 to 5 seconds. (developer.android.com/media/optimize/audio-focus)
@@ -63,10 +63,10 @@ A sketch, not compiled. It needs `<uses-permission android:name="android.permiss
 In the bubble's rows in Struct's menu: "Task sounds" and "Salah reminder sound", both on at first, kept in Store. Turning one on plays a sample (struct_end_deep, struct_salah), which also shows how loud it is. If `why` says no, show it in words, like "Your phone is on silent". The tests screen can have a button for each file.
 
 ## The Salah reminder
-Same Sounds.play with struct_salah and its own switch. Not while that Salah's own quiet time runs, since the person is most likely praying: look again when it ends, and play then only if it's unchecked and time is left. Once for each Salah. On a silent phone the bubble and a buzz have to do, and that includes the night: Isha's last reminder comes 10 minutes before Fajr (decision 111), and with the phone's own night-time Do Not Disturb on, it makes no sound. Tell the user so beside that switch.
+struct_salah, with its own switch. Settled by the user (121, 122): it rings on a silent phone, and Isha's comes 30 minutes before Fajr. So it plays as an alarm (USAGE_ALARM), without the silent and Do Not Disturb checks. salah-checkbox/BUILD.md has the rest, and goes first where the two differ. Not during that Salah's own quiet time, and not in a call.
 
 ## Not checked, and how to
-- Nobody has listened yet. measure.py knows length, loudness, peaks, clicks at the end and what a small speaker leaves, on a rough model of one, not the Redmi 13C. No measured spectrum of a real duff could be opened, so the drum follows the theory of a round skin, not a recording. A low drum stroke loses its lowest part on a phone: about 5 dB of what an ear finds loud, which is already made up for.
+- The user heard low pitches tear in the third round. The cause was in the files: levels pushed into a rounding step, up to half of the sound was added distortion. Now levels are only turned down, and the part under 420 Hz has a ceiling of its own. Whether the Redmi's speaker rattles at the lowest pitches is still theirs to hear.
 - On the emulator: `dumpsys audio` shows each player with its usage and state. Try normal, vibrate, silent, Do Not Disturb, Salah, `cmd audio` or a fake call mode, and two changes within one sound.
 - On the Redmi: with the screen off for an hour, at low battery, with Bluetooth earphones.
 - The sounds are part of the installed app, so they need a real update, not a page update.
