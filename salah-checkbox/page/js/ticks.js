@@ -77,13 +77,13 @@ function isleSync(how) {
   const same = was?.key === f.key, st = f.two?.stage, near = same && st === 'near' && was.two?.stage === 'open', gone = !up && same && !how;
   if (f.last && was?.key !== f.key && how !== 'small') chime();
   if (gone) { isleSay(f); if (near) { hum(20); return isleIn(f, 'small'); } return noteDraw(); } // it was swiped away. Only the last 30 minutes bring it back, small
-  if (!up) return isleIn(f, how === 'stay' || !how ? 'big' : how); isleSay(f, !same); if (near) hum(20);
-  isleTo(how === 'stay' || !how ? same ? I.size : 'big' : how);
+  const first = f.last ? 'ask' : 'big'; if (!up) return isleIn(f, how === 'stay' || !how ? first : how); isleSay(f, !same); if (near) hum(20);
+  isleTo(how === 'stay' || !how ? same ? I.size : first : how);
 }
 
 /* ---------- the sound of the last ten minutes. A placeholder until the sounds are chosen. In the app it goes out as an alarm ---------- */
-function chime() { hum([30, 90, 30]); if (S.who?.chime === false) return; if (globalThis.playSound) return playSound('salah');
-  try { const c = chime.c ??= new (globalThis.AudioContext || webkitAudioContext)(), t = c.currentTime + .03; c.resume?.(); [[587.33, 0], [739.99, .22], [880, .44]].forEach(([f, d]) => { for (const [m, v] of [[1, .16], [2, .035]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * m; o.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(v, t + d + .02); g.gain.exponentialRampToValueAtTime(.0004, t + d + 1.7); o.start(t + d); o.stop(t + d + 1.8); } }); } catch {} }
+function chime() { hum([30, 90, 30]); if (S.who?.chime === false) return; 
+  try { const c = chime.c ??= new (globalThis.AudioContext || webkitAudioContext)(), t = c.currentTime + .03; c.resume?.(); if (chime.b) { const n = c.createBufferSource(); n.buffer = chime.b; n.connect(c.destination); return n.start(); } [[587.33, 0], [739.99, .22], [880, .44]].forEach(([f, d]) => { for (const [m, v] of [[1, .16], [2, .035]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * m; o.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(v, t + d + .02); g.gain.exponentialRampToValueAtTime(.0004, t + d + 1.7); o.start(t + d); o.stop(t + d + 1.8); } }); } catch {} }
 
 /* ---------- the same checkbox in the app: on the day's page, in Now, and in the sheet of each Salah ---------- */
 const ringOf = b => b.k === 'pray' && S.day === TODAY && boxOn() && b.s <= S.now + TE ? stageOf(salahs().find(p => p.key === b.key) || b) : '';

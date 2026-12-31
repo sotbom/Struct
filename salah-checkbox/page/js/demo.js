@@ -22,7 +22,7 @@ const MOVES = [
   ['Done early', 'You’re back before the time you set aside. What should happen with the rest?', () => { const p = P('Z'); before(p); return p.e - 14 / 60; }, 'done'],
   ['Not ticked', 'The time you set aside is over, and Zuhr isn’t ticked. Its circle stays on the end of every task. Tap to open, then tap Zuhr’s row.', () => { const p = P('Z'); before(p); return S.boxes.find(b => b.t === 'web' && b.s > p.e).s + 2 * sec; }, 'big'],
   ['30 minutes', 'Zuhr’s time ends in 30 minutes. Its own countdown starts beside the task’s, without a sound.', () => { const p = P('Z'); before(p); return endsAt(p) - .5 - 3.4 * sec; }, 'small'],
-  ['10 minutes', 'Now Salah takes the front, once, with a sound. Swipe it up and it waits in the notifications.', () => { const p = P('Z'); before(p); return endsAt(p) - LAST_ - 2.6 * sec; }, 'small'],
+  ['10 minutes', 'Zuhr takes the front, once, with a sound. Swipe it up and it waits in the notifications.', () => { const p = P('Z'); before(p); return endsAt(p) - LAST_ - 2.6 * sec; }, 'small'],
   ['Time over', 'Asr begins and Zuhr was never ticked. It’s still there when the bubble is open, to tick or to make up. Nothing is counted.', () => { const p = P('Z'); before(p); return P('A').s + 2 * sec; }, 'big'],
   ['Day’s end', 'Your last task is done and Isha isn’t ticked. The bubble says so quietly before you sleep.', () => { const p = P('I'); before(p); return S.boxes.at(-1).e + 2 * sec; }, 'big'],
   ['Before Fajr', 'Isha’s time ends at Fajr, as you chose. The last call comes 10 minutes before it.', () => { const p = P('I'); before(p); return endsAt(p) - LAST_ - 2.6 * sec; }, 'small']
@@ -35,10 +35,10 @@ function play(i) {
   if (m[3] === 'done') setTimeout(() => { if (id === me && blockNow()) { isleTo('ask'); setTimeout(() => id === me && blockNow() && endBlock('done'), calm() ? 200 : 900); } }, calm() ? 200 : 900); follow();
 }
 Q('#next').onclick = () => play((step_ + 1) % MOVES.length); chips.onclick = e => { const b = e.target.closest('button'); if (b) play(+b.dataset.i); };
-const say = t => { const n = Q('#say'); if (n.textContent === t) return; n.textContent = t; roll(n); };
+const say = t => { const n = Q('#cap'); if (n.textContent === t) return; n.textContent = t; roll(n); };
 
 /* time really runs here, second by second, so every countdown is a real one */
-const clock_ = () => { const h = S.now, m = Math.floor(h * 60 + 1e-6), t = `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; if (Q('#dt').textContent !== t) Q('#dt').textContent = t; hours.value = Math.round((h - from_()) * 60); $$('#other .fake p').forEach(n => { n.textContent = 'Another app on your phone (simulated)'; }); };
+const clock_ = () => { const h = S.now, m = Math.floor(h * 60 + 1e-6), t = `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; if (Q('#dt').textContent !== t) Q('#dt').textContent = t; hours.value = Math.round((h - from_()) * 60); { const l = salahs(), p = l.findLast(q => q.s <= h + 1e-6 && h < endsAt(q)), z = l.find(q => q.s > h); Q('#ends').textContent = p ? `${p.n}’s time runs from ${clock(p.s)} to ${endWord(p)}` : z ? `${z.n} begins at ${clock(z.s)}` : ''; } $$('#other .fake p').forEach(n => { n.textContent = 'Another app on your phone (simulated)'; }); };
 const from_ = () => Math.floor(S.boxes[0]?.s ?? 5), hours = Q('#hours');
 let fell = '';
 function beat() { if (D.drag) return; const t = performance.now(), dt = (t - D.t) / 36e5; D.t = t; if (dt > .02) return; S.now += dt; clock_(); if (I.lock) return; if (D.view === 'app') { const k = salahs().map(p => stageOf(p)).join() + (cur()?.id || ''); if (k !== fell) { fell = k; if (!inHand()) go(S.tab, null, true); } return; } if (I.f) { const f = isleNow(), st = f && [f.key, f.two?.stage, f.two?.p?.key].join(), was = [I.f.key, I.f.two?.stage, I.f.two?.p?.key].join(); if (st !== was) isleSync(I.f.step ? 'stay' : undefined); } }
@@ -46,7 +46,7 @@ setInterval(beat, 500);
 hours.oninput = () => { D.drag = true; ++me; if (step_ >= 0) { step_ = -1; $$('button', chips).forEach(b => b.setAttribute('aria-pressed', false)); say('Drag through the day. Tick a Salah, or leave it, and see what the bubble does.'); } S.now = from_() + hours.value / 60; I.step = I.undo = null; clock_(); if (D.view === 'app') { page?.time ? page.time() : go(S.tab, null, true); stay(); } else { const f = isleNow(); if (!f) { I.f = null; if (I.size) isleOut(); note.hidden = true; return; } if (note.hidden && !I.size) isleIn(f, 'small'); else { isleSay(f); if (I.size && I.size !== 'dot') isleLay(I.size); else noteDraw(); } } };
 hours.onchange = () => { D.drag = false; D.t = performance.now(); if (D.view === 'app') return go(S.tab, null, true), stay(); if (I.f && I.size) isleTo('big'); };
 function track() { // the day as it is: when you can pray each Salah
-  const a = from_(), l = salahs(), at = h => ((h - a) / 24 * 100).toFixed(2) + '%', C = { F: '#8d5678', Z: '#1f86b8', A: '#c07a22', M: '#c8543b', I: '#5559b5' }; hours.max = 24 * 60 - 1; Q('#track').innerHTML = l.map(p => `<i style="left:${at(p.s)};width:${((endsAt(p) - p.s) / 24 * 100).toFixed(2)}%;background:${C[p.key]}"></i>`).join('') + l.map(p => `<b style="left:${at(p.s)}">${p.n}</b>`).join('');
+  const a = from_(), l = salahs(), at = h => ((h - a) / 24 * 100).toFixed(2) + '%', C = { F: '#8d5678', Z: '#1f86b8', A: '#c07a22', M: '#c8543b', I: '#5559b5' }; hours.max = 24 * 60 - 1; Q('#track').innerHTML = l.map(p => `<i style="left:${at(p.s)};width:${((endsAt(p) - p.s) / 24 * 100).toFixed(2)}%;background:${C[p.key]}"></i>`).join('');
 }
 /* ---------- the bubble, or the app itself ---------- */
 const stay = () => { const p = $('#page', pane); if (p && page && !page.geometry().whole) p.scrollTop = Math.max(0, (S.now - dayFrom()) * 76 - p.clientHeight * .4); }, follow = () => { if (D.view === 'app') stay(); };
@@ -60,7 +60,9 @@ other.addEventListener('pointerdown', () => chime.c?.resume?.());
 Q('#more').onclick = () => { const on = !root.classList.contains('open'); root.classList.toggle('open', on); Q('#more').setAttribute('aria-expanded', on); };
 Q('#o-city').innerHTML = Object.keys(Routine.CITY).map(c => `<option>${c}</option>`).join(''); Q('#o-city').onchange = e => { D.city = e.target.value; fresh(); track(); play(Math.max(0, step_)); };
 const theme = v => { D.phone = v; v ? root.dataset.look = v : delete root.dataset.look; $$('[data-ph]', Q('#opts')).forEach(b => b.setAttribute('aria-pressed', b.dataset.ph === v)); };
-Q('#opts').onclick = e => { const b = e.target.closest('[data-ph]'); if (b) theme(b.dataset.ph); if (e.target.closest('#hear')) chime(); };
-globalThis.__demo = { D, play, view, fresh, MOVES, theme, beat, at: h => { S.now = h; D.t = performance.now(); clock_(); } };
-fresh(); track(); theme(store('dw-look') || ''); play(0);
+Q('#opts').onclick = e => { const b = e.target.closest('[data-ph]'); if (b) theme(b.dataset.ph); if (e.target.closest('#hear')) chime(); const l = e.target.closest('[data-lt]'); if (l) lite(l.dataset.lt); };
+const lite = v => { root.classList.toggle('lite', !!v); $$('[data-lt]', Q('#opts')).forEach(b => b.setAttribute('aria-pressed', b.dataset.lt === v)); };
+fetch('sound/salah.mp3').then(r => r.arrayBuffer()).then(b => { const C = globalThis.OfflineAudioContext; return new C(1, 48000, 48000).decodeAudioData(b); }).then(b => { chime.b = b; }).catch(() => {});
+globalThis.__demo = { D, lite, play, view, fresh, MOVES, theme, beat, at: h => { S.now = h; D.t = performance.now(); clock_(); } };
+fresh(); track(); theme(store('dw-look') || ''); lite(''); play(0);
 })();
