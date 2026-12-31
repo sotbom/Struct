@@ -9,7 +9,7 @@ function examples() {
 }
 function home() { live = true; onTime(); minute(); go('today', 'alarms', true); }
 quiet(); S.tour = -1;
-{ own = true; ownDay(START); let l = null; try { l = JSON.parse(store('dw-alarms') || 'null'); } catch {} if (Array.isArray(l) && l.length) { S.alarms = l; alPlan(); } else examples(); home(); }
+{ ownDay(START); let l = null; try { l = JSON.parse(store('dw-alarms') || 'null'); } catch {} if (Array.isArray(l) && l.length) { S.alarms = l; alPlan(); } else examples(); home(); }
 
 /* one call, as it would come. Nothing you set is changed by it */
 const soonFri = () => TODAY + (4 - wd(TODAY) + 7) % 7 || 7, make = (a, n, more = {}) => { const m = Alarms.moment(a, 0, n, AC); return { a, i: 0, n, ...m, ...more }; };
