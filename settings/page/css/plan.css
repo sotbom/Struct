@@ -1,0 +1,57 @@
+/* the notebook page: it scrolls, and a double tap arms it */
+#sum{flex:none;display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 14px 4px 18px}
+#sum .row{gap:6px;flex:none}#sum .pill{min-height:40px;padding:0 11px;font-size:14px;text-align:center}#zoom{min-width:88px}#zoom span{display:block}#sums{line-height:1.2;font-size:13px;white-space:nowrap}
+.touring.tz #sum{display:flex}
+#pagew{position:relative;flex:1;min-height:0;margin:0 0 0 6px;overflow:clip}
+#page{position:absolute;inset:0;overflow-x:clip;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;user-select:none;-webkit-user-select:none;scrollbar-width:none}
+#page::-webkit-scrollbar{display:none}
+.armed #page{touch-action:none}
+#day{position:relative;margin-right:14px}
+.whole #page{cursor:zoom-in;touch-action:none}.armed #page{cursor:crosshair}
+#day .ln{position:absolute;left:44px;right:-70px;top:0;height:1px;background:var(--line);pointer-events:none}
+#day svg{position:absolute;left:0;top:0;width:130px;height:100%;overflow:visible;pointer-events:none;z-index:4}
+#day polyline{transition:stroke .2s,opacity .2s;fill:none;stroke:var(--mute);stroke-width:1.5;opacity:.55}
+.armed #day polyline,.touch #day polyline{stroke:var(--now);stroke-width:2.5;opacity:1}
+#day .lb{position:absolute;left:0;top:0;width:38px;height:18px;line-height:18px;text-align:right;font-size:13px;color:var(--mute);transform-origin:right center;pointer-events:none;z-index:3;transition:opacity .14s}
+#day .lb{transition:opacity .16s,color .2s}#day .lb.near{color:var(--ink)}
+/* a box's start and end: orange-red on the hour column, with a mark at the exact height */
+#tms{position:absolute;inset:0;z-index:5;pointer-events:none}
+.tm b{position:absolute;left:0;top:0;width:38px;height:18px;line-height:18px;text-align:right;font-size:13px;font-weight:600;color:var(--time);transform-origin:right center;white-space:nowrap}
+.tm i{position:absolute;left:40px;top:-1px;width:9px;height:2px;border-radius:1px;background:var(--time)}
+.tm{transition:opacity .18s}.tm[hidden]{display:inline!important;opacity:0}.tm b{transition:opacity .16s}.tm b[hidden]{display:block!important;opacity:0}.tm b span{display:block}
+#day>.bx{position:absolute;left:56px;right:0;top:0;border-radius:10px;overflow:hidden;contain:strict;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;font-size:16px;line-height:1.15;z-index:2;cursor:pointer;touch-action:inherit;transition:background-color .3s,color .3s,box-shadow .2s}
+#day>.bx small{font-size:14px;color:inherit;font-weight:500;flex:none}
+#day>.bx{align-items:flex-start}#day>.bx>span{max-width:var(--nw,none);transform-origin:left top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#day>.bx>small{transform-origin:right top}
+#day>.bx.shallow,#day>.bx.none{transition:background-color .3s,color .3s,box-shadow .3s}.whole #day>.bx.shallow{box-shadow:inset 0 0 0 1.5px var(--cx)}
+#day>.bx.held{z-index:3;box-shadow:0 0 0 3px var(--now),0 10px 22px -8px rgb(0 0 0/.35)}
+#sel{position:absolute;left:0;top:0;contain:strict;transition:background-color .2s,box-shadow .2s;border-radius:10px;background:color-mix(in srgb,var(--now) 20%,transparent);box-shadow:inset 0 0 0 2px var(--now);z-index:3;pointer-events:none;visibility:hidden}
+/* an open hour: each quarter has its own color, and its 5-minute blocks are three shades of it */
+.qb{position:absolute;left:0;top:0;width:64px;z-index:5;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:600;color:#16211f;background:oklch(.86 .085 var(--h));pointer-events:none;contain:strict;visibility:hidden;transition:background-color .2s}
+.qb span{transition:transform .2s var(--settle)}.qb.me span,.qb.from span{transform:scale(1.14)}.qb.me{z-index:6}
+#ring{position:absolute;left:0;top:0;z-index:8;border-radius:12px;box-shadow:0 0 0 3px var(--ink);pointer-events:none;visibility:hidden}
+.fb{z-index:6}.fb[data-k="0"]{background:oklch(.92 .06 var(--h))}.fb[data-k="1"]{background:oklch(.84 .1 var(--h))}.fb[data-k="2"]{background:oklch(.76 .125 var(--h))}.fb.me{z-index:7}
+.qb.no{background:var(--soft);color:var(--mute);font-weight:400;text-decoration:line-through}
+#sel{--f:0}#sel.off,#wk .off{background-color:color-mix(in srgb,var(--mute) 16%,transparent);box-shadow:inset 0 0 0 2px var(--mute)}#day>.bx.off{filter:grayscale(1) opacity(.45)}
+/* the way out: where the tabs are, only while a finger is down */
+#bin{position:absolute;left:0;right:0;bottom:0;height:58px;z-index:20;display:flex;opacity:0;visibility:hidden;transform:translateY(12px) scale(.98);transition:opacity .2s,transform .36s var(--move),background-color .2s,color .2s,visibility 0s .2s;align-items:center;justify-content:center;gap:12px;background:var(--soft);color:var(--ink);font-weight:600;font-size:16px;pointer-events:none;border-top:1px solid var(--line)}
+#bin.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}#bin span{transform-origin:0 50%;transition:transform .3s var(--move)}#bin.over span{transform:scale(1.05)}#bin i{font-style:normal;width:28px;height:28px;line-height:28px;text-align:center;border-radius:14px;box-shadow:inset 0 0 0 2px var(--ink);font-size:14px;transition:transform .16s}
+#bin.over{background:var(--ink);color:var(--bg)}#bin.over i{box-shadow:inset 0 0 0 2px var(--bg);transform:scale(1.15)}
+#wake{position:absolute;width:50px;height:50px;margin:-25px;border-radius:50%;background:var(--now);opacity:0;pointer-events:none;z-index:7}
+#sel.stop{box-shadow:inset 0 0 0 4px var(--now)}
+#sel.no{background:color-mix(in srgb,var(--mute) 14%,transparent);box-shadow:inset 0 0 0 2px var(--mute)}
+#sel b{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;line-height:1.1;white-space:nowrap;opacity:0;transition:opacity .2s}#sel.waits b{opacity:1}
+#pend{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px 12px 12px;display:flex;transition:opacity .2s,transform .38s var(--move),visibility 0s}
+#pend[hidden]{display:flex!important;opacity:0;visibility:hidden;transform:translateY(60%);transition-delay:0s,0s,.2s}
+#pend{align-items:center;gap:12px;flex-wrap:wrap}
+#pend p{flex:1 1 180px;font-size:15px;line-height:1.35}#pend .row{flex:1 1 100%}#pend .btn{min-height:46px;padding:0 16px}
+.touch #pend{opacity:0;pointer-events:none}
+/* gliding is on: the paper takes a light tint, and a notice stands beside the tapped line. Only its button catches the finger */
+#page{transition:background-color .25s}.armed #page{background:color-mix(in srgb,var(--now) 7%,var(--bg))}
+#note{position:absolute;left:62px;right:14px;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 14px 14px 16px;transform-origin:20% 100%;transition:opacity .2s,transform .38s var(--move),top .38s var(--move),visibility 0s}
+#note[hidden]{display:block!important;opacity:0;visibility:hidden;transform:scale(.86) translateY(14px);transition-delay:0s,0s,.2s,.2s}
+#note p{font-size:16px;line-height:1.35;margin-bottom:10px}#note .btn{pointer-events:auto;min-height:44px;background:var(--bg);color:var(--ink)}
+.touch #note{opacity:0;transform:scale(.96)}.touch #note .btn{pointer-events:none}
+.step b{min-width:88px}.tin{position:relative;display:grid;place-items:center;height:46px;border-radius:12px}.tin:focus-within{outline:2px solid var(--ink)}.tin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+
+/* a very low shallow box: its outline would cross the name, so the color stands on the left alone */
+#day>.bx.shallow.low,.whole #day>.bx.shallow.low{box-shadow:inset 3px 0 0 var(--cx);border-radius:4px}

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Struct settings</title>
+<meta name="claude:search" content="Try the settings of Struct, a day planner for a phone: open them with the gear, then change sound, display and rules on pages of their own. Any sound can be an audio file from your phone. You pick the part that plays by pulling the file along under a frame, and hear it as a wake-up, a reminder or the start of a task.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/plan.css">
+<link rel="stylesheet" href="css/week.css">
+<link rel="stylesheet" href="css/month.css">
+<link rel="stylesheet" href="css/year.css">
+<link rel="stylesheet" href="css/events.css">
+<link rel="stylesheet" href="css/labels.css">
+<link rel="stylesheet" href="css/sheets.css">
+<link rel="stylesheet" href="css/todos.css">
+<link rel="stylesheet" href="css/now.css">
+<link rel="stylesheet" href="css/journal.css">
+<link rel="stylesheet" href="css/checkin.css">
+<link rel="stylesheet" href="css/ask.css">
+<link rel="stylesheet" href="css/guide.css">
+<link rel="stylesheet" href="css/analytics.css">
+<link rel="stylesheet" href="css/goals.css">
+<link rel="stylesheet" href="css/routines.css">
+<link rel="stylesheet" href="css/salah.css">
+<link rel="stylesheet" href="css/questions.css">
+<link rel="stylesheet" href="css/colors.css">
+<link rel="stylesheet" href="css/late.css">
+<link rel="stylesheet" href="css/dial.css">
+<link rel="stylesheet" href="css/ticks.css">
+<link rel="stylesheet" href="css/alarms.css">
+<link rel="stylesheet" href="css/sky.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/demo.css">
+<script>/* the light it had a moment ago, so that opening the app never flashes white at night */ try { const [t, l, c] = JSON.parse(localStorage.getItem('dw-sky-last')), r = document.documentElement; if (Date.now() - t < 18e5) { r.classList.add('sky'); r.dataset.look = l; for (const k in c) r.style.setProperty(k, c[k]); } } catch {}</script>
+</head>
+<body>
+<div id="stage"><main id="app">
+  <section id="coach" aria-live="polite" hidden></section>
+  <div id="main">
+    <div id="ex" role="status" hidden><span class="num"></span><button data-m="real">Back to now</button></div>
+    <div class="head"><div><h1 id="h"></h1><small id="hs"></small></div><button class="ic" data-m="prev" aria-label="Earlier"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7"/></svg></button><button class="ic" data-m="next" aria-label="Later"><svg width="20" height="20" viewBox="0 0 22 22"><path d="M8 4l7 7-7 7"/></svg></button><button class="ic" data-m="help" aria-label="How this screen works">?</button><button class="ic" data-m="menu" aria-label="Settings"><svg width="23" height="23" viewBox="0 0 24 24" stroke-linejoin="round"><circle cx="12" cy="12" r="3.200"/><path d="M9.97 5.20L10.09 2.59L13.91 2.59L14.03 5.20A7.1 7.1 0 0 1 15.38 5.75L17.30 4.00L20.00 6.70L18.25 8.62A7.1 7.1 0 0 1 18.80 9.97L21.41 10.09L21.41 13.91L18.80 14.03A7.1 7.1 0 0 1 18.25 15.38L20.00 17.30L17.30 20.00L15.38 18.25A7.1 7.1 0 0 1 14.03 18.80L13.91 21.41L10.09 21.41L9.97 18.80A7.1 7.1 0 0 1 8.62 18.25L6.70 20.00L4.00 17.30L5.75 15.38A7.1 7.1 0 0 1 5.20 14.03L2.59 13.91L2.59 10.09L5.20 9.97A7.1 7.1 0 0 1 5.75 8.62L4.00 6.70L6.70 4.00L8.62 5.75A7.1 7.1 0 0 1 9.97 5.20z"/></svg></button></div>
+    <div id="subs" role="tablist"></div>
+    <div id="pane"></div>
+  </div>
+  <nav id="tabs" aria-label="Screens"><button data-t="today">Today</button><button data-t="week">Week</button><button data-t="month">Month</button><button data-t="stats">Analytics</button><button data-t="goals">Goals</button></nav>
+  <div id="bin" aria-hidden="true"><i>✕</i><span></span></div>
+  <div id="scrim"></div>
+  <div id="hero" aria-hidden="true"><i class="bx"></i></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="Details"><div class="body"></div></div>
+  <section id="other" aria-label="Another app, simulated">
+    <div class="fake"><p>Another app on your phone (simulated)</p><div id="lines"></div></div><div id="oscrim"></div><div id="isle" role="group" tabindex="0"></div><div id="note" hidden></div>
+    <div class="sheet" id="card" role="dialog" aria-label="Answers"><div class="body"></div></div>
+  </section>
+  <section class="full" id="ask" aria-label="Question"></section>
+  <section class="full" id="fold" aria-label="Day closed"></section>
+  <section class="full" id="welcome" aria-label="Welcome"></section>
+  <div id="hint" role="status" hidden></div>
+  <div id="toast" role="status"></div>
+</main></div>
+<aside id="dock" aria-label="Hear your choices in use">
+  <div class="t"><p id="cap" aria-live="polite"></p></div>
+  <div id="moves" role="group" aria-label="Hear one"></div>
+</aside>
+<script src="js/motion.js"></script>
+<script src="js/glide.js"></script>
+<script src="js/routine.js"></script>
+<script src="js/zones.js"></script>
+<script src="js/sun.js"></script>
+<script src="js/alarms.js"></script>
+<script src="js/base.js"></script>
+<script src="js/sounds.js"></script>
+<script src="js/clock.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/day.js"></script>
+<script src="js/routines.js"></script>
+<script src="js/salah.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/colors.js"></script>
+<script src="js/todos.js"></script>
+<script src="js/now.js"></script>
+<script src="js/journal.js"></script>
+<script src="js/checkin.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/week.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/events.js"></script>
+<script src="js/month.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/dial.js"></script>
+<script src="js/ticks.js"></script>
+<script src="js/alarmsui.js"></script>
+<script src="js/alarmsring.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/demo.js"></script>
+</body>
+</html>
