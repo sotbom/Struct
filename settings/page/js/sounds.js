@@ -2,6 +2,7 @@
    Every sound is Struct's own wood clack, nothing, or a part of a file of yours. A file is copied into the app the moment it's picked, so moving or
    deleting the original changes nothing. If a file can't be played after all, the wood clack plays instead. Waking up is never silent.
 
+   SET.vol: { al, ta }, 0 to 200. 100 is the sound as it is, and past it js/loud.js makes it louder without tearing. SET.loud: which slider has shown its precaution.
    SET.snd[key]: { k: 'wood' } | { k: 'none' } | { k: 'file', f: id, at: seconds, len: seconds, 0 is to the end }
    A file: { id, n: name, dur, pk: 40 loudness values a second (0 to 255), lv: its loudness, blob } */
 const SOUNDS = {
@@ -19,9 +20,9 @@ const SOUNDS = {
 };
 const SKEYS = Object.keys(SOUNDS), RULES = { hush: true, last: 10, wait: true, again: 5, silAl: true, silSa: true, silTa: false }, RISE = 30;
 /* everything the settings keep that no older switch keeps already */
-const SET = { snd: {}, vol: { al: 80, ta: 60 }, rule: { ...RULES }, phone: {}, bub: true };
-{ let o = null; try { o = JSON.parse(store('dw-set') || 'null'); } catch {} if (o) { Object.assign(SET.vol, o.vol); Object.assign(SET.rule, o.rule); Object.assign(SET.snd, o.snd); Object.assign(SET.phone, o.phone); SET.bub = o.bub !== false; SET.pulled = !!o.pulled; } for (const k of SKEYS) SET.snd[k] ??= { k: SOUNDS[k].def || 'wood' }; }
-const setKeep = () => store('dw-set', JSON.stringify(SET)), volOf = k => (SET.vol[SOUNDS[k].g === 'ta' ? 'ta' : 'al'] / 100) ** 1.4;
+const SET = { snd: {}, vol: { al: 100, ta: 100 }, loud: {}, scale: 2, rule: { ...RULES }, phone: {}, bub: true };
+{ let o = null; try { o = JSON.parse(store('dw-set') || 'null'); } catch {} if (o) { if (o.scale === 2) { Object.assign(SET.vol, o.vol); Object.assign(SET.loud, o.loud); } /* before, 100 was the top. Now it's the middle */ Object.assign(SET.rule, o.rule); Object.assign(SET.snd, o.snd); Object.assign(SET.phone, o.phone); SET.bub = o.bub !== false; SET.pulled = !!o.pulled; } for (const k of SKEYS) SET.snd[k] ??= { k: SOUNDS[k].def || 'wood' }; }
+const setKeep = () => store('dw-set', JSON.stringify(SET)), pctOf = k => SET.vol[SOUNDS[k].g === 'ta' ? 'ta' : 'al'];
 
 /* ---------- your files ---------- */
 const FILES = new Map(); let filesIn = null;
@@ -48,25 +49,33 @@ const firstPart = (r, k) => { const S0 = SOUNDS[k], i = r.pk ? r.pk.findIndex(v 
 
 /* ---------- playing ----------
    One at a time. keys: one sound, or two in a row, like the end of a task and the start of the next. The phone plays these from its own service */
-const PLAY = { me: null }, WOOD = new Map(), woodOf = async k => { const n = SOUNDS[k].file || k; if (!WOOD.has(n)) { const r = await fetch(`sound/${n}.mp3`); if (!r.ok) throw 0; WOOD.set(n, await r.blob()); } return WOOD.get(n); }; // in the phone these are res/raw
-const lenOf = (q, r) => { const l = r.dur - q.at; return q.len ? Math.min(q.len, l) : l; };
-function sndStop(slow = 180) {
-  const p = PLAY.me; if (!p) return; PLAY.me = null; clearInterval(p.T); const a = p.a, v = a?.volume || 0, t0 = performance.now(); p.end?.(false);
-  if (a) { const T = setInterval(() => { const u = 1 - (performance.now() - t0) / slow; if (u > 0) a.volume = v * u; else { clearInterval(T); a.pause(); if (p.url) URL.revokeObjectURL(p.url); } }, 16); }
-}
-function sndPlay(keys, o = {}) { // o: loop, rise (seconds until it is at full strength), step(share played, seconds into the file, key), end(true when it ended by itself), pick (another choice than the one that's set)
-  sndStop(90); const p = PLAY.me = { end: o.end }, l = [].concat(keys); let i = 0;
-  const next = () => { if (PLAY.me !== p) return; clearInterval(p.T); if (p.url) { URL.revokeObjectURL(p.url); p.url = null; } if (i >= l.length) { PLAY.me = null; o.end?.(true); return; } one(l[i++]); };
-  const one = (k, wood) => {
-    const S0 = SOUNDS[k], q = wood ? { k: 'wood' } : o.pick || SET.snd[k], r = q.k === 'file' && FILES.get(q.f); if (q.k === 'none') return next(); const a = p.a = new Audio(), at = r ? q.at : 0, top = Math.min(1, volOf(k) * (r ? Math.min(1, .17 / r.lv) : 1)); let len = r ? lenOf(q, r) : 0, t0 = 0, dead = false;
-    const fail = () => { if (dead || PLAY.me !== p) return; dead = true; if (r) one(k, true); else next(); }; // a file that can't be played gives way to the wood
-    const load = b => { if (PLAY.me !== p) return Promise.reject(0); a.src = p.url = URL.createObjectURL(b); a.volume = o.rise ? top * .12 : top; if (at) a.currentTime = at; return a.play(); }; a.onerror = fail;
-    (r ? load(r.blob) : woodOf(k).then(load)).then(() => { t0 = performance.now(); if (PLAY.me !== p) return a.pause(); p.T = setInterval(() => {
-      if (PLAY.me !== p) return clearInterval(p.T); const D = len || (Number.isFinite(a.duration) ? a.duration : 0), t = a.currentTime - at, u = o.rise ? Math.min(1, .12 + .88 * (performance.now() - t0) / 1000 / o.rise) : 1, out = r && D ? Math.min(1, Math.max(0, (D - t) / Math.min(.6, D / 4))) : 1; a.volume = Math.max(0, Math.min(1, top * u * out)); if (D) o.step?.(Math.min(1, t / D), a.currentTime, k);
-      if (a.ended || D && t >= D - .01) { if (o.loop) { a.currentTime = at; if (a.paused) a.play().catch(() => {}); } else { a.pause(); next(); } }
-    }, 33); }, e => e?.name === 'NotAllowedError' ? sndStop() : fail());
-  }; next(); return p;
+const PLAY = { me: null, c: null }, WOOD = new Map(), LOUDER = new Map(), EVEN = .11; // EVEN: how loud a file of your own is made, measured against the clacks
+const ctx_ = () => { const c = PLAY.c ??= new (globalThis.AudioContext || webkitAudioContext)(); if (c.state !== 'running') c.resume?.().catch(() => {}); return c; };
+const woodOf = n => { if (!WOOD.has(n)) WOOD.set(n, (async () => { const r = await fetch(`sound/${n}.mp3`); if (!r.ok) throw 0; const C = globalThis.OfflineAudioContext || webkitOfflineAudioContext; return new C(1, 1, 48000).decodeAudioData(await r.arrayBuffer()); })().catch(e => { WOOD.delete(n); throw e; })); return WOOD.get(n); }; // in the phone these are res/raw
+/* a clack at this percent. Up to 100 it's the file itself, turned down. Past it, new samples, worked out once and kept */
+async function clackAt(n, p) { const b = await woodOf(n); if (p <= 100) return b; const k = n + p; if (!LOUDER.has(k)) { if (LOUDER.size > 40) LOUDER.clear(); const y = Loud.clack(b.getChannelData(0), b.sampleRate, p), o = ctx_().createBuffer(1, y.length, b.sampleRate); o.copyToChannel(y, 0); LOUDER.set(k, o); } return LOUDER.get(k); }
+const peakOf = r => r.peak ??= r.pk ? Math.max(...r.pk) / 255 : 1, fileGain = (r, p) => Loud.own(p, Math.min(1, EVEN / r.lv), peakOf(r)), lenOf = (q, r) => { const l = r.dur - q.at; return q.len ? Math.min(q.len, l) : l; };
+/* one voice: something that plays, with its own loudness that never jumps */
+function voice(src) { const c = ctx_(), g = c.createGain(); g.gain.value = 0; src.connect(g).connect(c.destination); return { g, to: (v, t = .015) => g.gain.setTargetAtTime(v, c.currentTime, t) }; }
+function sndStop(slow = 180) { const p = PLAY.me; if (!p) return; PLAY.me = null; clearInterval(p.T); p.end?.(false); p.quiet?.(slow / 1000); }
+function sndPlay(keys, o = {}) { // o: loop, rise (seconds until it is at full strength), step(share played, seconds into the file, key), end(true when it ended by itself)
+  sndStop(90); const p = PLAY.me = { end: o.end }, wood = k => SET.snd[k].k === 'wood'; let l = [].concat(keys), i = 0; if (l.length === 2 && l[0] === 'end' && l.every(wood)) l = ['end+' + l[1]]; // made to meet, so they come as one file
+  const next = () => { if (PLAY.me !== p) return; clearInterval(p.T); p.quiet?.(.02); p.quiet = p.live = null; if (i >= l.length) { PLAY.me = null; o.end?.(true); return; } one(l[i++]); };
+  const one = (id, plain) => { const [k, k2] = id.split('+'), q = plain ? { k: 'wood' } : SET.snd[k], r = q.k === 'file' && FILES.get(q.f); if (q.k === 'none') return next(); (r ? file(k, q, r) : clacks(k2 || k, k2 ? 'end_' + k2 : SOUNDS[k].file || k)).catch(() => { if (PLAY.me === p) r ? one(k, true) : next(); }); }; // a file that can't be played gives way to the wood
+  async function clacks(k, n) {
+    let v = null, pos = 0, t0 = 0, pct = 0, want = 0, busy = false; const c = ctx_();
+    const put = async () => { if (busy) return; busy = true; do { pct = want; const b = await clackAt(n, pct); if (PLAY.me !== p) return; const s = c.createBufferSource(), w = voice(s); s.buffer = b; s.loop = !!o.loop; if (v) pos = (c.currentTime - t0) % b.duration; t0 = c.currentTime - pos; s.start(0, pos); if (v) { const u = v; u.to(0, .02); u.s.stop(c.currentTime + .15); w.to(Loud.gain(Math.min(100, pct)), .02); } else w.g.gain.setValueAtTime(Loud.gain(Math.min(100, pct)), c.currentTime); v = w; v.s = s; v.d = b.duration; } while (want !== pct); busy = false; };
+    want = pctOf(k); await put(); if (PLAY.me !== p) return; p.quiet = t => { v.to(0, t / 3); v.s.stop(c.currentTime + t * 2); };
+    p.live = () => { want = pctOf(k); if (want === pct) return; if (want <= 100 && pct <= 100) { pct = want; v.to(Loud.gain(pct)); } else put(); }; // louder or softer while it plays: the new one takes over where the old one is
+    p.T = setInterval(() => { if (PLAY.me !== p) return clearInterval(p.T); const t = c.currentTime - t0; o.step?.(o.loop ? t % v.d / v.d : Math.min(1, t / v.d), t % v.d, k); if (!o.loop && t >= v.d) next(); }, 33);
+  }
+  async function file(k, q, r) {
+    const a = new Audio(), url = URL.createObjectURL(r.blob), at = q.at, D = lenOf(q, r), c = ctx_(); let dead = null; const bad = new Promise((_, no) => { a.onerror = () => no(0); }); a.src = url; if (at) a.currentTime = at; const w = voice(c.createMediaElementSource(a));
+    p.quiet = t => { if (dead) return; dead = 1; w.to(0, t / 3); setTimeout(() => { a.pause(); URL.revokeObjectURL(url); }, t * 1000 + 60); }; try { await Promise.race([a.play(), bad]); } catch (e) { dead = 1; URL.revokeObjectURL(url); throw e; } if (PLAY.me !== p) return p.quiet?.(.02), a.pause(); const t0 = performance.now();
+    const step = () => { if (PLAY.me !== p) return clearInterval(p.T); const t = a.currentTime - at, u = o.rise ? Math.min(1, .12 + .88 * (performance.now() - t0) / 1000 / o.rise) : 1, out = Math.min(1, Math.max(0, (D - t) / Math.min(.6, D / 4))); w.to(fileGain(r, pctOf(k)) * u * out); o.step?.(Math.min(1, t / D), a.currentTime, k); if (a.ended || t >= D - .01) { if (o.loop) { a.currentTime = at; if (a.paused) a.play().catch(() => {}); } else next(); } }; step(); p.T = setInterval(step, 33);
+  }
+  next(); return PLAY.me === p ? p : null;
 }
 /* what is told about a choice, in a few words */
 const sayPick = k => { const q = SET.snd[k]; return q.k === 'none' ? 'None' : q.k === 'wood' ? 'Wood clacks' : FILES.get(q.f)?.n || 'Wood clacks'; };
-filesReady(); for (const k of SKEYS) if (SOUNDS[k].wood) woodOf(k).catch(() => {});
+filesReady(); for (const k of SKEYS) if (SOUNDS[k].wood) woodOf(SOUNDS[k].file || k).catch(() => {});
