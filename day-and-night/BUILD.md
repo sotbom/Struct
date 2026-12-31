@@ -1,6 +1,8 @@
 # Day and night in Struct: how to build it
 
-For the session that owns android/ and prototype/. This is the second version, of 31 December 2026: light by day, sunlight from the right in the sun's real color, the sun on the line as a choice, the moon's real face, large and soft behind the timer (no longer on the corner). Where true sun, moon and light and decoration differ, the true light wins. Wait for the go-ahead on the page before building: https://claude.ai/artifact/2Mo9qvT6xJxKBPcyKzjpqZ (source: page/). Based on branch claude/project-thread-jzsmtl at 6d9f886.
+For the session that owns android/ and prototype/. This is the second version, of 31 December 2026: light by day, sunlight from the right in the sun's real color, the sun on the line as a choice, the moon's real face, large and soft behind the timer (no longer on the corner). Where true sun, moon and light and decoration differ, the true light wins. The go-ahead came on 31 December 2026, 08:39 PKT. The page: https://claude.ai/artifact/2Mo9qvT6xJxKBPcyKzjpqZ (source: page/).
+
+**Merge by hand:** page/ is based on 6d9f886 (version 18). main is at version 19 (task colors), which changed base.css, checkin.js, plan.js and menu.js. So take only sun.js, zones.js, sky.js and sky.css as files, and put the hooks into version 19's own files. Version 19 takes a box's color from `tone(b)`, not `hueB(b)`, and a rest can have a color too: sky.css has a rule of its own for `.rest .pass` and `.rest .mk`, look at those with a colored rest. look/contrast.js knows all twelve colors of version 19.
 
 ## The app's pages
 1. Copy page/js/sun.js, page/js/zones.js, page/js/sky.js and page/css/sky.css into prototype/. Leave out demo.js and demo.css.
@@ -18,7 +20,7 @@ For the session that owns android/ and prototype/. This is the second version, o
 
 ## The bubble (Island.kt)
 The service must work all of this out alone, so the page hands over { on, line, lat, lng } next to the days.
-- **Day** (from 4.5 degrees below the horizon, about 20 minutes before sunrise until 20 after sunset): ground from `raise` at the left to 85% `air` at the right. Words `ink`, small words 65% ink and 35% mute. Passed part: 36% of the task's color for deep, 17% for shallow, over `raise`. Mark: solid or outline in the full color.
+- **Day** (from 4.5 degrees below the horizon, about 20 minutes before sunrise until 20 after sunset): ground from `raise` at the left to 85% `air` at the right. Words `ink`, small words 65% ink and 35% mute. Passed part: 42% of the task's color for deep, 17% for shallow, over `raise`. It ends in a 1dp edge, by day in the full color and by night in 60% color and 40% white, so all twelve colors of version 19 stay apart from every sky. Mark: solid or outline in the full color.
 - **Night**: k1 to k2 as before, white words, small words #eef3f2, passed shallow part = mix(color, #20282a, 62% color), opaque.
 - **On a white app** the light bubble stays clear through a 1dp ring (70% mute, 30% raise: at least 3.4 to 1 on white), the shadow, and a breath of the sun's color past the right end (16dp blur, 5dp to the right, inside the 12dp margin).
 - **Glow**: above the passed part, below the words. An ellipse around a point 3% past the right edge, `y` down the height, radii 56% of the width and 150% of the height. Stops: half-white color at 95%, color at 90% (24% out), color paled by 60% at 50% (60% out), the same at 0. By night no paling, the first stop only 10% white, and the afterglow at 34% strength.
