@@ -95,3 +95,18 @@ struct_salah, with its own switch. Settled by the user (121, 122): it rings on a
 - On the emulator: `dumpsys audio` shows each player with its usage and state. Try normal, vibrate, silent, Do Not Disturb, Salah, `cmd audio` or a fake call mode, and two changes within one sound.
 - On the Redmi: with the screen off for an hour, at low battery, with Bluetooth earphones.
 - The sounds are part of the installed app, so they need a real update, not a page update.
+
+## Open since 31 December 2026, 23:26 PKT: the deep work sound is too quiet
+The user's answer about their Redmi's speaker: "Too quiet". Three louder versions are on the listening page, and they haven't picked one yet. **The files in sounds/wood are still the old ones.** Only `struct_deep` and `struct_end_deep` will change; the other ten stay to the last bit.
+
+| deep | small speaker | on a good one | true peak | swing under 300 Hz |
+| --- | --- | --- | --- | --- |
+| now | -39.5 dB | -28.8 | 0.62 | 0.43 |
+| 1 | -32.4 | -25.8 | 0.77 | 0.37 |
+| 2 (suggested) | -27.4 | -23.2 | 0.85 | 0.27 |
+| 3 (as loud as shallow) | -21.5 | -17.1 | 0.84 | 0.27 |
+
+After the pick:
+1. `node make-wood.mjs pitch=3 softness=9 damping=9 hollow=8 space=4 pace=5 deep=2` (or 1, 3), then `python3 measure-wood.py`.
+2. PUSH for `deep` and `end_deep` in the volume slider's sums (settings/loud, js/loud.js and Loud.kt) has to be worked out again with solve.mjs, or 150 and 200% are wrong for these two.
+3. Sound files sit in res/raw, so this needs a full app update. The louder copies in filesDir/loud must be made again after it.
