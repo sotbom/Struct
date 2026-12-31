@@ -1,6 +1,12 @@
 # Task sounds in Struct: how to build them
 
-For the session that owns android/ and prototype/. **The sounds are settled (decision 133), 31 December 2026, 09:59 PKT: "Wood: pitch 3, softness 9, damping 9, hollow 8, space 4, pace 5".** The files below are final. The page they chose on: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX (source page/). How the sounds act on a silent phone, in a call and with music is still my suggestion, shown on that page. Based on main at 4ff9103.
+For the session that owns android/ and prototype/.
+
+> **New files, 31 December 2026, 23:33 PKT.** The user heard 0.1.63 on their Redmi ("Too quiet", the deep work sound), chose "Deep work sound 3", and then sent new settings for all of it: **"Wood: pitch 1, softness 10, damping 10, hollow 10, space 3, pace 6, deep 3"** (decision 138, replaces 133). Everything below about pitch 3 describes the files in 0.1.53 to 0.1.63. What is new stands in the last section, "The new files".
+>
+> **One thing is open: which of two folders goes in.** Don't build before the user has answered.
+
+About the first files: **The sounds are settled (decision 133), 31 December 2026, 09:59 PKT: "Wood: pitch 3, softness 9, damping 9, hollow 8, space 4, pace 5".** The files below are final. The page they chose on: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX (source page/). How the sounds act on a silent phone, in a call and with music is still my suggestion, shown on that page. Based on main at 4ff9103.
 
 **Which release:** the files go into res/raw, so they need a real app update, not a page update. They depend on nothing else, so the next one can carry them, with Sounds.kt and the two switches below. struct_salah has to be there with the Salah checkbox, and struct_wake, struct_ready, struct_errand and struct_habit with the alarms.
 
@@ -96,17 +102,33 @@ struct_salah, with its own switch. Settled by the user (121, 122): it rings on a
 - On the Redmi: with the screen off for an hour, at low battery, with Bluetooth earphones.
 - The sounds are part of the installed app, so they need a real update, not a page update.
 
-## Open since 31 December 2026, 23:26 PKT: the deep work sound is too quiet
-The user's answer about their Redmi's speaker: "Too quiet". Three louder versions are on the listening page, and they haven't picked one yet. **The files in sounds/wood are still the old ones.** Only `struct_deep` and `struct_end_deep` will change; the other ten stay to the last bit.
+## The new files
+Two folders, the same twelve names in each, both checked and ready:
+- `sounds/wood/`: exactly the settings they sent.
+- `sounds/wood-louder/`: the same, but the five sounds that a phone's speaker nearly loses at pitch 1 (end, break, salah, errand, habit, and the end and break halves of the joined files) are carried up as the deep one was: a slightly smaller log, a touch harder, less of the lowest part.
 
-| deep | small speaker | on a good one | true peak | swing under 300 Hz |
-| --- | --- | --- | --- | --- |
-| now | -39.5 dB | -28.8 | 0.62 | 0.43 |
-| 1 | -32.4 | -25.8 | 0.77 | 0.37 |
-| 2 (suggested) | -27.4 | -23.2 | 0.85 | 0.27 |
-| 3 (as loud as shallow) | -21.5 | -17.1 | 0.84 | 0.27 |
+By the rough model of a small speaker, in dB:
 
-After the pick:
-1. `node make-wood.mjs pitch=3 softness=9 damping=9 hollow=8 space=4 pace=5 deep=2` (or 1, 3), then `python3 measure-wood.py`.
-2. PUSH for `deep` and `end_deep` in the volume slider's sums (settings/loud, js/loud.js and Loud.kt) has to be worked out again with solve.mjs, or 150 and 200% are wrong for these two.
-3. Sound files sit in res/raw, so this needs a full app update. The louder copies in filesDir/loud must be made again after it.
+| | in 0.1.63 | wood | wood-louder |
+| --- | --- | --- | --- |
+| deep | -39.5 | -26.3 | -26.3 |
+| shallow | -21.5 | -24.3 | -24.3 |
+| end | -31.8 | **-38.3** | -32.8 |
+| break | -28.2 | **-33.8** | -27.3 |
+| salah | -28.6 | **-36.4** | -29.4 |
+| errand | -31.4 | **-38.0** | -31.4 |
+| habit | -32.9 | **-38.8** | -32.0 |
+| ready | -23.2 | -26.8 | -26.8 |
+| wake | -23.0 | -25.3 | -25.3 |
+
+-39.5 is what they called too quiet. So in `wood/` the end of a task and the Salah reminder come close to that again. True peaks are 0.53 to 0.85 in both, nothing is clipped.
+
+How to build them in, after the answer:
+1. Copy the twelve .ogg files of the chosen folder over those in res/raw. The names are the same.
+2. Copy PUSH from that folder's push.txt into js/loud.js and Loud.kt. It was solved again for these files (loud/solve.mjs) and measured: 150% and 200% are right to within 0.5 dB, peak 0.94, no tearing. The two folders have different numbers.
+3. The louder copies in filesDir/loud are of the old files: make them again after the update.
+4. res/raw means a full app update. A page update can't carry them.
+5. Pace 6 makes them a little shorter: end 0.43 s, deep 1.60, break 1.30, end_deep 2.23, end_break 1.93, salah 1.84, wake 49.98. If a check or a timer knows the old lengths, change it.
+6. 0.11 for evening out own files stays.
+
+To make them again: `node make-wood.mjs pitch=1 softness=10 damping=10 hollow=10 space=3 pace=6 deep=3 lift=0` (lift=1 for the louder ones; OUT=DIR writes elsewhere), and `node make-alarms.mjs page/synth.js DIR` with the same words.
