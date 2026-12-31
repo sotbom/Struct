@@ -1,7 +1,7 @@
 /* Dry wood, worked out from how it vibrates. The listening page and make-wood.mjs (the final files) both run this same code,
    so the app plays what was heard. Nothing is sampled. Nothing is pushed past what a speaker can take: levels are only ever turned down. */
 (root => {
-const SR = 48000, START = { pitch: 5, soft: 6, damp: 5, hollow: 5, space: 4, pace: 5, carry: 0 };
+const SR = 48000, START = { pitch: 5, soft: 6, damp: 5, hollow: 5, space: 4, pace: 5, carry: 0, lift: 0 };
 /* second, size of the piece in Hz at pitch 10, how hollow, how hard, how far away */
 const HI = [1180, 0], TOP = [1420, 0], MID = [760, .25], END = [500, .7], LOG = [430, .9];
 const bounce = () => { const o = []; let at = 0, gap = .30, v = 1; while (gap > .024 && o.length < 16) { const n = o.length; o.push([at, [900 * (1 + .02 * (n % 3 - 1)), .2], v, .12 * Math.min(1, n / 6)]); at += gap; gap *= .78; v *= .86; } return o; };
@@ -65,13 +65,15 @@ function place(g, hits, p) {
 function ear(x) { const o = new Float64Array(x.length), a = 1 - Math.exp(-2 * Math.PI * 738 / SR), b = 1 - Math.exp(-2 * Math.PI * 108 / SR); let p = 0, q = 0; for (let i = 0; i < x.length; i++) { p += a * (x[i] - p); const y = x[i] - p; q += b * (y - q); o[i] = (y - q) * 1.26; } return o; }   // low notes weigh less, as they do for an ear
 function loud(y) { let best = [0, 0]; [.125, .4].forEach((s, j) => { const w = Math.round(s * SR); let c = 0; for (let i = 0; i < y.length + w; i++) { c += i < y.length ? y[i] ** 2 : 0; if (i >= w) c -= y[i - w] ** 2; if (c > best[j]) best[j] = c; } best[j] = 10 * Math.log10(best[j] / w + 1e-12); }); return (best[0] + best[1]) / 2; }
 const TARGET = -18.5, LOWCAP = .42, PEAK = .84, CARRY = [0, -31, -26, -21];
+/* lift: the same hand for the other low sounds, one step of it, so that a small speaker plays them as loudly as in Struct 0.1.63, whatever the pitch */
+const AIM = { end: -30.4, break: -26.8, salah: -27.2, errand: -30, habit: -31.5 };
 /* carry: how far a low knock is moved to where a phone's small speaker can play it. 0 leaves it as it is. A slightly smaller log, struck a little harder and
    ringing a little longer, less of the part that only big speakers have, and its loudness set by what the small one plays */
 const reach = (p, c) => c ? { ...p, soft: Math.max(0, p.soft - 1.5 * c), damp: Math.max(0, p.damp - c), up: 1 + .16 * c } : p;
 function phone(x) { const a = 1 - Math.exp(-2 * Math.PI * 650 / SR), o = new Float64Array(x.length); let p = 0, q = 0; for (let i = 0; i < x.length; i++) { p += a * (x[i] - p); const y = x[i] - p; q += a * (y - q); o[i] = y - q; } return o; }
-function level(long, name, c = 0) {
+function level(long, name, c = 0, lift = 0) {
   const m = top(long) * 5e-4; let end = long.length; while (end > 1 && Math.abs(long[end - 1]) < m) end--; const x = long.subarray(0, end);
-  const cut = high(150, 4), under = low(420, 3); const [a, l] = shaped(x, cut, f => cut(f) * under(f)), y = ear(c ? phone(a) : a); const want = 10 ** (((c ? CARRY[c] : TARGET + LOUD[name]) - loud(y)) / 20);
+  const cut = high(150, 4), under = low(420, 3); const [a, l] = shaped(x, cut, f => cut(f) * under(f)), y = ear(c ? phone(a) : a); const want = 10 ** (((lift ? AIM[name] : c ? CARRY[c] : TARGET + LOUD[name]) - loud(y)) / 20);
   const k = Math.min(1, LOWCAP * (1 - .12 * c) / (top(l) * want)), o = new Float64Array(a.length); for (let i = 0; i < o.length; i++) o[i] = (a[i] - (1 - k) * l[i]) * want;  // the lowest part is what makes a small speaker rattle: only that part is turned down
   return calm(o, PEAK);
 }
@@ -86,9 +88,9 @@ function finish(x) { const m = top(x) * 10 ** (-52 / 20); let k = x.length - 1; 
 const NAMES = Object.keys(PLAY);
 const kept = new Map();
 function one(name, p) { const key = name + JSON.stringify(p); if (!kept.has(key)) { if (kept.size > 14) kept.delete(kept.keys().next().value); kept.set(key, fresh(name, p)); } return kept.get(key); }
-function fresh(name, p0) { const c = name === 'deep' ? p0.carry || 0 : 0, p = reach(p0, c), g = dice(1109 + 97 * NAMES.indexOf(name)), t = pace(p); return level(place(g, PLAY[name].map(([at, w, v, d]) => [at ? Math.max(0, at * t + g.g(0, .003)) : 0, knock(g, w, Math.min(v, 1.1), p), d]), p), name, c); }
+function fresh(name, p0) { const lift = p0.lift && name in AIM ? 1 : 0, c = name === 'deep' ? p0.carry || 0 : lift, p = reach(p0, c), g = dice(1109 + 97 * NAMES.indexOf(name)), t = pace(p); return level(place(g, PLAY[name].map(([at, w, v, d]) => [at ? Math.max(0, at * t + g.g(0, .003)) : 0, knock(g, w, Math.min(v, 1.1), p), d]), p), name, c, lift); }
 /* name: end, deep, shallow, break, salah, or end_deep and so on, where one follows the other */
 function make(name, set) { const p = { ...START, ...set }, [a, b] = name.split('_'); if (!b) return finish(one(a, p)); const x = one(a, p), y = one(b, p), at = Math.round(GAP * pace(p) * SR), o = new Float64Array(Math.max(x.length, at + y.length)); o.set(x); for (let i = 0; i < y.length; i++) o[at + i] += y[i]; return finish(calm(o, .9)); }
-root.Wood = { level, SR, START, PLAY, GAP, pace, make, knock, dice, NAMES };
+root.Wood = { reach, AIM, level, SR, START, PLAY, GAP, pace, make, knock, dice, NAMES };
 if (typeof WorkerGlobalScope !== 'undefined') onmessage = e => { const { id, name, set } = e.data; try { const x = make(name, set); postMessage({ id, x }, [x.buffer]); } catch (err) { postMessage({ id, error: String(err) }); } };
 })(globalThis);

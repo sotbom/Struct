@@ -7,7 +7,7 @@
      habit   one soft tap */
 import fs from 'fs'; import vm from 'vm'; import { execFileSync } from 'child_process';
 const [src, out, ...sets] = process.argv.slice(2), code = fs.readFileSync(src, 'utf8'), at_ = 'root.Wood = { '; if (!code.includes(at_)) throw Error('synth.js has changed: it must hand out place, finish and LOUD');
-vm.runInThisContext(code.replace(at_, at_ + 'place, finish, LOUD, ')); const W = globalThis.Wood, SR = W.SR, WORDS = { softness: 'soft', damping: 'damp' }, p = { ...W.START };
+vm.runInThisContext(code.replace(at_, at_ + 'place, finish, LOUD, ')); const W = globalThis.Wood, SR = W.SR, WORDS = { softness: 'soft', damping: 'damp', deep: 'carry' }, p = { ...W.START };
 for (const a of sets) { const [k, v] = a.split('='), q = WORDS[k] ?? k; if (!(q in W.START) || !(+v >= 0 && +v <= 12)) throw Error('unknown setting ' + a); p[q] = +v; }
 const HI = [1180, 0], MID = [760, .25], LOG = [430, .9];
 function wake() { // each knock is a few strokes. Over 17 of them it comes nearer, harder and closer together, and small answers join in. Never a sudden jump
@@ -17,7 +17,7 @@ const T = 2 ** ((5 - p.pace) * .16), steps = [[0, HI, .55, .1], [.13, HI, .5, .1
 const ALL = { wake: [wake, 1], ready: [() => t([...steps, ...steps.map(([a, w, v, d]) => [a + 1.35, w, Math.min(1, v * 1.12), d])]), 0], errand: [() => t([[0, LOG, .9, 0], [.27, MID, 1, 0]]), -.5], habit: [() => t([[0, MID, .7, .1]]), -3.5] }; // the number: louder or softer than a task's end, in dB
 fs.mkdirSync(out, { recursive: true });
 Object.entries(ALL).forEach(([name, [f, db]], i) => {
-  const g = W.dice(7100 + i), [hits, end] = f(); W.LOUD[name] = db; const x0 = W.level(W.place(g, hits.map(([at, w, v, d]) => [at, W.knock(g, w, Math.min(v, 1.1), p), d]), p), name); let x = end ? new Float32Array(Math.round(end * SR)) : W.finish(x0);
+  const g = W.dice(7100 + i), [hits, end] = f(); W.LOUD[name] = db; const up = p.lift && name in W.AIM ? 1 : 0, q = W.reach(p, up), x0 = W.level(W.place(g, hits.map(([at, w, v, d]) => [at, W.knock(g, w, Math.min(v, 1.1), q), d]), q), name, up, up); let x = end ? new Float32Array(Math.round(end * SR)) : W.finish(x0);
   if (end) for (let k = 0; k < x.length; k++) x[k] = (x0[k] || 0) * 10 ** ((-14 + 14 * Math.min(1, k / SR / 30)) / 20) * Math.min(1, (x.length - k) / 2400); // it really starts far away: 14 dB softer, and full after 30 seconds
   let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); if (!(m > .01 && m < .95)) throw Error(name + ' has a peak of ' + m); console.log(name, (x.length / SR).toFixed(2) + ' s', 'peak', m.toFixed(2));
   const pack = (args, file) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', '' + SR, '-ac', '1', '-i', '-', ...args, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', `${out}/${file}`], { input: Buffer.from(x.buffer) });
