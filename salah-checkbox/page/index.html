@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="css/late.css">
 <link rel="stylesheet" href="css/dial.css">
 <link rel="stylesheet" href="css/ticks.css">
+<link rel="stylesheet" href="css/sky.css">
 <link rel="stylesheet" href="css/demo.css">
 </head>
 <body>
@@ -66,8 +67,8 @@
   <div class="v"><div id="views" role="group" aria-label="What to look at"><button data-v="bubble">Bubble</button><button data-v="app">In the app</button></div><button class="rb" id="more" aria-expanded="false" aria-controls="opts">Options</button></div>
   <div id="opts">
     <div class="o"><label for="o-city">City</label><select id="o-city"></select></div>
-    <div class="o"><span>Theme</span><div><button data-ph="">Phone’s</button><button data-ph="light">Light</button><button data-ph="dark">Dark</button></div></div>
-    <div class="o"><span>Bubble by day<small>The light one is still being made</small></span><div><button data-lt="">Dark</button><button data-lt="1">Light</button></div></div>
+    <div class="o" id="o-th"><span>Theme</span><div><button data-ph="">Phone’s</button><button data-ph="light">Light</button><button data-ph="dark">Dark</button></div></div>
+    <div class="o"><span>Day and night<small>The sun picks light or dark</small></span><div><button data-lt="">Off</button><button data-lt="1">On</button></div></div>
     <div class="o"><span>The sound of a reminder</span><div><button id="hear">Hear it</button></div></div>
     <div id="notes">
       <p><b>When each time ends.</b> Fajr at sunrise, Zuhr when Asr begins, Asr at sunset, Maghrib when Isha begins. Isha at Fajr, as you chose, and its reminder comes 30 minutes before. The colored bars on the day show each one.</p>
@@ -80,6 +81,8 @@
 <script src="js/motion.js"></script>
 <script src="js/glide.js"></script>
 <script src="js/routine.js"></script>
+<script src="js/zones.js"></script>
+<script src="js/sun.js"></script>
 <script src="js/base.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/sample.js"></script>
@@ -105,6 +108,7 @@
 <script src="js/dial.js"></script>
 <script src="js/ticks.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/sky.js"></script>
 <script src="js/demo.js"></script>
 </body>
 </html>

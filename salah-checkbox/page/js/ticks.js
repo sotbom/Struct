@@ -103,7 +103,7 @@ function isleSync(how) {
 }
 
 /* ---------- the sound of a Salah reminder. In the app it rings as an alarm, so a silent phone lets it through. A stand-in until the sounds are chosen ---------- */
-function chime() { hum([30, 90, 30]); if (S.who?.chime === false) return; 
+function chime() { hum([30, 90, 30]); if (S.who?.chime === false) return;
   try { const c = chime.c ??= new (globalThis.AudioContext || webkitAudioContext)(), t = c.currentTime + .03; c.resume?.(); if (chime.b) { const n = c.createBufferSource(); n.buffer = chime.b; n.connect(c.destination); return n.start(); } [[587.33, 0], [739.99, .22], [880, .44]].forEach(([f, d]) => { for (const [m, v] of [[1, .16], [2, .035]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * m; o.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(v, t + d + .02); g.gain.exponentialRampToValueAtTime(.0004, t + d + 1.7); o.start(t + d); o.stop(t + d + 1.8); } }); } catch {} }
 
 /* ---------- the same checkbox in the app: on the day's page, in Now, and in the sheet of each Salah ---------- */

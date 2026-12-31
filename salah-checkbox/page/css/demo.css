@@ -15,9 +15,6 @@ body{background:var(--soft);grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
   body{grid-template:minmax(0,1fr)/minmax(16px,1fr) 392px 40px 420px minmax(16px,1fr);align-items:center}
   #stage{grid-column:2;height:min(100% - 32px,800px);border-radius:44px;box-shadow:0 0 0 9px #141c1e,0 24px 60px -18px rgb(0 0 0/.5)}#dock{grid-column:4;border-radius:28px;padding:22px;max-height:calc(100% - 32px);overflow:auto;gap:14px}#opts{display:grid;max-height:none}#more{display:none}#dock h2{display:block;font-size:24px}#moves{flex-wrap:wrap;margin:0;padding:0}
 }
-/* a light bubble by day, only to see that the circle and the countdown read well on it and over sunlight from the right. The real one is made in the day and night work */
-.lite #isle:not(.pray,.dot){--k:#fbfaf6;color:#16211f;--s:#54625f;--on:#fff;background:radial-gradient(circle at 100% 30%,#ffd98a,#ffeec4 70px,#fbfaf6 190px);box-shadow:0 4px 18px -2px rgb(0 0 0/.35),inset 0 0 0 1px #0000001a}
-.lite #isle:not(.pray) .mk{box-shadow:inset 0 0 0 2px var(--c)}.lite #isle.deep:not(.pray) .mk{background:var(--c)}.lite #isle.deep:not(.pray) .pass{background:color-mix(in srgb,var(--c) 26%,transparent)}.lite #isle.shallow:not(.pray) .pass{background:color-mix(in srgb,var(--c) 16%,transparent)}.lite #isle.rest:not(.pray) .pass{background:#16211f12}
-.lite #isle.rest:not(.pray) .mk{box-shadow:none}.lite #isle:not(.pray) .an button{background:#16211f14}.lite #isle:not(.pray) .an :is([data-f=on],[data-f=done],.on){background:#16211f;color:#fff}
+#opts .o[hidden]{display:none}
 /* a tall bubble gets the room of the controls it doesn't need */
 .slim #dock :is(.day,.v,#opts){display:none}
