@@ -23,7 +23,7 @@ const topEdge = (w, r) => `M1 ${r}A${r - 1} ${r - 1} 0 0 1 ${r} 1H${w - r}A${r -
 
 /* ---------- the colors ---------- */
 const skyVars = l => { const o = { '--sky': l.c.sky, '--sky2': l.c.sky2, '--bg': l.c.bg, '--raise': l.c.raise, '--soft': l.c.soft, '--soft2': l.c.soft, '--line': l.c.line, '--ink': l.c.ink, '--mute': l.c.mute, '--k1': l.c.k1, '--k2': l.c.k2, '--edge': l.c.edge }; for (const k in o) o[k] = Sun.hex(o[k]); o['--stars'] = l.stars.toFixed(2);
-  const g = SKY.ray, w = g.c.map(v => Math.round(v + (255 - v) * .5)); o['--g'] = g.c.join(' '); o['--gc'] = w.join(' '); o['--go'] = (g.o * (l.dark && g.y > .5 ? .5 : 1)).toFixed(3); o['--air'] = Sun.hex(g.air); o['--gy'] = (g.y * 100).toFixed(1) + '%'; return o; };
+  const g = SKY.ray, pale = k => g.c.map(v => Math.round(v + (255 - v) * k)).join(' '); o['--g'] = g.c.join(' '); o['--gc'] = pale(l.dark ? .1 : .5); o['--gw'] = pale(l.dark ? 0 : .6); o['--go'] = (g.o * (l.dark && g.y > .5 ? .38 : 1)).toFixed(3); o['--air'] = Sun.hex(g.air); o['--gy'] = (g.y * 100).toFixed(1) + '%'; return o; };
 function skyPut() {
   const { li, st } = SKY, r = root; r.classList.toggle('sky', SKY.on); r.classList.toggle('sundown', !st.sun);
   if (!SKY.on) { for (const k of Object.keys(skyVars(li))) r.style.removeProperty(k); const v = SKY.phone || store('dw-look') || ''; v ? r.dataset.look = v : delete r.dataset.look; return; }

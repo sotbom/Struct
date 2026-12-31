@@ -2,18 +2,18 @@
 .sky{--time:light-dark(#b93010,#ff8f73)}.sky .sheet{--soft:var(--soft2)}.sky{--pick:light-dark(var(--raise),color-mix(in oklab,var(--line) 85%,var(--ink) 6%))}
 #dome{display:none}.sky #dome{display:block;position:absolute;left:0;right:0;top:0;height:min(52%,400px);z-index:-1;pointer-events:none;background:linear-gradient(var(--sky),var(--sky2) 42%,var(--bg))}
 /* sunlight from the right, in the color of this minute. Painted once a minute, never animated */
-.sky #dome::before{content:"";position:absolute;inset:0;opacity:var(--go,0);background:radial-gradient(64% 86% at 104% calc(var(--gy)*.62),rgb(var(--gc)/.9),rgb(var(--g)/.78) 20%,rgb(var(--g)/.15) 54%,transparent)}
+.sky #dome::before{content:"";position:absolute;inset:0;opacity:var(--go,0);background:radial-gradient(64% 86% at 104% calc(var(--gy)*.62),rgb(var(--gc)/.9),rgb(var(--g)/.78) 20%,rgb(var(--gw)/.2) 56%,rgb(var(--gw)/0))}
 #stars{position:absolute;inset:3px 0 auto;height:24px;opacity:var(--stars,0)}
 .sky .head{position:relative;padding-top:24px}.sky #subs{background:color-mix(in srgb,var(--raise) 48%,transparent)}
 .sky.sundown{--edge:light-dark(#6f74b4,#b9c4ee)!important}.sky #tabs{background:color-mix(in srgb,var(--sky2) 40%,var(--bg))}
 /* the line with the sun on it */
 .dline{overflow:visible;pointer-events:none;display:none}.sky .dline{display:block}.dline path{fill:none;stroke-linecap:butt}.d-past{stroke:var(--mute);opacity:.38;stroke-width:1.5}.d-left{stroke:var(--edge);stroke-width:2}
-.b-sun{fill:#ffc53d}.b-moon{fill:#f0f2f8}.b-set{fill:#161b36}.b-off{fill:#2b3258;stroke:#8f9ac4;stroke-width:.5}.new .b-off{fill:#232949;stroke:#a3add2;stroke-width:.8}.b-sea{fill:#5d688f;opacity:.2}.new .b-sea{opacity:.35}.bead-s .b-set{fill:var(--k2,#16211f)}
-.d-top{position:absolute;left:18px;right:18px;top:4px;height:20px}.d-top .d-left{stroke:light-dark(#d99a1c,var(--edge))}.d-top .bead-s .b-set{fill:var(--sky)}
+.b-sun{fill:rgb(var(--g,255 197 61))}.dline .b-moon{fill:#f0f2f8}.b-set{fill:#161b36}.b-off{fill:#2b3258;stroke:#8f9ac4;stroke-width:.5}.new .b-off{fill:#232949;stroke:#a3add2;stroke-width:.8}.b-sea{fill:#5d688f;opacity:.2}.new .b-sea{opacity:.35}.bead-s .b-set{fill:var(--k2,#16211f)}
+.d-top{position:absolute;left:18px;right:18px;top:4px;height:20px}.d-top .d-left{stroke:light-dark(#d99a1c,var(--edge))}.d-top .bead-s .b-set{fill:color-mix(in oklab,var(--mute) 70%,var(--raise))}
 /* the bubble */
 .d-rim{position:absolute;z-index:3;left:50%;top:8px;visibility:hidden}.d-rim .d-past{stroke:#fff;opacity:.2;stroke-width:2}.d-rim .d-left{stroke-width:2}.d-rim.d-pray path{opacity:0}
-.wash,.ray{display:none}.sky #isle{--k:var(--k2);--s:#e3ebe9}.sky #isle :is(.wash,.ray){display:block;inset:0;width:100%;height:100%;transform:none}.sky #isle .wash{background:linear-gradient(var(--k1),var(--k2))}
-.sky #isle .ray,.sky .np-r{opacity:var(--go,0);background:radial-gradient(56% 150% at 103% var(--gy),rgb(var(--gc)/.95),rgb(var(--g)/.9) 24%,rgb(var(--g)/.36) 62%,transparent)}
+.wash,.ray{display:none}.sky #isle{--k:var(--k2);--s:#eef3f2}.sky #isle :is(.wash,.ray){display:block;inset:0;width:100%;height:100%;transform:none}.sky #isle .wash{background:linear-gradient(var(--k1),var(--k2))}
+.sky #isle .ray,.sky .np-r{opacity:var(--go,0);background:radial-gradient(56% 150% at 103% var(--gy),rgb(var(--gc)/.95),rgb(var(--g)/.9) 24%,rgb(var(--gw)/.5) 60%,rgb(var(--gw)/0))}
 /* toward both ends the line sinks out of sight, like a horizon */
 .d-rim .d-ln,.d-note .d-ln{-webkit-mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));mask-image:linear-gradient(#000 calc(var(--r)*.45),transparent calc(var(--r)*.98));-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .sky.sundown :is(.d-rim,.d-note) .d-left{stroke:#b9c4ee}.sky.sundown .d-top .d-left{stroke:var(--edge)}
@@ -26,7 +26,7 @@
 .sky[data-look=light] :is(#isle.deep .pass,.np.deep .np-p){background:color-mix(in oklab,var(--c) 36%,var(--raise))}.sky[data-look=light] :is(#isle.shallow .pass,.np.shallow .np-p){background:color-mix(in oklab,var(--c) 17%,var(--raise))}.sky[data-look=light] :is(#isle.rest .pass,.np.rest .np-p){background:rgb(0 0 0/.07)}
 .sky[data-look=light] :is(#isle,.np):not(.pray) .mk{box-shadow:inset 0 0 0 2px var(--c)}.sky[data-look=light] :is(#isle,.np).deep .mk{background:var(--c)}.sky[data-look=light] :is(#isle,.np).rest .mk{box-shadow:none}
 .sky[data-look=light] #isle:not(.pray) .an button{background:color-mix(in srgb,var(--raise) 62%,transparent);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}.sky[data-look=light] #isle:not(.pray) .an [data-f=on]{background:var(--ink);color:var(--bg);box-shadow:none}
-.sky[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .d-past{stroke:var(--ink)}.sky[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .d-left{stroke:#b87608}.sky.sundown[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .d-left{stroke:#5f65ab}.sky[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .bead-s .b-set{fill:var(--sky)}
+.sky[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .d-past{stroke:var(--ink)}.sky[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .d-left{stroke:#b87608}.sky.sundown[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .d-left{stroke:#5f65ab}.sky[data-look=light] :is(.d-rim:not(.d-pray),.np:not(.pray) .d-note) .bead-s .b-set{fill:color-mix(in oklab,var(--mute) 70%,var(--raise))}
 /* the day's page: lit hours and shaded hours */
 #lit{position:absolute;left:0;right:-14px;top:0;bottom:0;pointer-events:none}#lit i,#lit b{position:absolute}
 .l-shade{inset:0;--n:light-dark(rgb(52 48 112/.07),transparent);--d:light-dark(transparent,rgb(255 226 160/.055));background:linear-gradient(var(--n) var(--a),var(--d) var(--b),var(--d) var(--c1),var(--n) var(--e))}#lit.day .l-shade{background:var(--d)}#lit.night .l-shade{background:var(--n)}
