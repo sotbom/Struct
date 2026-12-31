@@ -38,7 +38,7 @@ Q('#next').onclick = () => play((step_ + 1) % MOVES.length); chips.onclick = e =
 const say = t => { const n = Q('#cap'); if (n.textContent === t) return; n.textContent = t; roll(n); };
 
 /* time really runs here, second by second, so every countdown is a real one */
-const clock_ = () => { const h = S.now, m = Math.floor(h * 60 + 1e-6), t = `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; if (Q('#dt').textContent !== t) Q('#dt').textContent = t; hours.value = Math.round((h - from_()) * 60); { const l = salahs(), p = l.findLast(q => q.s <= h + 1e-6 && h < endsAt(q)), z = l.find(q => q.s > h); Q('#ends').textContent = p ? `${p.n}’s time runs from ${clock(p.s)} to ${endWord(p)}` : z ? `${z.n} begins at ${clock(z.s)}` : ''; } $$('#other .fake p').forEach(n => { n.textContent = 'Another app on your phone (simulated)'; }); };
+const clock_ = () => { const h = S.now, m = Math.floor(h * 60 + 1e-6), t = `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; if (Q('#dt').textContent !== t) Q('#dt').textContent = t; { const s = Routine.times(TODAY, D.city, 'h'), q = h % 24 * 60; root.classList.toggle('lite', !!D.lite && q >= s.S && q < s.M); } hours.value = Math.round((h - from_()) * 60); { const l = salahs(), p = l.findLast(q => q.s <= h + 1e-6 && h < endsAt(q)), z = l.find(q => q.s > h); Q('#ends').textContent = p ? `${p.n}’s time runs from ${clock(p.s)} to ${endWord(p)}` : z ? `${z.n} begins at ${clock(z.s)}` : ''; } $$('#other .fake p').forEach(n => { n.textContent = 'Another app on your phone (simulated)'; }); };
 const from_ = () => Math.floor(S.boxes[0]?.s ?? 5), hours = Q('#hours');
 let fell = '';
 function beat() { if (D.drag) return; const t = performance.now(), dt = (t - D.t) / 36e5; D.t = t; if (dt > .02) return; S.now += dt; clock_(); if (I.lock) return; if (D.view === 'app') { const k = salahs().map(p => stageOf(p)).join() + (cur()?.id || ''); if (k !== fell) { fell = k; if (!inHand()) go(S.tab, null, true); } return; } if (I.f) { const f = isleNow(), st = f && [f.key, f.two?.stage, f.two?.p?.key].join(), was = [I.f.key, I.f.two?.stage, I.f.two?.p?.key].join(); if (st !== was) isleSync(I.f.step ? 'stay' : undefined); } }
@@ -55,14 +55,14 @@ function view(v, still) {
 }
 Q('#views').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.v !== D.view) view(b.dataset.v); };
 other.addEventListener('pointerdown', () => chime.c?.resume?.());
-{ const a = isle.onclick; isle.onclick = e => { const f = e.target.closest('[data-f]')?.dataset.f; if (f === 'on' || f === 'brk') { hum(12); return isleTo('small'); } if (f === 'else') { isleOut(); other.classList.add('ask'); const out = () => { other.classList.remove('ask'); hideSheet(card); isleSync('small'); }; onCard = { x: out, t: out }; return swap(card, top_('What instead?', '', 'Back') + `<div class="tasks">${TASKS.filter(t => !t.rest).map(t => taskBtn(t)).join('')}</div>`); } a(e); }; }
+{ const a = isle.onclick; isle.onclick = e => { const f = performance.now() - (I.tap ?? -1e4) < 400 ? '' : e.target.closest('[data-f]')?.dataset.f; if (f === 'on' || f === 'brk') { hum(12); return isleTo('small'); } if (f === 'else') { isleOut(); other.classList.add('ask'); const out = () => { other.classList.remove('ask'); hideSheet(card); isleSync('small'); }; onCard = { x: out, t: out }; return swap(card, top_('What instead?', '', 'Back') + `<div class="tasks">${TASKS.filter(t => !t.rest).map(t => taskBtn(t)).join('')}</div>`); } a(e); }; }
 /* ---------- options ---------- */
 Q('#more').onclick = () => { const on = !root.classList.contains('open'); root.classList.toggle('open', on); Q('#more').setAttribute('aria-expanded', on); };
 Q('#o-city').innerHTML = Object.keys(Routine.CITY).map(c => `<option>${c}</option>`).join(''); Q('#o-city').onchange = e => { D.city = e.target.value; fresh(); track(); play(Math.max(0, step_)); };
 const theme = v => { D.phone = v; v ? root.dataset.look = v : delete root.dataset.look; $$('[data-ph]', Q('#opts')).forEach(b => b.setAttribute('aria-pressed', b.dataset.ph === v)); };
 Q('#opts').onclick = e => { const b = e.target.closest('[data-ph]'); if (b) theme(b.dataset.ph); if (e.target.closest('#hear')) chime(); const l = e.target.closest('[data-lt]'); if (l) lite(l.dataset.lt); };
-const lite = v => { root.classList.toggle('lite', !!v); $$('[data-lt]', Q('#opts')).forEach(b => b.setAttribute('aria-pressed', b.dataset.lt === v)); };
+const lite = v => { D.lite = !!v; clock_(); $$('[data-lt]', Q('#opts')).forEach(b => b.setAttribute('aria-pressed', b.dataset.lt === v)); };
 fetch('sound/salah.mp3').then(r => r.arrayBuffer()).then(b => { const C = globalThis.OfflineAudioContext; return new C(1, 48000, 48000).decodeAudioData(b); }).then(b => { chime.b = b; }).catch(() => {});
 globalThis.__demo = { D, lite, play, view, fresh, MOVES, theme, beat, at: h => { S.now = h; D.t = performance.now(); clock_(); } };
-fresh(); track(); theme(store('dw-look') || ''); lite(''); play(0);
+fresh(); track(); theme(store('dw-look') || ''); lite('1'); play(0);
 })();

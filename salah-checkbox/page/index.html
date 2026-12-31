@@ -58,14 +58,14 @@
 </div>
 <aside id="dock">
   <h2>A Salah day in Struct</h2>
-  <div class="t"><b id="dt" class="num"></b><p id="cap" aria-live="polite"></p><button class="rb" id="next">Next</button></div>
+  <div class="t"><p id="cap" aria-live="polite"></p><button class="rb" id="next">Next</button></div>
   <div id="moves" role="group" aria-label="Moments of the day"></div>
-  <div class="day"><div id="track" aria-hidden="true"></div><p id="ends" class="num"></p><input type="range" id="hours" min="0" max="1439" step="1" aria-label="Drag through the day"></div>
+  <div class="day"><div id="track" aria-hidden="true"></div><p class="now num"><b id="dt"></b><span id="ends"></span></p><input type="range" id="hours" min="0" max="1439" step="1" aria-label="Drag through the day"></div>
   <div class="v"><div id="views" role="group" aria-label="What to look at"><button data-v="bubble">Bubble</button><button data-v="app">In the app</button></div><button class="rb" id="more" aria-expanded="false" aria-controls="opts">Options</button></div>
   <div id="opts">
     <div class="o"><label for="o-city">City</label><select id="o-city"></select></div>
     <div class="o"><span>Theme</span><div><button data-ph="">Phone’s</button><button data-ph="light">Light</button><button data-ph="dark">Dark</button></div></div>
-    <div class="o"><span>Bubble by day</span><div><button data-lt="">Dark</button><button data-lt="1">Light</button></div></div>
+    <div class="o"><span>Bubble by day<small>The light one is still being made</small></span><div><button data-lt="">Dark</button><button data-lt="1">Light</button></div></div>
     <div class="o"><span>The sound at 10 minutes</span><div><button id="hear">Hear it</button></div></div>
     <div id="notes">
       <p><b>When each time ends.</b> Fajr at sunrise, Zuhr when Asr begins, Asr at sunset, Maghrib when Isha begins. Isha at Fajr, as you chose. The colored bars on the day show each one.</p>
