@@ -338,7 +338,7 @@ class BubbleService : Service(), Island.Acts {
 /** After the phone restarts, the app is updated, or the clock or the time zone changes, look at the day again. */
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) { Updates.replaced(c); Store(c).moveIn() }
+        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) { Updates.replaced(c); Store(c).moveIn(); Loud.ready(c) /* louder than 100%: the new version can bring other sounds */ }
         Bells.plan(c); if (!Bells.unlocked(c)) return
         BubbleService.look(c, when (i.action) { Intent.ACTION_BOOT_COMPLETED -> BubbleService.BOOT; Intent.ACTION_MY_PACKAGE_REPLACED -> BubbleService.UPDATE; else -> BubbleService.DUE })
     }

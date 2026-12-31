@@ -15,7 +15,7 @@ const Loud = (() => {
   function high(sr, f) { const w = 2 * Math.PI * f / sr, c = Math.cos(w), s = Math.sin(w) / Math.SQRT2, a0 = 1 + s; return [(1 + c) / 2, -(1 + c), (1 + c) / 2, -2 * c, 1 - s].map(v => v / a0); }
   const K = { base: .85, low: 380, down: .75, mid: 1150, q: .55, up: 1, look: .005, back: .022 };
   /* the extra push for the loudest knocks at 125, 150, 175 and 200%, in dB. Made by settings/loud/solve.mjs from the final wood files, so that 200% measures 10 dB more on a phone's speaker, which is twice as loud. New sounds need new numbers */
-  const PUSH = { break: [2.5, 4.9, 7.9, 9.6], deep: [.1, -.2, .9, 2.7], end: [.1, 2.7, 5.9, 11.0], end_break: [2.6, 4.9, 7.7, 9.3], end_deep: [.1, 2.7, 5.9, 11.0], end_shallow: [-.8, 3.1, 4.8, 7.4], errand: [1.6, 4.3, 5.9, 8.5], habit: [-.1, 2.0, 4.5, 6.0], ready: [3.3, 4.9, 6.8, 9.2], salah: [1.5, 3.0, 6.0, 10.9], shallow: [-.8, 3.2, 5.0, 7.9], wake: [1.3, 3.1, 6.8, 10.2] };
+  const PUSH = { break: [1.7, 3.6, 6.2, 11.9], deep: [2.9, 3.5, 3.3, 4.0], end: [-0.2, 2.3, 4.7, 7.4], end_break: [1.7, 3.5, 6.1, 11.6], end_deep: [3.4, 4.0, 4.1, 4.7], end_shallow: [-0.2, 4.9, 6.9, 8.9], errand: [3.3, 5.8, 8.0, 10.3], habit: [-0.1, 2.4, 4.1, 9.4], ready: [-0.1, 7.2, 9.0, 11.5], salah: [2.8, 6.6, 12.5, 17.3], shallow: [-0.2, 5.0, 7.1, 9.2], wake: [0.1, 5.3, 8.2, 13.1] };
   const push = (n, p) => { const t = [0, ...(PUSH[n] || PUSH.end)], u = Math.min(100, p - 100) / 25, i = Math.min(3, Math.floor(u)); return t[i] + (t[i + 1] - t[i]) * (u - i); };
   /* the limiter: for every sample the gain that the next and the last 6 thousandths of a second allow, let go slowly, then drawn as a smooth line */
   function limit(x, sr) {
