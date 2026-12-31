@@ -71,7 +71,7 @@ function endBlock(how) { // the prayer's own box ends here, and the phone's soun
 /* "I'll pray later": you go on with what you were doing just before the Salah. Its other half, if it has one, starts now and ends where it would have ended.
    Without one the same task goes on until the next box. Nothing else on the day moves. With nothing in the 10 minutes before, the time is free */
 function goOn(p, was) {
-  const prev = S.boxes.filter(b => b.k !== 'pray' && b.e <= p.s + TE && p.s - b.e < 1 / 6).sort((a, b) => a.e - b.e).at(-1); if (!prev) return null; const s = min_(S.now), rest = S.boxes.find(b => b !== prev && b.k !== 'pray' && Math.abs(b.s - was) < 1 / 60 && (b.from === prev.id || b.t && b.t === prev.t));
+  const prev = S.boxes.filter(b => b.k !== 'pray' && b.e <= p.s + TE && p.s - b.e < 1 / 6).sort((a, b) => a.e - b.e).at(-1); if (!prev) return null; const s = Math.max(min_(S.now), p.e), rest = S.boxes.find(b => b !== prev && b.k !== 'pray' && Math.abs(b.s - was) < 1 / 60 && (b.from === prev.id || b.t && b.t === prev.t)); S.now = Math.max(S.now, s); // put off at the very adhaan, the task still comes after it
   if (rest) { rest.s = s; rest.part = 0; delete rest.own; return rest; } const z = nextBox(), e = z ? z.s : was; if (e - s < .05) return null; const b = put_(s, e, prev.t, prev.deep, { from: prev.id, ...own_(prev) }); S.boxes.push(b); sortB(); return b;
 }
 function remindIn(m) { const q = I.step; if (!q) return; S.remind = { key: q.p.key, at: S.now + m / 60 }; I.step = null; hum([14, 40, 14]); tell_(); isleSync('big'); }
