@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Struct task sounds</title>
-<meta name="claude:search" content="A listening page for the sounds of Struct, a day planning app. A person picks one of four sound sets made of dry wood, sea and wind, a fountain and a frame drum, sets the pitch with a slider from 1 to 12, and taps a moment of the day to hear it: a task ends and deep work, shallow work, a break or nothing follows, and a prayer reminder. A bubble and the drawn notes move along. A short game tests whether the sounds can be told apart without looking.">
+<meta name="claude:search" content="A listening page for the sounds of Struct, a day planning app. A person picks one of four sound sets made of dry wood, sea and wind, a fountain and a frame drum, shapes the wood with six sliders (pitch, softness, damping, hollow, space and pace), and taps a moment of the day to hear it: a task ends and deep work, shallow work, a break or nothing follows, and a prayer reminder. A bubble and the drawn notes move along. A short game tests whether the sounds can be told apart without looking.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&display=swap" rel="stylesheet">
@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101617);--soft:light-dark(#f0f3f3,#1c2628);--line:light-dark(#dbe3e4,#2b383a);--ink:light-dark(#16211f,#e9efee);--mute:light-dark(#54625f,#a3b2b0);--now:light-dark(#cc3a17,#ff8263);--on:light-dark(#fff,#2b0d05);--move:cubic-bezier(.25,1.1,.4,1)}
 @supports (transition-timing-function:linear(0,1)){:root{--move:linear(0,0.035,0.12,0.23,0.349,0.466,0.574,0.669,0.75,0.817,0.87,0.912,0.944,0.968,0.985,0.996,1.004,1.008,1.01,1.011,1.011,1.01,1.009,1.007,1.006,1.005,1.004,1.003,1)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root{--stage:light-dark(#93cdd6,#154a5a)}:root[data-set=courtyard]{--stage:light-dark(#b2d4b0,#264a31)}:root[data-set=duff]{--stage:light-dark(#f2b592,#643725)}:root[data-set=wood]{--stage:light-dark(#ecc873,#57431b)}
+:root{--deep:light-dark(#b98a1e,#d9ae4b)}:root[data-set=shore]{--stage:light-dark(#93cdd6,#154a5a)}:root[data-set=courtyard]{--stage:light-dark(#b2d4b0,#264a31)}:root[data-set=duff]{--stage:light-dark(#f2b592,#643725)}:root[data-set=wood]{--stage:light-dark(#ecc873,#57431b)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:650;letter-spacing:-.02em}h2{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
@@ -36,11 +36,10 @@ i.mk{flex:none;width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 2
 #sets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:light-dark(#ffffff73,#00000040);border-radius:20px;padding:4px}
 #sets button{min-height:58px;border-radius:16px;text-align:center;font-weight:600;line-height:1.25;transition:background-color .3s}#sets small{display:block;color:inherit;font-weight:400;font-size:13px;line-height:1.2}
 #sets [aria-pressed=true]{background:light-dark(#fff,#0f1718);box-shadow:0 1px 5px rgb(0 0 0/.18)}
-#pitch{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:0 12px;margin-top:6px}
-.pl{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;height:46px;padding-inline:4px}.pl label{flex:none;font-weight:600;font-size:17px}.pl b{display:inline-block;min-width:1.25em;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}.pl small{color:inherit;line-height:1.2;flex:1}
-#lower,#higher{width:44px;height:44px;border-radius:50%;background:light-dark(#ffffff8c,#00000045);font-size:26px;line-height:1;text-align:center;font-weight:500}#pitch button:disabled{opacity:.35;cursor:default}
-#p{appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:pan-y}#p::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-webkit-slider-thumb{appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}#p::-moz-range-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}
-#back{flex:none;align-self:center;min-height:44px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:600;background:light-dark(#ffffff8c,#00000045)}
+#quick{display:flex;gap:5px;margin-top:8px}#quick button{flex:1 1 auto;min-height:44px;padding:0 6px;border-radius:14px;font-size:15px;font-weight:600;text-align:center;background:light-dark(#ffffff66,#00000038);transition:background-color .3s,color .3s}#quick [aria-pressed=true]{background:var(--ink);color:var(--stage)}
+.knob{display:grid;grid-template-columns:104px minmax(0,1fr) 30px;align-items:center;gap:0 12px;min-height:56px;border-top:1px solid var(--line)}.knob:first-child{border-top:0}.knob label{font-weight:600;line-height:1.2}.knob small{display:block;font-weight:400;font-size:13px}.knob output{font-size:21px;font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
+.knob input{appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}.knob input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--deep) var(--at),var(--soft) var(--at))}.knob input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 1px 4px rgb(0 0 0/.3)}.knob input::-moz-range-track{height:8px;border-radius:4px;background:var(--soft)}.knob input::-moz-range-progress{height:8px;border-radius:4px;background:var(--deep)}.knob input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+#starts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#starts .pill{font-size:15px}#starts [aria-pressed=true]{background:var(--ink);color:var(--bg)}#mine{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--soft);display:grid;gap:10px}#mine button{min-height:46px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center}#mine p{user-select:all}
 main{max-width:552px;margin-inline:auto;padding:22px 16px 48px;display:grid;gap:34px}
 #list{display:grid;margin-top:8px}
 .mo{display:grid;grid-template-columns:76px minmax(0,1fr) 28px;align-items:center;gap:12px;min-height:66px;padding:9px 0;border-top:1px solid var(--line);width:100%}.mo:first-child{border-top:0}
@@ -65,12 +64,19 @@ dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:va
   <p id="err" role="alert" hidden>This sound didn’t load. Check your connection and tap again, or open the page in Chrome.</p>
 </section>
 <div id="bar"><div id="sets" role="group" aria-label="Sound set"></div>
-  <div id="pitch"><div class="pl"><label for="p">Pitch <b id="num">5</b></label><small id="hint"></small><button id="back" hidden>Back to 5</button></div><button id="lower" aria-label="Lower pitch">−</button><input id="p" type="range" min="1" max="12" step="1" value="5" aria-describedby="hint"><button id="higher" aria-label="Higher pitch">+</button></div></div>
+  <div id="quick" role="group" aria-label="Play a moment"><button data-k="deep">Deep</button><button data-k="shallow">Shallow</button><button data-k="break">Break</button><button data-k="free">End</button><button data-k="salah">Salah</button></div></div>
 </div>
 <main>
   <section>
-    <h2>Tap a moment to hear it</h2>
-    <p><small>Change the pitch or the set, and the same moment plays again. The rhythm stays the same. When you like it, tell me the number.</small></p>
+    <h2 id="kh">Shape the wood</h2>
+    <p><small id="kw">Move a slider, and the last moment plays again.</small></p>
+    <div class="row" id="starts"></div>
+    <div id="knobs"></div>
+    <div id="mine"><p><small>Your sound</small><br><b id="code"></b></p><button id="copy">Copy my settings</button></div>
+  </section>
+  <section>
+    <h2>Every moment</h2>
+    <p><small>Tap one to hear it with your settings.</small></p>
     <div id="list"></div>
     <button class="main" id="all">Play all six</button>
   </section>
@@ -99,10 +105,15 @@ dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:va
   </section>
 </main>
 <script src="sounds.js"></script>
+<script src="synth.js"></script>
 <script>
 {
 const $ = q => document.querySelector(q), root = document.documentElement;
-const SET = { wood: ['Wood', 'clacks only'], shore: ['Shore', 'sea and wind'], courtyard: ['Yard', 'a fountain'], duff: ['Duff', 'drum only'] }, START = 5, HEARD = 10, WEAK = 3;
+const SET = { wood: ['Wood', 'clacks only'], shore: ['Shore', 'sea and wind'], courtyard: ['Yard', 'a fountain'], duff: ['Duff', 'drum only'] }, HEARD = 10;
+/* key, name, from what to what, least, most */
+const KNOBS = [['pitch', 'Pitch', 'low to high', 1, 12], ['soft', 'Softness', 'hard to soft', 0, 10], ['damp', 'Damping', 'rings to dry', 0, 10], ['hollow', 'Hollow', 'solid to hollow', 0, 10], ['space', 'Space', 'close to open', 0, 10], ['pace', 'Pace', 'slow to quick', 0, 10]];
+const STARTS = [['Start', Wood.START], ['Softer', { pitch: 5, soft: 9, damp: 5, hollow: 4, space: 4, pace: 4 }], ['Drier', { pitch: 7, soft: 4, damp: 8, hollow: 2, space: 2, pace: 6 }], ['Big log', { pitch: 3, soft: 7, damp: 4, hollow: 8, space: 5, pace: 4 }]];
+let mine = { ...Wood.START }; try { const m = JSON.parse(localStorage.getItem('struct-wood') || 'null'); if (m) for (const [k, , , a, b] of KNOBS) if (m[k] >= a && m[k] <= b) mine[k] = Math.round(m[k]); } catch {}
 const WORDS = {
   shore: { deep: 'Three drum strokes, each further away, in a light wind', shallow: 'Three quick clacks of driftwood', break: 'A wave rolls in and draws back', free: 'A clack, a drum stroke, and water running back', salah: 'Drum, clack-clack. Twice' },
   courtyard: { deep: 'Three drum strokes, each further away', shallow: 'Three quick clacks and a splash', break: 'A fountain comes near and fades', free: 'A clack, then one drum stroke', salah: 'Drum, clack-clack. Twice, over a faint fountain' },
@@ -119,20 +130,20 @@ const MO = {
   none:    ['', 'Nothing follows, in silence', 'The same moment without any sound', 'Read a hard book', 'Free time', 'rest', 60, 'Until 13:30', ''],
   salah:   ['salah', 'Salah ends in 10 minutes', '', 'Small tasks', 'Asr', 'pray', 10, 'Pray before the time ends', 'Salah reminder'],
 };
-let set = 'wood', pitch = START, cur = 'deep', part = 0, ctx, live, bufs = {}, packs = {}, timers = [], turn = 0, quiz = null, right = 0, asked = 0;
-const notes = (k, solo) => { const S = SOUNDS[set], n = S.notes; if (k === 'none') return []; if (k === 'salah') return n.salah.map(x => ({ x, e: 0 })); if (k === 'free') return n.end.map(x => ({ x, e: 1 })); return solo ? n[k].map(x => ({ x, e: 0 })) : [...n.end.map(x => ({ x, e: 1 })), ...n[k].map(([t, ...r]) => ({ x: [t + S.gap, ...r], e: 0 }))]; };
+let set = 'wood', cur = 'deep', part = 0, ctx, live, bufs = {}, packs = {}, timers = [], turn = 0, quiz = null, right = 0, asked = 0;
+const notes = (k, solo) => { const z = set === 'wood' ? Wood.pace(mine) : 1, S0 = SOUNDS[set], n = Object.fromEntries(Object.entries(S0.notes).map(([k, l]) => [k, l.map(([t, ...r]) => [t * z, ...r])])), S = { gap: S0.gap * z }; if (k === 'none') return []; if (k === 'salah') return n.salah.map(x => ({ x, e: 0 })); if (k === 'free') return n.end.map(x => ({ x, e: 1 })); return solo ? n[k].map(x => ({ x, e: 0 })) : [...n.end.map(x => ({ x, e: 1 })), ...n[k].map(([t, ...r]) => ({ x: [t + S.gap, ...r], e: 0 }))]; };
 /* a round for the drum, a bar for wood, a line that sways for water and wind */
 const sway = (x, y, w, a, l) => { let d = `M${x} ${y}`; const n = Math.max(2, Math.round(w / l)); for (let i = 0; i < n; i++) d += `q${w / n / 4} ${i % 2 ? a : -a} ${w / n / 2} 0t${w / n / 2} 0`; return d; };
-const shape = (kind, x, y, r, cls, at) => kind === 'wood' ? `<rect class="${cls}" x="${x - r * .42}" y="${y - r * 1.25}" width="${r * .84}" height="${r * 2.5}" rx="${r * .3}"${at}/>` : `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"${at}/>`;
+const shape = (kind, x, y, r, cls, at) => kind === 'wood' ? `<rect class="${cls}" x="${x - r * .42}" y="${y - r * 1.25}" width="${r * .84}" height="${r * 2.5}" rx="${r * (set === 'wood' ? .04 + mine.soft * .038 : .3)}"${at}/>` : `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"${at}/>`;
 const flows = { sea: 1, wind: 1, fountain: 1, ebb: 1 };
 
 function drawScore(play) {
   const s = $('#score'), w = s.clientWidth, h = 132, N = notes(cur, part), px = (w - 30) / 3.75, X = t => 16 + t * px, rest = N.filter(n => !n.e), lab = MO[cur][8], ends = N.some(n => n.e);
   s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.classList.toggle('play', !!play);
   s.innerHTML = N.map(({ x: [t, kind, up, v, far, d], e }) => {
-    const x = X(t), size = 1 + (HEARD - pitch) * .045, at = ` style="animation-delay:${t.toFixed(2)}s"`;
+    const x = X(t), size = 1 + (HEARD - mine.pitch) * .045, at = ` style="animation-delay:${t.toFixed(2)}s"`;
     if (flows[kind]) { const W = d * px, big = kind === 'sea' ? 13 : kind === 'wind' ? 7 : 5, l = kind === 'sea' ? 62 : kind === 'wind' ? 74 : 26; return `<g class="${e ? 'e' : ''}">${[0, 1, 2].map(i => `<path class="flow tr" pathLength="1" d="${sway(x + i * 7, 40 + i * 19, W - i * 14, big - i, l)}" stroke-width="${kind === 'sea' ? 3 : 2}" style="animation-delay:${t.toFixed(2)}s;animation-duration:${d}s"/>`).join('')}</g>`; }
-    const r = (kind === 'dum' ? 13 : kind === 'wood' ? 10 - up * 3 : 6) * (.62 + .38 * Math.min(1, v)) * (1 - .3 * far) * size, y = 84 - up * 50 + (HEARD - pitch) * .7;
+    const r = (kind === 'dum' ? 13 : kind === 'wood' ? 10 - up * 3 : 6) * (.62 + .38 * Math.min(1, v)) * (1 - .3 * far) * size, y = 84 - up * 50 + (HEARD - mine.pitch) * .7;
     return `<g class="${e ? 'e' : ''}" opacity="${e ? .6 : 1 - .5 * far}"><circle class="rg" cx="${x}" cy="${y}" r="${r * .8}"${at}/>${shape(kind, x, y, r, 'nt', at)}</g>`; }).join('')
     + (ends ? `<text class="e" x="8" y="126">task ends</text>` : '') + (lab && rest.length ? `<text x="${Math.max(X(rest[0].x[0]) - 8, ends ? 92 : 0)}" y="126">${lab}</text>` : '') + (cur === 'none' ? `<path class="flow" d="M8 61H${w - 8}" stroke-width="3" stroke-dasharray="1 10"/><text x="8" y="126">no sound</text>` : '');
 }
@@ -150,16 +161,21 @@ const mini = k => {
   return `<svg class="dots" viewBox="0 0 76 34">${o}</svg>`;
 };
 function draw() {
+  document.querySelectorAll('#quick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === cur && !part));
   root.dataset.set = set;
   $('#sets').innerHTML = Object.entries(SET).map(([k, [n, w]]) => `<button id="set-${k}" data-s="${k}" aria-pressed="${k === set}">${n}<small>${w}</small></button>`).join('');
   $('#list').innerHTML = Object.entries(MO).map(([k, m]) => `<button class="mo" id="mo-${k}" data-k="${k}" aria-current="${k === cur && !part}">${mini(k)}<span>${m[1]}<small>${m[2] || WORDS[set][k]}</small></span><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path class="go" d="M9 6.6v14.8c0 .9 1 1.4 1.7.9l11-7.4c.6-.4.6-1.4 0-1.8l-11-7.4c-.7-.5-1.7 0-1.7.9z"/></svg></button>`).join('');
 }
+/* the wood is worked out here, beside the page, so nothing on the screen waits for it. Without a worker it is done in the page */
+let bench, jobs = {}, jobNo = 0; try { bench = new Worker('synth.js'); bench.onmessage = ({ data: { id, x, error } }) => { const j = jobs[id]; delete jobs[id]; error ? j?.no(Error(error)) : j?.ok(x); }; bench.onerror = () => { bench = null; for (const j of Object.values(jobs)) j.again(); jobs = {}; }; } catch { bench = null; }
+const carve = (name, set) => new Promise((ok, no) => { const here = () => { try { ok(Wood.make(name, set)); } catch (e) { no(e); } }; if (!bench) return here(); const id = ++jobNo; jobs[id] = { ok, no, again: here }; bench.postMessage({ id, name, set }); });
 /* one file holds the sounds of one set at one pitch. The neighbours are fetched ahead, so the next step plays at once */
 const pack = k => packs[k] ??= fetch(`p/${k}.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { delete packs[k]; throw e; });
-const ahead = () => [pitch, pitch - 1, pitch + 1].forEach(n => { if (n >= 1 && n <= 12) pack(`${set}-${n}`).catch(() => {}); });
+const ahead = () => set !== 'wood' && [mine.pitch, mine.pitch - 1, mine.pitch + 1].forEach(n => { if (n >= 1 && n <= 12) pack(`${set}-${n}`).catch(() => {}); });
 async function sound(file, at = 0) {
   ctx ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state !== 'running') await ctx.resume();
-  const from = `${set}-${pitch}`, id = from + '/' + file; if (bufs[id]) return bufs[id];
+  if (set === 'wood') { const key = 'wood/' + file + JSON.stringify(mine); if (bufs[key]) return bufs[key]; const x = await carve(file, { ...mine }), b = ctx.createBuffer(1, x.length, Wood.SR); b.copyToChannel(x, 0); const old = Object.keys(bufs).filter(k => k.startsWith('wood/')); if (old.length > 40) delete bufs[old[0]]; return bufs[key] = b; }
+  const from = `${set}-${mine.pitch}`, id = from + '/' + file; if (bufs[id]) return bufs[id];
   const all = await pack(from); return bufs[id] ??= await ctx.decodeAudioData(Uint8Array.from(atob(all[file]), c => c.charCodeAt(0)).buffer);
 }
 function hush() { timers.forEach(clearTimeout); timers = []; if (live) { const { g, n } = live, t = ctx.currentTime; g.gain.setTargetAtTime(0, t, .03); n.stop(t + .2); live = null; } }
@@ -184,21 +200,28 @@ const stopAll = () => { const b = $('#all'); delete b.dataset.on; b.textContent 
 $('#all').onclick = all;
 $('#list').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k); $('#mo-' + b.dataset.k)?.focus({ preventScroll: true }); } };
 $('#solo').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k, 1); } };
-$('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; stopAll(); quizOff(); set = b.dataset.s; ahead(); draw(); $('#set-' + set).focus({ preventScroll: true }); play(cur, part); };
-/* the pitch: a number that stays while you change the set or the moment */
-let soon;
-function tune(n, now) {
-  n = Math.max(1, Math.min(12, n)); if (n === pitch && !now) return; pitch = n; $('#p').value = n; $('#num').textContent = n; $('#lower').disabled = n === 1; $('#higher').disabled = n === 12; $('#back').hidden = n === START;
-  $('#hint').textContent = n <= WEAK ? 'thin on a phone' : n === START ? 'where I’d start' : n === HEARD ? 'as high as last time' : n < HEARD ? 'lower than last time' : 'higher than last time'; if (now) return;
-  stopAll(); ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 160);
+$('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; stopAll(); quizOff(); set = b.dataset.s; ahead(); draw(); knobs(); $('#set-' + set).focus({ preventScroll: true }); play(cur, part); };
+/* the sliders. They keep their place while you change the set or the moment, and until you come back */
+let soon; const words = () => 'Wood: ' + KNOBS.map(([k, n]) => `${n.toLowerCase()} ${mine[k]}`).join(', ');
+function knobs() {
+  const w = set === 'wood', L = w ? KNOBS : KNOBS.slice(0, 1); $('#kh').textContent = w ? 'Shape the wood' : 'Pitch'; $('#kw').textContent = w ? 'Move a slider, and the last moment plays again.' : 'The other sliders are for the wood, the sound you chose.'; $('#starts').hidden = $('#mine').hidden = !w;
+  $('#knobs').innerHTML = L.map(([k, n, t, a, b]) => `<div class="knob"><label for="k-${k}">${n}<small>${t}</small></label><input id="k-${k}" data-k="${k}" type="range" min="${a}" max="${b}" step="1" value="${mine[k]}"><output for="k-${k}"></output></div>`).join(''); shown();
 }
-$('#p').oninput = e => tune(+e.target.value); $('#lower').onclick = () => tune(pitch - 1); $('#higher').onclick = () => tune(pitch + 1); $('#back').onclick = () => { tune(START); $('#p').focus({ preventScroll: true }); };
+function shown() {
+  for (const [k, , , a, b] of KNOBS) { const i = $('#k-' + k); if (!i) continue; i.value = mine[k]; i.style.setProperty('--at', (mine[k] - a) / (b - a) * 100 + '%'); i.nextElementSibling.textContent = mine[k]; }
+  $('#code').textContent = words(); $('#starts').innerHTML = STARTS.map(([n, s], i) => `<button class="pill" id="st-${i}" data-i="${i}" aria-pressed="${KNOBS.every(([k]) => s[k] === mine[k])}">${n}</button>`).join('');
+}
+function turned() { try { localStorage.setItem('struct-wood', JSON.stringify(mine)); } catch {} shown(); $('#copy').textContent = 'Copy my settings'; stopAll(); ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 170); }
+$('#knobs').addEventListener('input', e => { const k = e.target.dataset.k; if (k && mine[k] !== +e.target.value) { mine[k] = +e.target.value; turned(); } });
+$('#starts').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { mine = { ...STARTS[b.dataset.i][1] }; turned(); $('#st-' + b.dataset.i).focus({ preventScroll: true }); } };
+$('#copy').onclick = async e => { try { await navigator.clipboard.writeText(words()); e.target.textContent = 'Copied. Paste it to me'; } catch { const r = document.createRange(); r.selectNodeContents($('#code')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = 'Hold the marked line to copy it'; } };
+$('#quick').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k); } };
 const quizOff = () => { quiz = null; right = asked = 0; $('#ask').textContent = 'Play one'; $('#say').textContent = ''; document.querySelectorAll('#ans button').forEach(b => { b.disabled = true; b.className = 'pill'; }); };
 $('#ask').onclick = () => { stopAll(); if (!quiz) { const k = ['deep', 'shallow', 'break', 'free']; quiz = k[Math.random() * 4 | 0]; document.querySelectorAll('#ans button').forEach(b => { b.disabled = false; b.className = 'pill'; }); $('#say').textContent = ''; $('#ask').textContent = 'Play it again'; } play(quiz, 0, true); };
-$('#ans').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !quiz) return; asked++; const ok = b.dataset.k === quiz; right += ok; document.querySelectorAll('#ans button').forEach(x => { x.disabled = true; if (x.dataset.k === quiz) x.classList.add('yes'); }); if (!ok) b.classList.add('no'); $('#say').textContent = `${ok ? 'Right.' : 'Not this one.'} ${right} of ${asked} so far with ${SET[set][0]} at pitch ${pitch}.`; quiz = null; $('#ask').textContent = 'Play another'; };
-draw(); drawIsle(true); tune(START, true); ahead();
+$('#ans').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !quiz) return; asked++; const ok = b.dataset.k === quiz; right += ok; document.querySelectorAll('#ans button').forEach(x => { x.disabled = true; if (x.dataset.k === quiz) x.classList.add('yes'); }); if (!ok) b.classList.add('no'); $('#say').textContent = `${ok ? 'Right.' : 'Not this one.'} ${right} of ${asked} so far with ${SET[set][0]}.`; quiz = null; $('#ask').textContent = 'Play another'; };
+draw(); drawIsle(true); knobs(); ahead();
 const fit = new ResizeObserver(() => drawScore(false)); fit.observe($('#stage'));
-globalThis.__t = { play, all, sound, get ctx() { return ctx; }, get set() { return set; }, get pitch() { return pitch; } };
+globalThis.__t = { play, all, sound, get ctx() { return ctx; }, get set() { return set; }, get mine() { return mine; }, get bench() { return !!bench; } };
 }
 </script>
 </body>

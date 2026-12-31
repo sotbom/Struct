@@ -1,7 +1,7 @@
 """Makes every sound of Struct: a duff, dry wood, the sea, wind and a fountain, worked out from how such things vibrate.
 Nothing is sampled or copied, and nothing rings or plays a tune.   Same input, same files. Needs numpy and ffmpeg.
-   python3 make.py wood 5       the final files of one set at one pitch, into sounds/wood
    python3 make.py steps DIR    every set at every pitch, for the listening page
+The wood the user chose is no longer made here: page/synth.js makes it, and make-wood.mjs writes its final files.
 Pitch is a number from 1 to 12, one and a half semitones apart. 10 is where the second round stood. A lower number means larger wood, a larger drum and larger
 bubbles, worked out anew: the rhythm stays as it is."""
 import sys, os, subprocess, wave
@@ -147,7 +147,13 @@ def acurve(f): f2 = np.maximum(f, 1) ** 2; return 12194**2 * f2**2 / ((f2 + 20.6
 def heard(x, spk=True):
     y = filt(np.concatenate([x, np.zeros(SR // 2)]), (lambda f: acurve(f) * speaker(f)) if spk else acurve) ** 2; c = np.concatenate([[0], np.cumsum(y)])
     return np.mean([10 * np.log10(max((c[w:] - c[:-w]).max() / w, 1e-12)) for w in (int(.125 * SR), int(.4 * SR))])
-def warm(x, k): return np.tanh(x * k) / k         # rounds the highest peaks the way a small drum recording does. Its overtones also carry the low strokes on a small speaker
+def level(x, want):                                # loud as an ear finds it, but never at the price of a clean sound: gains only, nothing is bent
+    x = filt(x, high(90, 3)); x = x * 10 ** ((want - heard(x)) / 20); l = filt(x, low(330, 3)); k = min(1, .45 / np.abs(l).max()); return calm(x - (1 - k) * l, .84)
+def calm(x, peak):                                 # a slow hand on the volume, at most 6 dB. What is left over turns the whole sound down
+    h = 48; n = len(x) // h + 1; e = np.abs(pad(x, n * h)).reshape(n, h).max(1); need = np.minimum(1, peak / np.maximum(e, 1e-9)); base = min(1, need.min() * 2); need = np.minimum(1, need / base)
+    m = np.array([need[i:i + 6].min() for i in range(n)]); g = m.copy(); rel = np.exp(-1 / 90)
+    for i in range(1, n): g[i] = min(m[i], 1 - (1 - g[i - 1]) * rel)
+    g = np.convolve(np.concatenate([[g[0]] * 3, g]), np.ones(4) / 4)[3:3 + n]; y = x * base * np.interp(np.arange(len(x)), (np.arange(n) + .5) * h, g); return y * min(1, peak * 1.04 / np.abs(y).max())
 LOUD = dict(end=-18, deep=-17.5, shallow=-18, salah=-15.5); LOUD['break'] = -19.5
 def finish(x):
     e = np.abs(x); k = np.nonzero(e > e.max() * 10 ** (-50 / 20))[0][-1] + 1; x = x[:k].copy(); n = min(k, int(.09 * SR)); x[-n:] *= .5 + .5 * np.cos(np.pi * np.arange(n) / n); x[:24] *= np.arange(24) / 24; return x
@@ -156,9 +162,8 @@ def build(s, n=10):
     S = SETS[s]; o = {}
     for i, w in enumerate(('end', 'deep', 'shallow', 'break', 'salah')): 
         x = dry(np.random.default_rng([11, ORDER.index(s), i]), S[w], ratio(n))
-        for _ in range(4): x = warm(x * 10 ** ((LOUD[w] - heard(x)) / 20), 1.15) if _ else x * 10 ** ((LOUD[w] - heard(x)) / 20)
-        o[w] = x
-    for w in ('deep', 'shallow', 'break'): y = np.zeros(max(len(o['end']), int(S['gap'] * SR) + len(o[w]))); add(y, o['end'], 0); add(y, o[w], S['gap']); o['end_' + w] = y
+        o[w] = level(x, LOUD[w] - 2)
+    for w in ('deep', 'shallow', 'break'): y = np.zeros(max(len(o['end']), int(S['gap'] * SR) + len(o[w]))); add(y, o['end'], 0); add(y, o[w], S['gap']); o['end_' + w] = calm(y, .9)
     return o
 def save(d, name, x):
     os.makedirs(d, exist_ok=True); p = f'{d}/{name}.wav'; q = np.clip(np.round(x * 32767 + np.random.default_rng(1).triangular(-1, 0, 1, len(x))), -32768, 32767).astype('<i2')
@@ -171,5 +176,5 @@ def write(job):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-c:a', 'libvorbis', '-q:a', '5', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-serial_offset', '1', f'{d}/struct_{w}.ogg'], check=True)
 if __name__ == '__main__':
     a = sys.argv[1:]; H = os.path.dirname(os.path.abspath(__file__))
-    jobs = [(s, n, f'{a[1]}/{s}-{n}') for s in SETS for n in STEPS] if a[0] == 'steps' else [(a[0], float(a[1]), f'{H}/sounds/{a[0]}')]
+    jobs = [(s, n, f'{a[1]}/{s}-{n}') for s in SETS if s != 'wood' for n in STEPS] if a[0] == 'steps' else [(a[0], float(a[1]), f'{H}/sounds/{a[0]}')]
     with ProcessPoolExecutor() as ex: list(ex.map(write, jobs))

@@ -29,7 +29,7 @@ def one(sn):
     L = {w: look(X[w]) for w in W}; p = sorted(((alike(L[a], L[b]), a, b) for i, a in enumerate(W) for b in W[i + 1:]), reverse=True)
     return s, n, q, p, bad
 if __name__ == '__main__':
-    with ThreadPoolExecutor(os.cpu_count()) as ex: R = list(ex.map(one, [(s, n) for s in SETS for n in STEPS]))
+    with ThreadPoolExecutor(os.cpu_count()) as ex: R = list(ex.map(one, [(s, n) for s in SETS if s != 'wood' for n in STEPS]))
     print('For each pitch: how loud an ear finds it on a small speaker, and in brackets what that speaker loses, in dB\n  set        pitch ' + ''.join(f'{w:>15}' for w in W) + '   seconds of deep  most alike')
     for s, n, q, p, bad_ in R: print(f'  {s:10} {n:4}  ' + ''.join(f'{q[w][0]:7.1f} ({q[w][1]:4.1f}) ' for w in W) + f'{q["deep"][2]:8.2f}         {p[0][1]}/{p[0][2]} {p[0][0]:.2f}, average {np.mean([x[0] for x in p]):.2f}  ' + '; '.join(bad_))
     bad = sum(len(r[4]) for r in R); g = lambda: np.random.default_rng(5)
