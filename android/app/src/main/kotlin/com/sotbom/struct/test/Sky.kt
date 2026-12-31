@@ -94,7 +94,7 @@ class Painter(private val d: Float) {
         if (!s.face.dark) {
             val (near, far) = if (salah) alpha(-1, .13) to alpha(-1, if (flat) .13 else .34) else if (light) alpha(-1, .85) to alpha(-1, .85) else s.shine.c to if (flat) s.shine.c else s.shine.x
             val w = tall + .46f; val q = .23f / w; p.shader = LinearGradient(0f, (num - w) * 50, 0f, (num + w) * 50, intArrayOf(far, near, near, far), floatArrayOf(0f, q, 1 - q, 1f), Shader.TileMode.CLAMP); p.alpha = (255 * o).toInt()
-            c.saveLayer(BOX, null); c.drawRect(BOX, p); clean(); p.isFilterBitmap = true; p.xfermode = CUT; c.drawBitmap(f.lit, null, BOX, p); p.xfermode = null; c.restore(); clean() // color first, then cut to its shape. A shape that only holds alpha would come out plain in a picture for the notification, and as a mask it cuts nothing
+            c.saveLayer(BOX, null); c.drawCircle(0f, 0f, 49.9f, p); clean(); p.isFilterBitmap = true; p.xfermode = CUT; c.drawBitmap(f.lit, null, BOX, p); p.xfermode = null; c.restore(); clean() // color first, then cut to its shape. A shape that only holds alpha would come out plain in a picture for the notification, and as a mask it cuts nothing. The color is a circle too, or its corners leave a fine line beside the moon
              if (!salah) { p.isFilterBitmap = true; p.color = alpha(0x1b2145, .17 * o); c.drawBitmap(f.sea, null, BOX, p); clean() }
         }
         c.restore()

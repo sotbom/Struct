@@ -18,7 +18,7 @@ adb('reverse', 'tcp:8099', 'tcp:8099');
 
 await part('updates by hand', async () => {
   await fresh(); await start('DesignActivity');
-  check('nothing new, nothing shown', seen.some(s => s.includes('latest.json')) && !find('Later'));
+  check('nothing new, nothing shown', !!await until(() => seen.some(s => s.includes('latest.json')), 15000) && !find('Later'), seen.join(' | '));
   latest = about(90003); await again(); check('it says that a new version is there', !!find('Version 0.1.90003 is ready')); shot('update-ready');
   check('it asks for the switch first', !!find('Allow updates')); await press('Allow updates'); await wait(1200); shot('update-switch'); note(front());
   sh(`appops set ${PKG} REQUEST_INSTALL_PACKAGES allow`); await wait(800); await start('DesignActivity'); await wait(4500);
