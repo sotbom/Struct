@@ -24,7 +24,7 @@ const sample = () => [box(9, 11, 'prop'), box(11, 11.5, 'break'), box(11.5, 12, 
 const FIN = 17.5, WORK = [9, 18];
 /* "Fill my day": the routine's boxes, or deep work first and then the rest, out of the person's own tasks. Hours that have passed stay empty */
 const fillPlan = n => {
-  if (!own) return sample(); if (S.who?.w) return readyDay(n, S.who).filter(b => b.k !== 'pray' && (n !== TODAY || b.s >= S.now - 1e-6));
+  if (!own) return sample(); if (S.who?.w && !S.who.self) return readyDay(n, S.who).filter(b => b.k !== 'pray' && (n !== TODAY || b.s >= S.now - 1e-6));
   const l = TASKS.filter(t => t.mine), d = l.filter(t => t.deep).map(t => t.id), s = l.filter(t => !t.deep).map(t => t.id), day = [box(9, 10.5, d[0] || 'read'), box(10.5, 11, 'break'), ...(d.length ? [box(11, 12.5, d[1] || d[0])] : []), box(12.5, 13.5, 'lunch'), box(13.5, 14.5, s[0] || 'small'), ...(s[1] ? [box(14.5, 15.5, s[1])] : [])];
   return day.filter(b => n !== TODAY || b.s >= S.now - 1e-6);
 };

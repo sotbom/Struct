@@ -1,15 +1,16 @@
-/* the guide */
+/* the guide: words in the sky of the hour, with the light beside them */
 #coach{flex:none;position:relative;z-index:50}
-#coach,.g-old{background:var(--ink);color:var(--bg);padding:12px 18px 10px}.g-old{position:absolute;left:0;right:0;top:0;z-index:50;pointer-events:none}
-:is(#coach,.g-old) p{margin:3px 0 8px;font-size:16px;line-height:1.4;min-height:68px}:is(#coach,.g-old) h2{font-size:20px}
-:is(#coach,.g-old) .s{color:inherit;opacity:.8}
-:is(#coach,.g-old) .link{color:inherit;padding:0}:is(#coach,.g-old) .btn{min-height:44px;background:var(--bg);color:var(--ink);padding:0 18px}:is(#coach,.g-old) .btn.two{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bg) 55%,transparent)}
+#coach,.g-old{color:var(--ink);background:linear-gradient(var(--sky,var(--soft)),var(--sky2,var(--bg)) 78%,color-mix(in srgb,var(--sky2,var(--bg)) 50%,var(--bg)));padding:14px 20px 8px;box-shadow:0 8px 16px -8px rgb(20 26 40/.22)}.g-old{position:absolute;left:0;right:0;top:0;z-index:50;pointer-events:none}
+:is(#coach,.g-old) .s{display:block;height:24px;line-height:24px;padding:0 50px 0 34px;font-size:15px;font-weight:600;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#coach,.g-old) h2{font-size:27px;line-height:1.14;letter-spacing:-.018em;text-wrap:balance;margin-top:10px}:is(#coach,.g-old) p{margin:7px 0 0;font-size:16px;line-height:1.4;min-height:67px;opacity:.86}
+.g-r{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-top:4px}.g-r .link{position:absolute;right:12px;top:4px;padding:0 8px;font-size:15px;color:inherit}.g-do{min-height:44px;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:4px}.g-r .btn{min-height:44px;margin-left:auto}
 .g-under{position:absolute;left:0;right:0;top:0;z-index:49;background:var(--bg);pointer-events:none}.touring .g-under>.head,.touring .g-under>#subs,.touring .g-under>#sum{display:flex}
-.g-finger{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid var(--now);background:color-mix(in srgb,var(--now) 30%,transparent);z-index:45;pointer-events:none}
-/* a hint: one short card above the tabs. It steps back while a finger is on the page */
-#hint{position:absolute;left:12px;right:12px;bottom:70px;z-index:14;background:var(--ink);color:var(--bg);border-radius:20px;padding:14px 14px 14px 16px;box-shadow:0 10px 30px -10px rgb(0 0 0/.45);transition:opacity .18s}
-#hint.away{opacity:0;pointer-events:none}#hint p{font-size:16px;line-height:1.38;margin-bottom:12px}#hint .btn{min-height:44px;flex:1;padding:0 12px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bg) 55%,transparent)}#hint .btn.go{background:var(--bg);color:var(--ink);box-shadow:none}
+.g-finger{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;opacity:0;pointer-events:none}
+/* a hint: one short card above the tabs, and the light on its corner. Both step back while a finger is on the page */
+#hint{position:absolute;left:12px;right:12px;bottom:70px;z-index:14;background:var(--raise);color:var(--ink);border-radius:22px;padding:22px 16px 14px 18px;box-shadow:0 0 0 1px var(--line),0 12px 32px -10px rgb(20 26 40/.38);transition:opacity .18s}
+#hint.away{opacity:0;pointer-events:none}#hint p{font-size:16px;line-height:1.4;margin-bottom:14px}#hint .btn{min-height:46px;flex:1;padding:0 12px}
 #hint:not([hidden],[inert])~#toast{bottom:calc(72px + var(--hh,0px))}
+@media(max-height:600px){:is(#coach,.g-old) h2{font-size:23px;margin-top:5px}:is(#coach,.g-old) p{font-size:15px;min-height:63px}}
 /* the menu and the list of lessons */
 .g-h{margin:20px 0 8px}.top+.g-h{margin-top:0}.stack.g-l{gap:8px}.g-l .opt{min-height:52px;font-size:16px;font-weight:500}
 .m-o small{font-size:14px}.m-r{min-height:54px}.m-p{margin:10px 0 18px}

@@ -41,7 +41,7 @@ function turnTo(n, h) {
 }
 const deepOf_ = A => { const o = {}; for (const a of A) if (a.deep) o[a.t] = (o[a.t] || 0) + a.e - a.s; return o; };
 /* the plan of every day there is. A day nobody has planned yet is empty, or holds only its prayers */
-const plans_ = new WeakSet(), blankDay = n => S.who && n >= TODAY && praying(S.who) ? around([], n, S.who) : [];
+const plans_ = new WeakSet(), blankDay = n => globalThis.Repeat?.on(n) ? Repeat.day(n) : S.who && n >= TODAY && praying(S.who) ? around([], n, S.who) : [];
 const plansOf = o => { if (plans_.has(o)) return o; const p = new Proxy({ ...o }, { get: (t, k) => typeof k === 'string' && /^-?\d+$/.test(k) ? t[k] ??= blankDay(+k) : t[k] }); plans_.add(p); return p; };
 const daysFrom = a => Object.keys(S.plan).map(Number).filter(n => n >= a).sort((x, y) => x - y); // the days with something written on them
 /* the sample says that it isn't your plan, and an example says what day and time it pretends to be */

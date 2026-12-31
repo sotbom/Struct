@@ -6,7 +6,7 @@ const R_OPEN = { own: [600, 1080], emp: [540, 1020] }; // a shop or studio opens
 /* the same person on another of the six. The answers stay in ask, so the suggestion can always be found again */
 function whoFor(r, who) {
   const emp = r === 3 || r === 4 || r === 6, same = emp === (who.w === 'emp'), out = r === 2 || r === 4, w = emp ? 'emp' : who.w === 'biz' ? 'biz' : 'free', p = out ? (who.p === 'both' ? 'both' : 'site') : r > 4 && same ? who.p : 'home';
-  return { ...who, w, p, owl: r > 4, open: same && (who.p !== 'home' || w === 'emp') ? who.open : emp ? R_OPEN.emp : R_OPEN.own, adj: r === Routine.kindOf(who) ? who.adj : {}, ask: who.ask || { w: who.w, p: who.p, owl: who.owl } };
+  return { ...who, self: undefined, w, p, owl: r > 4, open: same && (who.p !== 'home' || w === 'emp') ? who.open : emp ? R_OPEN.emp : R_OPEN.own, adj: r === Routine.kindOf(who) ? who.adj : {}, ask: who.ask || { w: who.w, p: who.p, owl: who.owl } };
 }
 /* the days worth showing: an ordinary one, and one more for each thing that makes a day different */
 function rDays(who) {
@@ -70,13 +70,13 @@ function rMorph(to) {
   map.forEach(m => { if (m.src) m.src.style.visibility = 'hidden'; }); RT.soft = $$('.rr span,.rr small', rDay); RT.still = $$('time,.fade', rDay); RT.A = at(card); RT.B = { x: 0, y: 0, w: o.width, h: o.height }; RT.map = map; $('#rcover').style.visibility = 'visible'; RT.p.set(to ? 0 : 1); RT.p.go(to); rDraw(); rFlow();
 }
 function rDrawPick() {
-  const base = RT.base, sug = S.who || RT.asked ? rAsked(base) : 0, mine = S.who ? Routine.kindOf(S.who) : 0, fit = [...new Set([sug, mine, ...rGroup({ ...base, ...base.ask })])].filter(Boolean), l = RT.all || !sug ? [...new Set([...(sug ? fit : []), 1, 2, 3, 4, 5, 6])] : fit;
+  const base = RT.base, sug = S.who || RT.asked ? rAsked(base) : 0, mine = S.who && !S.who.self ? Routine.kindOf(S.who) : 0, fit = [...new Set([sug, mine, ...rGroup({ ...base, ...base.ask })])].filter(Boolean), l = RT.all || !sug ? [...new Set([...(sug ? fit : []), 1, 2, 3, 4, 5, 6])] : fit;
   rPick.innerHTML = `<div class="rtop"><h2>${sug ? 'Pick a day to live by' : 'Which day is like yours?'}</h2><button class="link" data-a="x">Close</button></div><p class="s">Each strip runs from midnight to midnight. Gray is sleep, solid is deep work, an outline is shallow.</p>`
     + l.map(r => { const w = whoFor(r, base), n = rDays(w)[0][1], q = Routine.build(n, w); return `<button class="rc" data-a="r" data-r="${r}"><span class="row sp"><b class="rt">${Routine.TITLE[r]}</b>${r === mine ? '<em>In use</em>' : r === sug ? '<em>Suggested</em>' : ''}</span><span class="rf num">${factsHtml(q, w)}</span>${rStrip(q)}<span class="rax num" aria-hidden="true"><span>6:00</span><span>12:00</span><span>18:00</span></span></button>`; }).join('') + (l.length < 6 ? '<button class="btn wide" data-a="all">Show all six</button>' : '') + (!sug && typeof Setup !== 'undefined' ? '<button class="btn wide" data-a="ask">Answer four questions instead</button>' : '');
 }
 /* the finished day: why, the day itself, and what was changed in it */
 function rDrawDay() {
-  const who = RT.who, d = rDays(who), n = (d[RT.day] || d[0])[1], q = Routine.build(n, who), used = S.who && Routine.kindOf(S.who) === q.r, ch = used ? rChanges() : [];
+  const who = RT.who, d = rDays(who), n = (d[RT.day] || d[0])[1], q = Routine.build(n, who), used = S.who && !S.who.self && Routine.kindOf(S.who) === q.r, ch = used ? rChanges() : [];
   rDay.innerHTML = `<div class="rtop fade"><span class="s">${used ? 'Your routine' : S.who || RT.asked ? 'A ready day for you' : 'A ready day'}</span>${used && !RT.from ? '<button class="link" data-a="x">Close</button>' : '<button class="link" data-a="back">All days</button>'}</div><h2 class="rt">${Routine.TITLE[q.r]}</h2><p class="why fade">${routineWhy(who, n)}</p><div class="rf num">${factsHtml(q, who)}</div>`
     + (ch.length ? `<div class="chg fade"><h3>You changed</h3><p class="s">${ch.join('<br>')}</p><button class="btn wide" data-a="undo">Back to the suggested day</button></div>` : '') + (d.length > 1 ? `<div class="row w fade rv">${d.map(([l], i) => `<button class="pill" data-a="d" data-i="${i}" aria-pressed="${i === RT.day}">${l}</button>`).join('')}</div>` : '')
     + rList(q) + `<div class="fade rn">${rNotes(who, q).map(t => `<p class="s">${t}</p>`).join('')}</div>`;
@@ -88,16 +88,16 @@ function rDaySwap(i) { // another day of the same routine: each row glides to wh
 }
 /* opens on the day in use, or on the list when there's none yet */
 function routineSheet(who = S.who) {
-  RT.asked = !!who; RT.base = who || { ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: false }; RT.who = RT.base; RT.r = Routine.kindOf(RT.base); RT.day = 0; RT.all = false; RT.from = false; RT.map = null; rDrawPick(); if (who) rDrawDay(); else rDay.innerHTML = rFoot.innerHTML = '';
+  RT.asked = !!who; RT.base = who || { ...Routine.fresh(), w: 'free', p: 'home', owl: false, salah: false }; RT.who = RT.base; RT.r = Routine.kindOf(RT.base); RT.day = 0; RT.all = false; RT.from = false; RT.map = null; rDrawPick(); if (who?.self) who = null; /* a day built by hand has no routine to show, so the list comes first */ if (who) rDrawDay(); else rDay.innerHTML = rFoot.innerHTML = '';
   RT.p.set(who ? 1 : 0); rDay.style.pointerEvents = who ? '' : 'none'; rPick.scrollTop = rDay.scrollTop = 0; const on = rout.classList.contains('on'); rout.classList.add('on'); rout.inert = false; rRest(); if (!on) RT.y.set(1); if (calm()) mv(rout, [{ opacity: 0 }, { opacity: 1 }], 160, null); RT.y.go(0); rFlow();
 }
 const closeRoutine = () => { rout.inert = true; RT.y.go(1); rFlow(); };
 rout.onclick = e => {
   const b = e.target.closest('[data-a]'), a = b?.dataset.a; if (!a) return; if (a === 'x') return closeRoutine(); if (a === 'd') return rDaySwap(+b.dataset.i);
   if (a === 'all') { const y = rPick.scrollTop, had = $$('.rc', rPick).map(n => n.dataset.r); RT.all = true; rDrawPick(); rPick.scrollTop = y; return appear($$('.rc', rPick).filter(n => !had.includes(n.dataset.r)), 40); }
-  if (a === 'r') { const same = RT.map && RT.r === +b.dataset.r; if (same) return rMorph(1); if (RT.map) { RT.p.set(0); rRest(); } /* another card, tapped while one still folds */ RT.r = +b.dataset.r; RT.who = S.who && RT.r === Routine.kindOf(S.who) ? S.who : whoFor(RT.r, RT.base); RT.day = 0; RT.from = true; rDrawDay(); rDay.scrollTop = 0; return rMorph(1); }
+  if (a === 'r') { const same = RT.map && RT.r === +b.dataset.r; if (same) return rMorph(1); if (RT.map) { RT.p.set(0); rRest(); } /* another card, tapped while one still folds */ RT.r = +b.dataset.r; RT.who = S.who && !S.who.self && RT.r === Routine.kindOf(S.who) ? S.who : whoFor(RT.r, RT.base); RT.day = 0; RT.from = true; rDrawDay(); rDay.scrollTop = 0; return rMorph(1); }
   if (a === 'pick' || a === 'back') { RT.from = true; return rMorph(0); }
-  if (a === 'use') { closeSheet(); const back = useRoutine(RT.who, TODAY, 28, true), n = daysFrom(TODAY).find(d => S.plan[d].some(x => x.role)) ?? TODAY; keepWho(); closeRoutine(); S.day = n; S.at = S.plan[n].find(x => x.k !== 'pray')?.s ?? null; go('today', 'plan', true); toast(n === TODAY ? 'Your days are ready.' : `Ready from ${FULL[wd(n)]} ${dname(n)} on. Days you planned stay.`, () => { back(); keepWho(); S.day = TODAY; go('today', 'plan', true); }); }
+  if (a === 'use') { closeSheet(); const was_ = S.rep && Repeat.set(null), back_ = useRoutine(RT.who, TODAY, 28, true), back = () => { back_(); was_?.(); }, n = daysFrom(TODAY).find(d => S.plan[d].some(x => x.role)) ?? TODAY; keepWho(); closeRoutine(); S.day = n; S.at = S.plan[n].find(x => x.k !== 'pray')?.s ?? null; go('today', 'plan', true); toast(n === TODAY ? 'Your days are ready.' : `Ready from ${FULL[wd(n)]} ${dname(n)} on. Days you planned stay.`, () => { back(); keepWho(); S.day = TODAY; go('today', 'plan', true); }); }
   if (a === 'undo') { closeRoutine(); closeSheet(); suggested(); } if (a === 'ask') { closeRoutine(); closeSheet(); Setup.start(); }
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !rout.inert) closeRoutine(); });
@@ -117,7 +117,7 @@ function suggested() { const m = { ...S.mine }, back = (delete S.mine[TODAY], re
 let seenDays = new Map(), seenPlan = null;
 function routineSeen(only) { seenPlan = S.plan; if (!only || !S.who) seenDays = new Map(); if (!S.who) return; for (const n of only != null ? [only] : Array.from({ length: 28 }, (_, i) => TODAY + i)) if (S.plan[n]?.some(b => b.role)) seenDays.set(+n, new Map(S.plan[n].map(b => [b.id, { ...b }]))); else seenDays.delete(+n); }
 function rWatch() {
-  if (!S.who || S.tour >= 0 || !rout.inert || sheetOpen()) return; if (seenPlan !== S.plan) return routineSeen(); const out = []; for (const [n, old] of seenDays) { const now = S.plan[n]; if (!now) continue; let same = now.length === old.size; const ids = new Set(now.map(b => b.id)); for (const b of now) { const o = old.get(b.id); if (!o || o.s !== b.s || o.e !== b.e || o.role !== b.role) { same = false; if (o?.role && b.role && b.k !== 'pray') out.push([n, b, o.e - o.s === b.e - b.s || Math.abs(o.e - o.s - b.e + b.s) < 1e-6 ? 'moved' : 'long', o]); } } for (const o of old.values()) if (!ids.has(o.id) && o.role && o.k !== 'pray' && !Object.values(S.plan).some(l => l.some(b => b.id === o.id))) out.push([n, o, 'off', o]); if (!same) { RT.first = !S.mine[n]; S.mine[n] = 1; routineSeen(n); } }
+  if (!S.who || S.who.self || S.tour >= 0 || !rout.inert || sheetOpen()) return; if (seenPlan !== S.plan) return routineSeen(); const out = []; for (const [n, old] of seenDays) { const now = S.plan[n]; if (!now) continue; let same = now.length === old.size; const ids = new Set(now.map(b => b.id)); for (const b of now) { const o = old.get(b.id); if (!o || o.s !== b.s || o.e !== b.e || o.role !== b.role) { same = false; if (o?.role && b.role && b.k !== 'pray') out.push([n, b, o.e - o.s === b.e - b.s || Math.abs(o.e - o.s - b.e + b.s) < 1e-6 ? 'moved' : 'long', o]); } } for (const o of old.values()) if (!ids.has(o.id) && o.role && o.k !== 'pray' && !Object.values(S.plan).some(l => l.some(b => b.id === o.id))) out.push([n, o, 'off', o]); if (!same) { RT.first = !S.mine[n]; S.mine[n] = 1; routineSeen(n); } }
   if (out.length === 1 && S.sub[S.tab] === 'plan') routineAsk(out[0][1], out[0][2], out[0][3], out[0][0]); // carried to another day, stopped early in Now, or several at once: it stays a change of that day
 }
 const rLater = () => setTimeout(rWatch, 40); app.addEventListener('click', rLater); app.addEventListener('pointerup', rLater); app.addEventListener('keyup', rLater);

@@ -1,1 +1,20 @@
-/* chapters */
+/* the chapters after the first day: they stand on the story's stage, so this holds only what they add */
+#story{--seg:color-mix(in srgb,var(--mute) 20%,transparent);--ln:color-mix(in srgb,var(--mute) 34%,transparent);--pick:var(--bg);--pop_:0}
+/* a strip where the tabs are, for the live scenes */
+#chbar{position:absolute;left:0;right:0;bottom:0;z-index:48;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);visibility:hidden}.telling.chb #chbar,.chb #chbar{visibility:visible}#chbar[inert]{visibility:hidden;transition:visibility 0s .4s}
+#chbar .row{gap:8px}#chbar .btn{min-height:52px}#chbar .btn.f{flex:1}.ch-c{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px 12px;padding:0 18px}.ch-c .pill{flex:none}#story .ch-c{margin:12px -20px 6px;padding:0 20px}
+:is(#chbar,#story) .pill[aria-pressed=true]{background:var(--ink);color:var(--bg)}.telling.chb #tabs{visibility:hidden}
+/* seven days. The boxes drop in when a day is picked */
+.ch-w{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.ch-w button{display:grid;gap:4px;justify-items:center;padding:0;min-height:0;transition:opacity .2s}.ch-w button:disabled{opacity:.34}.ch-w span{position:relative;width:100%;height:min(150px,22vh);border-radius:10px;overflow:hidden;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
+.ch-w b{font-size:14px;font-weight:600;min-height:30px;min-width:40px;border-radius:15px;display:grid;place-items:center;transition:background-color .2s,color .2s}.ch-w [aria-pressed=true] b{background:var(--ink);color:var(--bg)}.ch-w [aria-pressed=true] span{box-shadow:inset 0 0 0 2px var(--ink)}
+.ch-w i{position:absolute;left:4px;right:4px;border-radius:4px;opacity:0;transform:translateY(-26px);transition:transform .42s var(--move),opacity .2s;transition-delay:calc(var(--j)*24ms)}.ch-w [aria-pressed=true] i{opacity:1;transform:none}.ch-w .bx{min-height:0;padding:0}.ch-w .bx.rest{background:color-mix(in srgb,var(--mute) 34%,var(--bg))}
+.ch-p{gap:8px;margin:12px 0 10px}.ch-p .pill{text-align:center}
+#story .st-c{--cx:light-dark(var(--c),color-mix(in oklab,var(--c) 42%,white))}#story .st-c.shallow{box-shadow:inset 0 0 0 2px var(--cx);color:var(--cx)}#story .st-c.shallow[aria-pressed=true]{color:var(--bg)}#story .st-c.rest{box-shadow:inset 0 0 0 1px var(--line)}
+/* alarms: one line each, with its time to tap */
+.ch-al,.ch-s{display:flex;align-items:center;gap:12px;min-height:72px;padding:8px 0;border-bottom:1px solid var(--line)}:is(.ch-al,.ch-s) span{flex:1;min-width:0}:is(.ch-al,.ch-s) b{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}:is(.ch-al,.ch-s) small{display:block;color:var(--mute);font-size:14.5px;line-height:1.3;margin-top:2px}
+#story .tin{flex:none;padding:0 14px;background:var(--seg)}#story .tin b{font-size:19px}#story .ch-d b{font-size:16px}#story .vl{padding:12px 0 0}#story .vl input{--h:100%}#story .vl small{font-size:15px}.ch-s .pill{flex:none;background:var(--seg)}
+/* the real settings, laid over the story for a moment */
+.chp #prefs{z-index:56}.chp :is(#scrim){z-index:57}.chp #sheet{z-index:58}.chp #toast{z-index:59}
+/* what is next, at the foot of a ? sheet */
+.ch-n{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0}.ch-n span{flex:1}.ch-n small{display:block;margin:0;text-align:left}.ch-n b{display:block}
+@media (max-height:640px){#story:is([data-s=vips],[data-s=days],[data-s=when],[data-s=sound],[data-s=what]):not(.live) .st-band{height:58px}#story:is([data-s=days],[data-s=when],[data-s=sound],[data-s=what]) .st-w{min-height:0}.ch-w span{height:64px}.ch-al,.ch-s{min-height:64px}}
