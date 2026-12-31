@@ -55,6 +55,14 @@ jobs:
           key() { "$RUNNER_TEMP/v/bin/python" android/key.py "$RUNNER_TEMP/$1.p12" "$password" "$RUNNER_TEMP/$1.pem" | tee /dev/stderr | tail -1; }
           set -o pipefail; a=$(key test); b=$(TEST_KEY= key spare); TEST_KEY= key stranger; echo "PAGES_KEY=$a" >> "$GITHUB_ENV"; echo "SPARE_KEY=$b" >> "$GITHUB_ENV"
           { echo "KEYSTORE=$RUNNER_TEMP/test.p12"; echo "KEYSTORE_PASSWORD=$password"; echo "JAVA_HOME=$JAVA_HOME_17_X64"; } >> "$GITHUB_ENV"
+      - name: Keep the build tools, so they aren't fetched each time
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: tools-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/*', 'android/gradle.properties') }}
+          restore-keys: tools-
       - name: Build
         working-directory: android
         run: sh gradlew --no-daemon -q :app:assembleRelease

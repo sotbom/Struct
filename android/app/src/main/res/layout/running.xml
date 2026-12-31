@@ -14,5 +14,5 @@
         <TextView android:id="@+id/then" style="@android:style/TextAppearance.Material.Notification" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" />
     </LinearLayout>
 
-    <Chronometer android:singleLine="true" android:id="@+id/left" style="@android:style/TextAppearance.Material.Notification.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:countDown="true" android:fontFeatureSettings="tnum" android:textSize="24sp" />
+    <Chronometer android:id="@+id/left" style="@android:style/TextAppearance.Material.Notification.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:countDown="true" android:fontFeatureSettings="tnum" android:textSize="24sp" />
 </LinearLayout>

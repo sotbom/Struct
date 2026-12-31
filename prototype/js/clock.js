@@ -49,4 +49,4 @@ function exampleBar() {
   const on = S.tour < 0 && (!live || !own) && !globalThis.__plain, x = $('#ex'), t = live ? 'Sample plan, not your own' : `Example: ${FULL[wd(TODAY)]} ${plain_(TODAY)}, ${clock(S.now)}`; x.hidden = !on; if (on) { $('span', x).textContent = t; $('button', x).textContent = live ? 'Start my own' : 'Back to now'; } $('#other .fake p').textContent = 'Another app on your phone (simulated)' + (follows() ? '' : `. Example time: ${clock(S.now)}`);
 }
 function backToNow() { quiet(); if (live) return Setup.start(); if (stash) return comeHome(); reset(); toast('Back to the real time.'); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) minute(); }); for (const t of ['focus', 'pageshow']) addEventListener(t, () => minute());
+{ const back = () => { if (!document.hidden && typeof S === 'object') minute(); }; /* it can come before the other scripts are in */ document.addEventListener('visibilitychange', back); for (const t of ['focus', 'pageshow']) addEventListener(t, back); }

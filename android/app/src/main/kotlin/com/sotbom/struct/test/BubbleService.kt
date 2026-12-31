@@ -274,8 +274,8 @@ class BubbleService : Service(), Island.Acts {
             if (prayer != null) c.drawRect(r, Paint().apply { shader = LinearGradient(0f, 0f, r.right, r.bottom, prayer, null, Shader.TileMode.CLAMP) }) else ground(c, r, s, 1f)
             val (gone, end) = if (prayer != null) 0x24ffffff to 0 else s.passed(kind, hue); val x = r.width() * done; c.drawRect(0f, 0f, x, r.bottom, Paint().apply { color = gone }); if (done > 0 && done < 1) edge(c, x, r, r.bottom, end, 1f); if (prayer == null) glow(c, r, s, 1f)
         })
-        // the countdown gets a fixed width for its digits, so that the moon behind it knows where it is
-        val size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, if (tall) 24f else 18f, m); val wide = Paint().apply { textSize = size; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); fontFeatureSettings = "tnum" }.measureText(left(n.until - time()).map { if (it == ':') ':' else '0' }.joinToString("")) / m.density + 4
+        // the countdown gets a fixed width for its digits, so that the moon behind it knows where it is. Android writes 03:45 where the bubble says 3:45
+        val size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, if (tall) 24f else 18f, m); val wide = Paint().apply { textSize = size; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); fontFeatureSettings = "tnum" }.measureText(left(n.until - time()).map { if (it == ':') ':' else '0' }.joinToString("").padStart(5, '0')) / m.density + 4
         if (Build.VERSION.SDK_INT >= 31) setViewLayoutWidth(R.id.left, wide, TypedValue.COMPLEX_UNIT_DIP)
         val mid = 18 + wide / 2; val r = if (tall) 46f else 18.5f; val long = tall && Paint().apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15f, m) }.let { maxOf(it.measureText(about), it.measureText(then ?: "")) } / m.density + 18 > 260 - mid - r
         if (s.seen > 0) setImageViewBitmap(R.id.moon, Painter.sheet(this@BubbleService, mid + r + 31, h) { c, q, d -> moon(c, q.right - mid * d, if (tall) 53 * d else q.bottom / 2, r * d, s, 1f, if (tall) -.52f else 0f, if (tall) .3f else .36f, long, prayer != null) })
