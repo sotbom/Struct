@@ -13,7 +13,7 @@ There is no AI in the app and no account, and the plan is to keep your schedule 
 
 ## Where things stand
 
-On 30 December 2026 the plans are written and the design prototype is at version 18. The finished app isn't built yet. A [test app for Android](android) comes first, with the prototype inside and the bubble working over other apps.
+On 31 December 2026 the plans are written and the design prototype is at version 19. The finished app isn't built yet. A [test app for Android](android) comes first, with the prototype inside and the bubble working over other apps.
 
 The prototype is a web page. To try it, download this repo and open `prototype/index.html` in a browser, best at phone size.
 

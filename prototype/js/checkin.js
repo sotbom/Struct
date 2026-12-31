@@ -47,16 +47,17 @@ function isleTo(size) { if (!I.f) return; // every size: where the name and the 
   isleTick(); I.w.go(w); I.h.go(h); I.r.go(size === 'small' ? 22 : 34); $('.an', isle).inert = size !== 'ask'; isle.setAttribute('aria-expanded', size === 'ask'); isleRun(); if (size === 'big') I.z = setTimeout(() => I.size === 'big' && isleTo('small'), 8000);
 }
 function isleSay(f, roll_) {
-  I.f = f; I.t = performance.now(); isle.style.setProperty('--c', f.k === 'pray' || !f.b ? 'var(--mute)' : hueB(f.b)); isle.dataset.q = f.k === 'pray' ? f.b.key : ''; for (const [q, t] of [['.nm', f.name], ['.ov', f.over], ['.ab', f.about], ['.isn', f.then]]) { const n = $(q, isle); if (n.textContent !== t) { n.textContent = t; if (roll_) roll(n); } }
+  I.f = f; I.t = performance.now(); isle.style.setProperty('--c', f.k === 'pray' || !f.b ? 'var(--mute)' : tone(f.b)); isle.dataset.q = f.k === 'pray' ? f.b.key : ''; for (const [q, t] of [['.nm', f.name], ['.ov', f.over], ['.ab', f.about], ['.isn', f.then]]) { const n = $(q, isle); if (n.textContent !== t) { n.textContent = t; if (roll_) roll(n); } }
   isle.setAttribute('aria-label', `${f.name}. ${f.about} ${f.then}`); $('.an', isle).innerHTML = f.k === 'pray' ? '<button data-f="back">I’m back</button>' : '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; isleTick();
 }
 function isleIn(f, size = 'big') { // out of a dot, or from one task to the next without closing
   const up = I.size !== ''; note.hidden = true; isleSay(f, up); if (!up) { for (const k of 'whr') I[k].set(k === 'r' ? 13 : 26); I.x.set(0); I.y.set(0); isle.className = 'dot'; paintIsle(); isle.style.visibility = 'visible'; mv(isle, [{ opacity: 0 }, { opacity: 1 }], 240, null); } const me = run; if (up || calm()) return isleTo(size); I.size = 'dot'; setTimeout(() => me === run && I.size === 'dot' && isleTo(size), 260);
 }
-async function isleOut() { clearTimeout(I.z); note.hidden = true; if (!I.size) return; I.size = ''; I.y.go(-(I.h.x + 40)); isleRun(); }
+const isleTop = () => -(Math.max(I.h.x, I.h.to) + 40); // out of sight, also when it is still growing
+async function isleOut() { clearTimeout(I.z); note.hidden = true; if (!I.size) return; I.size = ''; I.y.go(isleTop()); isleRun(); }
 async function isleBack() { other.classList.remove('ask'); await hideSheet(card); if (I.f) isleIn(I.f, 'small'); }
 function isleAway() { // swiped: up it goes, and there it is in the notifications
-  const f = I.f; I.size = ''; clearTimeout(I.z); I.y.go(-(I.h.x + 40)); I.x.go(0); isleRun(); note.innerHTML = `<small>In your notifications</small><button><i class="mk" style="--c:${f.k === 'pray' ? 'var(--mute)' : hueB(f.b)}"></i><span><b>${esc(f.name)}</b><small>${esc(f.about)}</small></span><b class="ck num"></b></button>`; note.className = f.k; note.hidden = false; mv(note, [{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], 470, '--settle', calm() ? 0 : 200); isleTick(); fire('swiped');
+  const f = I.f; I.size = ''; clearTimeout(I.z); I.y.go(isleTop()); I.x.go(0); isleRun(); note.innerHTML = `<small>In your notifications</small><button><i class="mk" style="--c:${f.k === 'pray' ? 'var(--mute)' : tone(f.b)}"></i><span><b>${esc(f.name)}</b><small>${esc(f.about)}</small></span><b class="ck num"></b></button>`; note.className = f.k; note.hidden = false; mv(note, [{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], 470, '--settle', calm() ? 0 : 200); isleTick(); fire('swiped');
 }
 note.onclick = () => isleIn(I.f, 'ask');
 { let d = null; isle.onpointerdown = e => { if (e.target.closest('[data-f]')) return; d = { x: e.clientX, y: e.clientY, t: performance.now() }; try { isle.setPointerCapture(e.pointerId); } catch {} };
@@ -87,7 +88,7 @@ function freeCard() { // once, when a break begins
      box   laid over the new box, like { k: 'pray' }                 said  the toast afterwards                                                    */
 function stopCard(until, o = {}) {
   const was = [same_(S.boxes), same_(S.acts)], at = stopOutside('', until).first?.s; [S.boxes, S.acts] = was; // a try, to know where the rest would go
-  const b = cur(), s = S.now, len = until - s, left = b ? r5(b.e - s) : 0, name = o.name || 'Appointment', cut = at != null, W = cut ? b.e - b.s + len : 1, bar = (k, h, t) => `<div class="bx ${k}" style="--c:${hueB(b)};flex:${(h / W).toFixed(3)} 1 0">${h / W > .17 ? t : ''}</div>`; other.classList.add('ask'); hum([20, 60, 20]);
+  const b = cur(), s = S.now, len = until - s, left = b ? r5(b.e - s) : 0, name = o.name || 'Appointment', cut = at != null, W = cut ? b.e - b.s + len : 1, bar = (k, h, t) => `<div class="bx ${k}" style="--c:${tone(b)};flex:${(h / W).toFixed(3)} 1 0">${h / W > .17 ? t : ''}</div>`; other.classList.add('ask'); hum([20, 60, 20]);
   const p = typeof o.p === 'function' ? o.p({ b, left, at }) : o.p ?? (cut ? `${nameOf(b)} pauses here. The other ${dur(left)} starts again at ${clock(at)}.` : `Everything else waits until ${clock(until)}.`);
   const goNow = () => { const q = stopOutside(name, until, o.box); leave(o.said || (q.first ? `The rest starts again at ${clock(q.first.s)}.${workEnd() > finish() + 1e-6 ? ` Your ${S.who ? 'work' : 'day'} now ends at ${clock(workEnd())}.` : ''}` : `${name} until ${clock(until)}.`), 'now'); };
   onCard = { ok: goNow, five: () => { S.now = r5(S.now + 1 / 12); goNow(); } };

@@ -39,7 +39,7 @@ function turnTo(n, h) {
   if (S.who?.w) for (let q = Math.max(n, old + 28); q < n + 28; q++) if (!S.mine?.[q] && !dayPlanned(q)) { dayAnew(q); S.plan[q] = around(S.plan[q], q, S.who); } // the routine stays four weeks ahead
   go(S.tab, null, true, S.day === n && S.tab === 'today' ? d : undefined); toast(`It’s ${FULL[wd(n)]}, ${dname(n)}.`);
 }
-const deepOf_ = A => { const o = {}; for (const a of A) if (a.deep) { const c = task(a.t)?.c || 'slate'; o[c] = (o[c] || 0) + a.e - a.s; } return o; };
+const deepOf_ = A => { const o = {}; for (const a of A) if (a.deep) o[a.t] = (o[a.t] || 0) + a.e - a.s; return o; };
 /* the plan of every day there is. A day nobody has planned yet is empty, or holds only its prayers */
 const plans_ = new WeakSet(), blankDay = n => S.who && n >= TODAY && praying(S.who) ? around([], n, S.who) : [];
 const plansOf = o => { if (plans_.has(o)) return o; const p = new Proxy({ ...o }, { get: (t, k) => typeof k === 'string' && /^-?\d+$/.test(k) ? t[k] ??= blankDay(+k) : t[k] }); plans_.add(p); return p; };

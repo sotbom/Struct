@@ -37,13 +37,13 @@ function rRows(q) {
   const l = q.o.map(x => ({ ...x })); q.parts.forEach(([a, b], i) => l.push({ a, b, n: i ? 'Sleep again' : 'Sleep', k: 'zz', role: 'zz' + i })); l.sort((x, y) => x.a - y.a);
   return l.flatMap((x, i) => { const y = l[i + 1], g = y ? y.a - x.b : 0; return g >= 30 && x.k !== 'zz' ? [x, { a: x.b, b: y.a, n: `${Rl(g)} free`, k: 'gap', role: 'gap' + i }] : [x]; });
 }
-const rowHtml = x => { const w = isWork(x), k = w ? 'wk' : x.k === 'pray' ? 'pr' : x.k === 'gap' ? 'gp' : 'qt'; return `<li class="rr ${k}" data-r="${x.role}" style="min-height:${Math.round(rTall(x))}px${w ? `;--c:${HUES[colorOf(x)]}` : ''}"><time>${x.k === 'gap' ? '' : Rm(x.a)}</time><div class="${w ? 'bx ' + (x.k === 'deep' ? 'deep' : 'shallow') : 'rq'}"><i></i><span>${esc(x.n)}</span><small>${x.k === 'gap' ? '' : x.k === 'zz' ? 'until ' + Rm(x.b) : Rl(x.b - x.a)}</small></div></li>`; };
+const rowHtml = x => { const w = isWork(x), k = w ? 'wk' : x.k === 'pray' ? 'pr' : x.k === 'gap' ? 'gp' : 'qt'; return `<li class="rr ${k}" data-r="${x.role}" style="min-height:${Math.round(rTall(x))}px${w ? `;--c:${toneN(x.n, HUES[colorOf(x)])}` : ''}"><time>${x.k === 'gap' ? '' : Rm(x.a)}</time><div class="${w ? 'bx ' + (x.k === 'deep' ? 'deep' : 'shallow') : 'rq'}"><i></i><span>${esc(x.n)}</span><small>${x.k === 'gap' ? '' : x.k === 'zz' ? 'until ' + Rm(x.b) : Rl(x.b - x.a)}</small></div></li>`; };
 const rList = q => `<ul class="rl num">${rRows(q).map(rowHtml).join('')}</ul>`;
 const dayCard = (n, who) => { const q = Routine.build(n, who); return `<div class="rcard"><div class="rf num">${factsHtml(q, who)}</div>${rList(q)}</div>`; };
 /* a day as a strip of 24 hours, from midnight to midnight. What crosses midnight shows at both ends */
 function rStrip(q) {
   const cut = (x, k, c) => { const a = ((x.a % 1440) + 1440) % 1440, len = x.b - x.a, bit = (s, l) => `<i class="${k}" data-r="${x.role}" style="left:${(s / 14.4).toFixed(2)}%;width:${(l / 14.4).toFixed(2)}%${c ? ';--c:' + c : ''}"></i>`; return a + len > 1440 ? bit(a, 1440 - a) + bit(0, a + len - 1440) : bit(a, len); };
-  return `<div class="rs" aria-hidden="true">${q.parts.map(([a, b], i) => cut({ a, b, role: 'zz' + i }, 'zz')).join('')}${q.o.map(x => isWork(x) ? cut(x, 'bx ' + (x.k === 'deep' ? 'deep' : 'shallow'), HUES[colorOf(x)]) : cut(x, x.k === 'pray' ? 'pr' : x.role === 'rest' ? 'zz' : 'qt')).join('')}</div>`;
+  return `<div class="rs" aria-hidden="true">${q.parts.map(([a, b], i) => cut({ a, b, role: 'zz' + i }, 'zz')).join('')}${q.o.map(x => isWork(x) ? cut(x, 'bx ' + (x.k === 'deep' ? 'deep' : 'shallow'), toneN(x.n, HUES[colorOf(x)])) : cut(x, x.k === 'pray' ? 'pr' : x.role === 'rest' ? 'zz' : 'qt')).join('')}</div>`;
 }
 
 /* ---------- the screen. A card in the list and the finished day are one thing: its strip unfolds into the rows of the day, and folds back */
