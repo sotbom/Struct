@@ -25,7 +25,7 @@ body{background:var(--sky,var(--soft));grid-template:minmax(0,1fr) auto/minmax(0
 .np-n{left:38px;right:104px;top:9px;font-size:16px;line-height:24px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np.pray .np-n{left:18px}.np-c{right:18px;top:9px;font-size:17px;line-height:24px;font-weight:500}
 .np-t{left:18px;right:18px;top:46px;font-size:14px;line-height:22px;color:#eef3f2;opacity:0;transition:opacity .2s;white-space:nowrap}.np-t p{font-weight:400;margin:0;overflow:hidden;text-overflow:ellipsis}.np-t p:first-child{font-weight:500;color:#fff;font-size:15px}.np-t p:last-child{margin-top:2px}.np.tall .np-t{opacity:1}.np.tall .np-n{font-size:18px;top:16px}.np.tall .np-c{font-size:24px;top:15px}.np.tall .mk{top:21px}
 .np.pray .np-w{background:linear-gradient(135deg,var(--a),var(--b))}.np.pray .np-r{display:none}.np[data-q=F]{--a:#16234a;--b:#7a4a6a}.np[data-q=Z]{--a:#0e4a7a;--b:#17719f}.np[data-q=A]{--a:#6b4a12;--b:#a3611a}.np[data-q=M]{--a:#4a2352;--b:#b0432e}.np[data-q=I]{--a:#0d1533;--b:#2f3470}
-.d-note{inset:0;width:100%;height:100%}.d-note .d-past{stroke:#fff;opacity:.2;stroke-width:2}.np.pray .d-note path{opacity:0}
+.d-note{inset:0;width:100%;height:100%}.d-note .d-past{stroke:#fff;opacity:.2;stroke-width:2}.np.pray .d-note .d-ln{opacity:0}
 /* the turn fades the phone, not the controls */
 :root{view-transition-name:none}#stage{view-transition-name:stage}::view-transition-old(stage),::view-transition-new(stage){animation-duration:var(--turn,.5s);animation-timing-function:ease-in-out}
 @media(min-width:860px){

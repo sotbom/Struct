@@ -92,7 +92,7 @@ const MOONLIGHT = lab([.7, .085, 272]);
 /* what glows in from the right: its color, how strong (0 to 1) and how far down it stands (0 is the top). At night it's moonlight: as strong as the moon's
    face is lit, and only while the moon really is above the horizon. moonlight() gives that share */
 function glow(a, lit = 0) {
-  return a <= -7 ? { c: rgb(MOONLIGHT), o: .125 * lit * cut((-7 - a) / 4), y: .3, air: between(AIR, a) } : { c: between(RAY, a), o: cut((a + 7) / 7), y: .9 - .75 * cut(a / 50), air: between(AIR, a) };
+  return a <= -7 ? { c: rgb(MOONLIGHT), o: .12 * lit * cut((-7 - a) / 4), y: .3, air: between(AIR, a) } : { c: between(RAY, a), o: cut((a + 7) / 7), y: .9 - .75 * cut(a / 50), air: between(AIR, a) };
 }
 
 /* ---------- the moon's real face ---------- */
