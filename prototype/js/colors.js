@@ -14,7 +14,7 @@ function recolor(p, c) {
   if (dyes.has(v)) from = getComputedStyle(app).getPropertyValue(v).trim() || from; // from where it is now
   else { try { CSS.registerProperty({ name: v, syntax: '<color>', inherits: true, initialValue: from }); } catch {} }
   dyes.set(v, p); if (p.id) task(p.id).c = c || undefined; else S.tint[p.n] = c || undefined;
-  const to = hexOf(p); app.style.setProperty(v, to); mv(app, [{ [v]: from }, { [v]: to }], 460, '--settle');
+  const to = hexOf(p); app.classList.add('dyeing'); clearTimeout(dyes.t); dyes.t = setTimeout(() => app.classList.remove('dyeing'), 500); app.style.setProperty(v, to); mv(app, [{ [v]: from }, { [v]: to }], 460, '--settle');
 }
 /* twelve colors, and one outline that goes from the old one to the new one */
 const ringAt = c => { const i = CKEYS.indexOf(c); return i < 0 ? 'opacity:0' : `--x:${i % 6};--y:${Math.floor(i / 6)}`; };

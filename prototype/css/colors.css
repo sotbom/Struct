@@ -1,9 +1,11 @@
 /* picking a color */
-.pal{position:relative;display:grid;grid-template-columns:repeat(6,1fr);margin:4px -4px 6px}.pal button{height:52px;display:grid;place-items:center}.pal button i{width:36px;height:36px;border-radius:12px;background:var(--c);box-shadow:inset 0 0 0 1px light-dark(transparent,rgb(255 255 255/.16));transition:scale .3s var(--move)}.pal [aria-pressed=true] i{scale:.94}
+.pal{position:relative;display:grid;grid-template-columns:repeat(6,1fr);margin:4px 0 6px}.pal button{height:52px;display:grid;place-items:center}.pal button i{width:36px;height:36px;border-radius:12px;background:var(--c);box-shadow:inset 0 0 0 1px light-dark(transparent,rgb(255 255 255/.16));transition:scale .3s var(--move)}.pal [aria-pressed=true] i{scale:.94}
 .pring{position:absolute;left:0;top:0;width:calc(100%/6);height:52px;display:grid;place-items:center;pointer-events:none;transform:translate(calc(var(--x,0)*100%),calc(var(--y,0)*100%));transition:transform .42s var(--move),opacity .2s}.pring::before{content:"";width:46px;height:46px;border-radius:17px;border:2.5px solid var(--ink)}.calm .pring{transition:none}
 .sw.bare{background:none;border:2px dotted var(--mute)}
 .crow{width:100%;min-height:48px}.crow svg{fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.cnow{display:flex;align-items:center;gap:9px;font-weight:600}.cnow .sw{width:20px;height:20px;border-radius:7px}
 .cshow{display:flex;gap:10px;margin-bottom:12px}.cshow .bx{flex:1;height:72px;border-radius:14px;padding:10px 14px;overflow:hidden}.cshow .bx b{display:block;font-weight:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cshow .bx small{color:inherit;opacity:.85}
 .nocol{text-align:center;margin-bottom:6px}#csay{min-height:22px;margin:4px 0 14px}
+/* while a color flows, nothing trails behind it with a fade of its own */
+.dyeing :is(.bx,.sw,.opt){transition-duration:0s!important}
 /* a holiday's name gets a line of its own, in the same height of the header */
 .head.ev{padding-block:4px 2px}.head.ev h1{line-height:27px}.head.ev small{font-size:13px;line-height:16px;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}

@@ -93,7 +93,7 @@ function pageView(wrap) {
   }
   /* now: a dot on the margin and a line across. The line steps aside for the name of the box it crosses */
   function nowLine() {
-    const y = at(S.now), w = PW() - 50, b = S.boxes.find(q => S.now >= q.s && S.now < q.e), n = b && nodes.get(b.id), t = n?._t; nowl.style.transform = `translateY(${num(y)}px)`; const lo = Math.max(0, 9 - y); if (nowl._lo !== lo) nowl.style.setProperty('--lo', (nowl._lo = lo).toFixed(1) + 'px'); /* at 0:00 the word and the dot stay under the page's edge */ let c = 'none', m = null;
+    const y = at(S.now), w = PW() - 50, b = S.boxes.find(q => S.now >= q.s && S.now < q.e), n = b && nodes.get(b.id), t = n?._t; nowl.style.transform = `translateY(${num(y)}px)`; const lo = Math.max(0, 9 - y) - Math.max(0, y + 11 - at(O + 24)); if (nowl._lo !== lo) nowl.style.setProperty('--lo', (nowl._lo = lo).toFixed(1) + 'px'); /* at midnight the word and the dot stay inside the page */ let c = 'none', m = null;
     if (t && t[3] > .4 && y > t[0] + t[1] - 1 && y < t[0] + t[1] + 19 * t[2] + 2) { n._nw ??= n.firstChild.scrollWidth || 0; const e = n.lastChild.textContent ? w - 64 - (kind(b) === 'none' ? 48 : 0) : w, a = Math.min(e, L + n._x + 22 + n._nw * t[2] - 50); m = n; n.style.setProperty('--nw', num(((e < w ? e : w - 64) - 60 - (L + n._x - 36)) / t[2]) + 'px'); c = `translateX(${num(a)}px) scaleX(${((e - a) / w).toFixed(3)})`; }
     if (nowOn !== m) { nowOn?.style.removeProperty('--nw'); nowOn = m; } // a long name ends before the word Now
     const s = t && kind(b) === 'none' && Math.abs(y - t[0] - t[1] - 10) < 24 ? 'translateX(-48px)' : ''; if (nowb.style.transform !== s) nowb.style.transform = s; // clear of Tap to choose
