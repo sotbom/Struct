@@ -1,1 +1,1 @@
-pitch=5 soft=6 damp=5 hollow=5 space=4 pace=5
+pitch=3 soft=9 damp=9 hollow=8 space=4 pace=5

@@ -1,18 +1,43 @@
 # Task sounds in Struct: how to build them
 
-For the session that owns android/ and prototype/. The user chose the wood clacks alone, lower (31 Dec), and is shaping them with six sliders on the page: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX, source page/. Wait for their settings, a line like "Wood: pitch 5, softness 6, damping 5, hollow 5, space 4, pace 5". Nothing here is agreed until then. Based on main at 4ff9103.
+For the session that owns android/ and prototype/. **The sounds are settled (decision 133), 31 December 2026, 09:59 PKT: "Wood: pitch 3, softness 9, damping 9, hollow 8, space 4, pace 5".** The files below are final. The page they chose on: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX (source page/). How the sounds act on a silent phone, in a call and with music is still my suggestion, shown on that page. Based on main at 4ff9103.
+
+**Which release:** the files go into res/raw, so they need a real app update, not a page update. They depend on nothing else, so the next one can carry them, with Sounds.kt and the two switches below. struct_salah has to be there with the Salah checkbox, and struct_wake, struct_ready, struct_errand and struct_habit with the alarms.
 
 ## The files
-`sounds/wood/` holds the final files at the settings in its settings.txt, now my start values. With the user's line: `node make-wood.mjs pitch=5 softness=6 damping=5 hollow=5 space=4 pace=5`. It runs page/synth.js, the same code that the page plays, so the files are what they heard, packed as Ogg Vorbis, mono, 48 kHz, 8 to 30 KB each. `node check-wood.mjs` looks for clipping, clicks and added tones. `round-1/` is what they turned down, don't use it. Don't copy settings.txt. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
+`sounds/wood/`: 12 files, Ogg Vorbis, mono, 48 kHz, 250 KB together. Copy every .ogg into `android/app/src/main/res/raw/`. The names are already valid resource names. Leave settings.txt out.
 
 | File | When |
 | --- | --- |
 | struct_end | a task ends and nothing follows |
 | struct_end_deep, struct_end_shallow, struct_end_break | a task ends and the next begins at the same moment. One file each, so the second sound always comes at the right time |
 | struct_deep, struct_shallow, struct_break | a task begins and nothing ran right before it |
-| struct_salah | 10 minutes before a Salah's time ends (the Salah checkbox session needs this one) |
+| struct_salah | the Salah reminder, see below |
+| struct_wake, struct_ready, struct_errand, struct_habit | the alarms, see alarms/BUILD.md. The knock of struct_wake starts far away and comes closer for 50 seconds, then plays again |
 
-All is worked out from how wood swings. Nothing is sampled.
+All is worked out from how wood swings, nothing is sampled. The page and the files come from the same code, page/synth.js. Unpacked again, the task sounds and the Salah reminder differ from what the page played by 32 to 38 dB less than the sound itself, which is only the packing.
+
+To make them again: `node make-wood.mjs pitch=3 softness=9 damping=9 hollow=8 space=4 pace=5`, then `node make-alarms.mjs page/synth.js OUT` with the same six, and copy its .ogg files over. make-alarms.mjs is alarms/sound/alarms.mjs, unchanged. The files in alarms/sound/ are still at the start settings: don't use those. The pages of alarms/ and settings/ still play the start settings too.
+
+## Measured (measure-wood.py, on the finished files)
+| Sound | Seconds | True peak | Loudest swing under 300 Hz | Loudest 2 s (settings' measure) | Loudest 0.1 s | By ear, dB | On a small speaker, dB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| struct_break | 1.46 | 0.84 | 0.33 | 0.067 | 0.128 | -22.4 | -28.2 |
+| struct_deep | 1.77 | 0.62 | 0.43 | 0.029 | 0.093 | -28.8 | -39.5 |
+| struct_end | 0.52 | 0.64 | 0.39 | 0.066 | 0.126 | -23.6 | -31.8 |
+| struct_end_break | 2.16 | 0.84 | 0.39 | 0.066 | 0.128 | -22.4 | -28.2 |
+| struct_end_deep | 2.47 | 0.64 | 0.43 | 0.043 | 0.126 | -23.6 | -31.8 |
+| struct_end_shallow | 1.26 | 0.84 | 0.39 | 0.070 | 0.134 | -18.9 | -21.6 |
+| struct_errand | 0.59 | 0.79 | 0.37 | 0.060 | 0.124 | -23.7 | -31.4 |
+| struct_habit | 0.33 | 0.67 | 0.34 | 0.059 | 0.110 | -25.0 | -32.9 |
+| struct_ready | 2.25 | 0.84 | 0.39 | 0.075 | 0.136 | -20.2 | -23.2 |
+| struct_salah | 2.08 | 0.84 | 0.39 | 0.072 | 0.160 | -21.2 | -28.6 |
+| struct_shallow | 0.56 | 0.85 | 0.23 | 0.082 | 0.134 | -18.9 | -21.5 |
+| struct_wake | 49.98 | 0.81 | 0.40 | 0.066 | 0.140 | -19.9 | -23.0 |
+
+- **Nothing clips or tears:** true peak at most 0.85 of 1.0, gains only, and every file begins and ends at zero.
+- **On a small speaker the low sounds are soft.** By a rough model of one (little below 650 Hz), struct_deep loses about 11 dB and ends up 18 dB softer than struct_shallow. struct_salah and struct_end lose 7 to 8. The user chose this by ear, so the files stay as chosen, and there are only 2 to 4 dB of room to lift them. Listen on the Redmi with its own speaker. If deep or the reminder gets lost, a higher pitch or less damping helps, not more volume, and that is the user's choice.
+- **Evening out own files (settings/):** its measure, the loudest two seconds, gives the clacks 0.03 to 0.08, because most of those two seconds is silence. So don't compare that number with a song's. By the ear's A curve these clacks are 4 dB softer than the start settings that 0.17 was made for. Use **0.11 in place of 0.17**. Worked out, not heard.
 
 ## Which one plays
 Only in `begin()` in BubbleService.kt, which runs once for each change. Pass it `what`.
@@ -66,7 +91,7 @@ In the bubble's rows in Struct's menu: "Task sounds" and "Salah reminder sound",
 struct_salah, with its own switch. Settled by the user (121, 122): it rings on a silent phone, and Isha's comes 30 minutes before Fajr. So it plays as an alarm (USAGE_ALARM), without the silent and Do Not Disturb checks. salah-checkbox/BUILD.md has the rest, and goes first where the two differ. Not during that Salah's own quiet time, and not in a call.
 
 ## Not checked, and how to
-- The user heard low pitches tear in the third round. The cause was in the files: levels pushed into a rounding step, up to half of the sound was added distortion. Now levels are only turned down, and the part under 420 Hz has a ceiling of its own. Whether the Redmi's speaker rattles at the lowest pitches is still theirs to hear.
+- The user heard low pitches tear in an earlier round. The cause was in those files, too much gain with rounded peaks. They chose these settings after it was gone, on the page. Whether the Redmi's own speaker rattles with them from the app is still theirs to hear.
 - On the emulator: `dumpsys audio` shows each player with its usage and state. Try normal, vibrate, silent, Do Not Disturb, Salah, `cmd audio` or a fake call mode, and two changes within one sound.
 - On the Redmi: with the screen off for an hour, at low battery, with Bluetooth earphones.
 - The sounds are part of the installed app, so they need a real update, not a page update.
