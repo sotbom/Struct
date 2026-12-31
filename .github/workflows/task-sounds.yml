@@ -1,0 +1,19 @@
+name: Task sounds
+# Opens the listening page of task-sounds/ in a real browser and prints pictures into the log.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["task-sounds/**", ".github/workflows/task-sounds.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: sounds-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.63.0 && node look/shots.js
+        working-directory: task-sounds

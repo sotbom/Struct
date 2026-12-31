@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Struct task sounds</title>
+<meta name="claude:search" content="A listening page for the sounds of Struct, a day planning app. A person picks one of three sound sets, Glass, Wood or Water, and taps a moment of the day to hear it: a task ends and deep work, shallow work, a break or nothing follows, and a prayer reminder. A bubble and the drawn notes move along. A short game tests whether the sounds can be told apart without looking.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101617);--soft:light-dark(#f0f3f3,#1c2628);--line:light-dark(#dbe3e4,#2b383a);--ink:light-dark(#16211f,#e9efee);--mute:light-dark(#54625f,#a3b2b0);--now:light-dark(#cc3a17,#ff8263);--on:light-dark(#fff,#2b0d05);--move:cubic-bezier(.25,1.1,.4,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--move:linear(0,0.035,0.12,0.23,0.349,0.466,0.574,0.669,0.75,0.817,0.87,0.912,0.944,0.968,0.985,0.996,1.004,1.008,1.01,1.011,1.011,1.01,1.009,1.007,1.006,1.005,1.004,1.003,1)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--stage:light-dark(#bdb8f2,#38366b)}:root[data-set=wood]{--stage:light-dark(#f0bd74,#5d3f17)}:root[data-set=water]{--stage:light-dark(#6fc7c0,#124f50)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:650;letter-spacing:-.02em}h2{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+small{font-size:14px;color:var(--mute)}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+#stage{background:var(--stage);transition:background-color .6s;padding:22px 16px 18px}
+#stage>*{max-width:520px;margin-inline:auto}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#sky{height:112px;margin-top:14px;display:grid;place-items:start center}
+#isle{position:relative;width:226px;height:44px;border-radius:26px;background:#243135;color:#fff;overflow:hidden;box-shadow:0 6px 20px -4px rgb(0 0 0/.45);transition:width .5s var(--move),height .5s var(--move)}
+#isle.big{width:min(100%,360px);height:104px}#isle.pray{background:linear-gradient(135deg,#6b4a12,#a3611a)}
+#isle>*{position:absolute;inset-inline:20px;transition:opacity .22s}
+#isle .s{top:10px;display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}#isle .s b{margin-inline-start:auto;font-weight:500;font-variant-numeric:tabular-nums}
+#isle .b{top:13px;opacity:0}#isle .b small{display:block;color:#d3dddb;line-height:20px;min-height:20px}#isle .b div{display:flex;align-items:center;gap:9px;font-size:20px;line-height:30px;font-weight:600}#isle .b div b{margin-inline-start:auto;font-size:28px;font-weight:500;font-variant-numeric:tabular-nums}
+#isle.big .s{opacity:0}#isle.big .b{opacity:1}
+i.mk{flex:none;width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 2px #9fc3e8}i.mk.deep{background:#cf9fcc;box-shadow:none}i.mk.rest{box-shadow:none;border:2px dotted #c4d0ce}
+#score{display:block;width:100%;height:132px;overflow:visible}
+#score text{font:600 14px Figtree,system-ui,sans-serif;fill:var(--ink)}#score line{stroke:var(--ink);stroke-linecap:round}#score circle{fill:var(--ink)}#score .e{opacity:.62}
+.play .nt{animation:nt .7s both ease-out;transform-box:fill-box;transform-origin:center}.play .tr{stroke-dasharray:1;animation:tr 1s both ease-out}.play .rg{animation:rg 1s both ease-out;transform-box:fill-box;transform-origin:center}
+.rg{fill:none!important;stroke:var(--ink);opacity:0}
+@keyframes nt{0%{transform:scale(.45);opacity:.3}22%{transform:scale(1.5);opacity:1}100%{transform:none}}@keyframes tr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes rg{0%{transform:scale(1);opacity:.6}100%{transform:scale(4.4);opacity:0}}
+#sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:light-dark(#ffffff73,#00000040);border-radius:20px;padding:4px;margin-top:10px}
+#sets button{min-height:58px;border-radius:16px;text-align:center;font-weight:600;line-height:1.25;transition:background-color .3s}#sets small{display:block;color:inherit;font-weight:400}
+#sets [aria-pressed=true]{background:light-dark(#fff,#0f1718);box-shadow:0 1px 5px rgb(0 0 0/.18)}
+main{max-width:552px;margin-inline:auto;padding:22px 16px 48px;display:grid;gap:34px}
+#list{display:grid;margin-top:8px}
+.mo{display:grid;grid-template-columns:76px minmax(0,1fr) 28px;align-items:center;gap:12px;min-height:66px;padding:9px 0;border-top:1px solid var(--line);width:100%}.mo:first-child{border-top:0}
+.mo span{font-weight:600}.mo small{display:block;font-weight:400}.mo svg.dots{width:76px;height:34px}.mo circle{fill:var(--ink);transition:fill .3s}.mo circle.e{opacity:.45}.mo .none{stroke:var(--mute);stroke-width:2;stroke-dasharray:1 6;stroke-linecap:round}
+.mo .go{fill:var(--mute);transition:fill .3s}.mo[aria-current=true] span{color:var(--now)}.mo[aria-current=true] small{color:var(--mute)}.mo[aria-current=true] :is(.go,circle){fill:var(--now)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pill{min-height:48px;border-radius:16px;background:var(--soft);font-weight:600;text-align:center;padding:0 8px}
+.main{width:100%;min-height:52px;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;margin-top:14px}
+#ans{grid-template-columns:repeat(2,minmax(0,1fr))}#ans button:disabled{opacity:.45;cursor:default}#ans .yes{background:light-dark(#d5efd9,#1f4a2b);opacity:1!important}#ans .no{background:light-dark(#fbdcd3,#5b2718);opacity:1!important}
+#say{min-height:24px;margin-top:12px}
+dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:var(--mute)}
+#err{background:var(--now);color:var(--on);padding:12px 16px;border-radius:14px;margin-top:10px}[hidden]{display:none!important}
+@media(min-width:900px){body{display:grid;grid-template-columns:minmax(380px,46%) minmax(0,1fr)}#stage{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center}#stage>*{width:100%}#stage .top{flex:none}main{margin:0;padding:48px 40px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section id="stage">
+  <div class="top"><h1>Task sounds</h1></div>
+  <div id="sky"><div id="isle"><div class="s"></div><div class="b"></div></div></div>
+  <svg id="score" role="img" aria-label="The notes of the chosen moment"></svg>
+  <div id="sets" role="group" aria-label="Sound set"></div>
+  <p id="err" role="alert" hidden>This browser can’t play these files. Open the page in Chrome.</p>
+</section>
+<main>
+  <section>
+    <h2>Tap a moment to hear it</h2>
+    <p><small>Then switch between Glass, Wood and Water. The same moment plays again in the new set.</small></p>
+    <div id="list"></div>
+    <button class="main" id="all">Play all six</button>
+  </section>
+  <section>
+    <h2>When nothing ran before</h2>
+    <p><small>After free time, or first thing in the day, only the new task’s sound plays.</small></p>
+    <div class="row" id="solo"><button class="pill" data-k="deep">Deep</button><button class="pill" data-k="shallow">Shallow</button><button class="pill" data-k="break">Break</button></div>
+  </section>
+  <section>
+    <h2>Can you tell without looking?</h2>
+    <p><small>Look away, listen, and say what comes next.</small></p>
+    <button class="main" id="ask">Play one</button>
+    <div class="row" id="ans"><button class="pill" data-k="deep" disabled>Deep work</button><button class="pill" data-k="shallow" disabled>Shallow work</button><button class="pill" data-k="break" disabled>A break</button><button class="pill" data-k="free" disabled>Nothing planned</button></div>
+    <p id="say" role="status"></p>
+  </section>
+  <section>
+    <h2>How they would behave in the app</h2>
+    <p><small>My suggestions, open to change.</small></p>
+    <dl>
+      <div><dt>Silent phone, Do Not Disturb and Salah</dt><dd>No sound at all.</dd></div>
+      <div><dt>On a call, or recording a voice message</dt><dd>No sound. Only the bubble and the light buzz.</dd></div>
+      <div><dt>Music is playing</dt><dd>The music gets quieter for a moment, then comes back.</dd></div>
+      <div><dt>During a deep task</dt><dd>Silent until it ends. Only the Salah reminder may sound.</dd></div>
+      <div><dt>Turning them off</dt><dd>One switch for task sounds and one for the Salah reminder, in Struct’s menu. They’re as loud as your notifications. This page is as loud as your media.</dd></div>
+    </dl>
+  </section>
+</main>
+<script src="sounds.js"></script>
+<script>
+{
+const $ = q => document.querySelector(q), root = document.documentElement;
+const SET = { glass: ['Glass', 'soft, ringing'], wood: ['Wood', 'short, dry'], water: ['Water', 'sliding drops'] };
+const clock = m => m >= 60 ? `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}:00` : `${m}:00`;
+/* file, title, words, what was running, what comes, its kind, minutes, line under it, label in the drawing */
+const MO = {
+  deep:    ['end_deep', 'Deep work follows', 'Two steps down, then one long, low sound', 'Small tasks', 'Read a hard book', 'deep', 90, '1hr 30min, until 11:30', 'deep work begins'],
+  shallow: ['end_shallow', 'Shallow work follows', 'Two steps down, then two quick steps up', 'Read a hard book', 'Small tasks', '', 30, '30min, until 12:00', 'shallow work begins'],
+  break:   ['end_break', 'A break follows', 'Two steps down, then a slow sway', 'Small tasks', 'Break', 'rest', 30, '30min, until 12:30', 'break begins'],
+  free:    ['end', 'Nothing follows', 'Only the two steps down', 'Read a hard book', 'Free time', 'rest', 60, 'Until 13:30', ''],
+  none:    ['', 'Nothing follows, in silence', 'The same moment without any sound', 'Read a hard book', 'Free time', 'rest', 60, 'Until 13:30', ''],
+  salah:   ['salah', 'Salah ends in 10 minutes', 'A rising call, twice', 'Small tasks', 'Asr', 'pray', 10, 'Pray before the time ends', 'Salah reminder'],
+};
+let set = 'glass', cur = 'deep', part = 0, ctx, live, bufs = {}, timers = [], turn = 0, quiz = null, right = 0, asked = 0;
+const notes = (k, solo) => { const S = SOUNDS[set], n = S.notes; if (k === 'none') return []; if (k === 'salah') return n.salah.map(x => [...x, 0]); if (k === 'free') return n.end.map(x => [...x, 1]); return solo ? n[k].map(x => [...x, 0]) : [...n.end.map(x => [...x, 1]), ...n[k].map(([t, ...r]) => [t + S.gap, ...r, 0])]; };
+const LO = Math.log2(587.3), HI = Math.log2(1568), up = p => (p - LO) / (HI - LO);
+
+function drawScore(play) {
+  const s = $('#score'), w = s.clientWidth, h = 132, N = notes(cur, part), px = (w - 44) / 3.3, X = t => 16 + t * px, Y = p => 92 - up(p) * 62;
+  const rest = N.filter(n => !n[4]), lab = MO[cur][8], ends = N.some(n => n[4]);
+  s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.classList.toggle('play', !!play);
+  s.innerHTML = N.map(([t, p, a, r, e]) => { const x = X(t), y = Y(p), d = ` style="animation-delay:${t}s"`, len = Math.min(w - 10 - x, 22 + r * 62), R = 3.5 + a * 3.5; return `<g class="${e ? 'e' : ''}"><line class="tr" pathLength="1" x1="${x}" y1="${y}" x2="${x + len}" y2="${y}" stroke-width="2" opacity=".35"${d}/><circle class="rg" cx="${x}" cy="${y}" r="${R}"${d}/><circle class="nt" cx="${x}" cy="${y}" r="${R}"${d}/></g>`; }).join('')
+    + (ends ? `<text class="e" x="8" y="124">task ends</text>` : '') + (lab && rest.length ? `<text x="${X(rest[0][0]) - 8}" y="124">${lab}</text>` : '') + (cur === 'none' ? `<line x1="8" x2="${w - 8}" y1="61" y2="61" stroke-width="3" stroke-dasharray="1 10" opacity=".6"/><text x="8" y="124">no sound</text>` : '');
+}
+function drawIsle(big) {
+  const [, , , was, name, kind, min, about] = MO[cur], el = $('#isle'), pray = kind === 'pray', mk = k => `<i class="mk ${k}"></i>`;
+  if (!big) { el.className = ''; el.querySelector('.s').innerHTML = part ? `${mk('rest')}Free time <b>0:01</b>` : `${mk(was === 'Small tasks' ? '' : 'deep')}${was} <b>${pray ? '24:10' : '0:01'}</b>`; return; }
+  el.querySelector('.b').innerHTML = `<small>${pray ? 'Time is running out' : part ? '' : was + ' has ended'}</small><div>${pray ? '' : mk(kind)}${name}<b>${clock(min)}</b></div><small>${about}</small>`; el.className = 'big' + (pray ? ' pray' : '');
+}
+const mini = k => { const N = notes(k); if (k === 'none') return '<svg class="dots" viewBox="0 0 76 34"><path class="none" d="M4 17h68"/></svg>'; let x = -4, was = 1; return `<svg class="dots" viewBox="0 0 76 34">${N.map(([t, p, a, r, e], i) => { x += i && was !== e ? 15 : i && N[i][0] - N[i - 1][0] > 1 ? 17 : 11; was = e; return `<circle class="${e ? 'e' : ''}" cx="${x}" cy="${29 - up(p) * 24}" r="${k === 'deep' && !e ? 4.6 : 3.4}"/>`; }).join('')}</svg>`; };
+function draw() {
+  root.dataset.set = set;
+  $('#sets').innerHTML = Object.entries(SET).map(([k, [n, w]]) => `<button id="set-${k}" data-s="${k}" aria-pressed="${k === set}">${n}<small>${w}</small></button>`).join('');
+  $('#list').innerHTML = Object.entries(MO).map(([k, m]) => `<button class="mo" id="mo-${k}" data-k="${k}" aria-current="${k === cur && !part}">${mini(k)}<span>${m[1]}<small>${m[2]}</small></span><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path class="go" d="M9 6.6v14.8c0 .9 1 1.4 1.7.9l11-7.4c.6-.4.6-1.4 0-1.8l-11-7.4c-.7-.5-1.7 0-1.7.9z"/></svg></button>`).join('');
+}
+async function sound(file, at = 0) {
+  ctx ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state !== 'running') await ctx.resume();
+  const id = set + '/' + file, bytes = () => Uint8Array.from(atob(SOUNDS[set].files[file]), c => c.charCodeAt(0)).buffer;
+  return bufs[id] ??= await ctx.decodeAudioData(bytes());
+}
+function hush() { timers.forEach(clearTimeout); timers = []; if (live) { const { g, n } = live, t = ctx.currentTime; g.gain.setTargetAtTime(0, t, .03); n.stop(t + .2); live = null; } }
+/* one moment: the sound, the bubble and the drawing start together. Says how long it lasts */
+async function play(k, solo = 0, blind = false) {
+  hush(); const me = ++turn, file = solo ? k : MO[k][0]; let buf;
+  if (file) try { buf = await sound(file); } catch (e) { $('#err').hidden = false; }
+  if (me !== turn) return 0;
+  if (!blind) { cur = k; part = solo; drawIsle(false); drawScore(false); draw(); }
+  const wait = blind ? 0 : 420;
+  timers.push(setTimeout(() => {
+    if (buf) { const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = buf; n.connect(g).connect(ctx.destination); n.start(); live = { n, g }; n.onended = () => { if (live?.n === n) live = null; }; }
+    if (!blind) { drawIsle(true); drawScore(true); }
+  }, wait));
+  return wait + (buf ? buf.duration * 1000 : 1800);
+}
+async function all() {
+  const b = $('#all'), keys = Object.keys(MO); if (b.dataset.on) { stopAll(); hush(); turn++; return; } b.dataset.on = 1; b.textContent = 'Stop';
+  for (const k of keys) { const ms = await play(k); const me = turn; if (!ms) return; await new Promise(r => setTimeout(r, ms + 350)); if (me !== turn || !b.dataset.on) return; } stopAll();
+}
+const stopAll = () => { const b = $('#all'); delete b.dataset.on; b.textContent = 'Play all six'; };
+$('#all').onclick = all;
+$('#list').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k); $('#mo-' + b.dataset.k)?.focus({ preventScroll: true }); } };
+$('#solo').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { stopAll(); play(b.dataset.k, 1); } };
+$('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; stopAll(); quizOff(); set = b.dataset.s; draw(); $('#set-' + set).focus({ preventScroll: true }); play(cur, part); };
+const quizOff = () => { quiz = null; right = asked = 0; $('#ask').textContent = 'Play one'; $('#say').textContent = ''; document.querySelectorAll('#ans button').forEach(b => { b.disabled = true; b.className = 'pill'; }); };
+$('#ask').onclick = () => { stopAll(); if (!quiz) { const k = ['deep', 'shallow', 'break', 'free']; quiz = k[Math.random() * 4 | 0]; document.querySelectorAll('#ans button').forEach(b => { b.disabled = false; b.className = 'pill'; }); $('#say').textContent = ''; $('#ask').textContent = 'Play it again'; } play(quiz, 0, true); };
+$('#ans').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !quiz) return; asked++; const ok = b.dataset.k === quiz; right += ok; document.querySelectorAll('#ans button').forEach(x => { x.disabled = true; if (x.dataset.k === quiz) x.classList.add('yes'); }); if (!ok) b.classList.add('no'); $('#say').textContent = `${ok ? 'Right.' : 'Not this one.'} ${right} of ${asked} so far with ${SET[set][0]}.`; quiz = null; $('#ask').textContent = 'Play another'; };
+draw(); drawIsle(true);
+const fit = new ResizeObserver(() => drawScore(false)); fit.observe($('#stage'));
+globalThis.__t = { play, all, sound, get ctx() { return ctx; }, get set() { return set; } };
+}
+</script>
+</body>
+</html>
