@@ -6,7 +6,7 @@ const vm = require('vm'), J = s => new vm.Script(s).runInContext(dom.getInternal
 const ok = (l, b, m = '') => { console.log(b ? 'ok  ' : 'BAD ', l, b ? '' : m); if (!b) errs.push(l); }, click = s => { const n = typeof s === 'string' ? $(s) : s; if (!n) return errs.push('no ' + s); n.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); }, dye = id => $('#app').style.getPropertyValue('--h-' + id).trim(), H = J('HUES');
 const list = () => $$('#sheet .opt[data-a=p]'), names = () => list().map(n => n.textContent.trim()), pickName = n => click(list().find(q => q.textContent.trim() === n));
 (async () => {
-  await W(50); J("quiet();store('dw-tour','1');reset(9.5);S.tour=-1;go('today','plan',true)"); await W(30);
+  await W(50); J("quiet();lookAround();reset(9.5);S.tour=-1;go('today','plan',true)"); await W(30);
   ok('twelve colors, each with a name', Object.keys(H).length === 12 && J('CKEYS.length') === 12 && J('CKEYS.every(k => HUES[k])'));
   // from a box
   J('editBox(S.boxes[0])'); await W(60); ok('the box has a row for its color', /Color\s*Blue/.test(txt('#sheet .crow')), txt('#sheet')); click('#sheet [data-a=col]'); await W(60);

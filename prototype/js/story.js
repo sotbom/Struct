@@ -82,15 +82,17 @@ async function scene(i, dir) {
   if (!live) { part(ans, val(s.a) || '', dir); part(foot, val(s.f) || '', dir); ticks(); pieces('line'); if (!s.free) Light.to(...lightAt(), { k: s.big ? 2.6 : 1, now: dir === 0 }); if (Q.to !== full()) curtain(full()); s.enter?.(); return; }
   /* live: the page gets ready under the curtain first */
   measure(); const setH = () => app.style.setProperty('--ch', liveH + 'px'), stays = wasLive && s.see && S.tab === 'today' && S.sub.today === 'plan' && page && !s.fresh; stays ? glideMain(setH) : setH();
-  if (s.see) { if (!stays) { S.at = val(s.see); S.whole = false; go('today', 'plan', true); } else { if (dir < 0) page.sync(); look_(val(s.see)); } } s.under?.(); part(ans, '', dir); part(foot, '', dir);
+  if (s.see) { if (!stays) { S.at = val(s.see); S.whole = false; go('today', 'plan', true); } else if (dir < 0) page.sync(); } s.under?.(); part(ans, '', dir); part(foot, '', dir);
   if (s.see && !wasLive) { page_(false); landed = () => me === turn_ && page_(true); pieces('page'); setTimeout(() => landed && me === turn_ && (landed(), landed = null), 900); } else page_(true);
-  const o = curtain(liveH); s.enter?.(); s.demo && s.see ? Light.to(...onPage(val(s.see) + .4)) : hop(); await Promise.race([o, wait(700)]); if (me !== turn_) return; demo();
+  const o = curtain(liveH); s.enter?.();
+  if (stays) { await wait(60); if (me !== turn_) return; if (look_(val(s.see))) { hop(); await wait(calm() ? 0 : 480); if (me !== turn_) return; } } // the page first takes its new height, which would stop a scroll that has begun
+  s.demo && s.see ? Light.to(...onPage(val(s.see) + .4)) : hop(); await Promise.race([o, wait(700)]); if (me !== turn_) return; demo();
 }
 /* aside, beside the clock. It goes out here and comes up there, so it never crosses the words */
 let hopT = 0, auto = false, autoT = 0, entry = null; // auto: the app is doing it for them, so nothing needs showing
  const hop = () => { clearTimeout(hopT); Light.away(); const me = turn_; hopT = setTimeout(() => on && live && me === turn_ && !Light.on && Light.to(...park(), { k: .55 }), 200); };
 const measure = () => { row.style.top = words.offsetTop + words.offsetHeight + 'px'; return liveH = row.offsetTop + row.offsetHeight; }, fit = () => { const was = liveH; if (measure() === was) return; glideMain(() => app.style.setProperty('--ch', liveH + 'px')); curtain(liveH); };
-const look_ = h => { const P = $('#page', pane), g = page?.geometry(); if (P && g && !g.whole) P.scrollTo({ top: Math.max(0, g.at(h) - g.H * .3), behavior: calm() ? 'auto' : 'smooth' }); };
+const look_ = h => { const P = $('#page', pane), g = page?.geometry(); if (!P || !g || g.whole) return false; const y = Math.max(0, Math.min(g.T - g.H, g.at(h) - g.H * .3)), far = Math.abs(y - P.scrollTop) > 30; P.scrollTo({ top: y, behavior: calm() ? 'auto' : 'smooth' }); return far; };
 /* the light shows what to do until the person does something themselves. When nothing happens for a while, it shows it again */
 function demo(after = 0) { clearTimeout(idleT); const s = cur_(), me = turn_; if (auto) return; idleT = setTimeout(() => { if (auto || me !== turn_ || !live || !s.demo || hands) return; Light.loop(ok => s.demo(() => ok() && me === turn_), 1500); }, after); }
 app.addEventListener('pointerdown', e => { if (!on || !live || R.contains(e.target)) return; hands = 1; Light.still(); clearTimeout(idleT); hop(); }, true);
