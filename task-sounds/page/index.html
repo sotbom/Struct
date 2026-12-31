@@ -37,7 +37,7 @@ i.mk{flex:none;width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 2
 #sets button{min-height:58px;border-radius:16px;text-align:center;font-weight:600;line-height:1.25;transition:background-color .3s}#sets small{display:block;color:inherit;font-weight:400;font-size:13px;line-height:1.2}
 #sets [aria-pressed=true]{background:light-dark(#fff,#0f1718);box-shadow:0 1px 5px rgb(0 0 0/.18)}
 #pitch{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:0 12px;margin-top:6px}
-.pl{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;min-height:44px;padding-inline:4px}.pl label{flex:none;font-weight:600;font-size:17px}.pl b{display:inline-block;min-width:1.25em;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}.pl small{color:inherit;line-height:1.2;flex:1}
+.pl{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;height:46px;padding-inline:4px}.pl label{flex:none;font-weight:600;font-size:17px}.pl b{display:inline-block;min-width:1.25em;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}.pl small{color:inherit;line-height:1.2;flex:1}
 #lower,#higher{width:44px;height:44px;border-radius:50%;background:light-dark(#ffffff8c,#00000045);font-size:26px;line-height:1;text-align:center;font-weight:500}#pitch button:disabled{opacity:.35;cursor:default}
 #p{appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:pan-y}#p::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-webkit-slider-thumb{appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}#p::-moz-range-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}
 #back{flex:none;align-self:center;min-height:44px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:600;background:light-dark(#ffffff8c,#00000045)}
@@ -189,7 +189,7 @@ $('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) retu
 let soon;
 function tune(n, now) {
   n = Math.max(1, Math.min(12, n)); if (n === pitch && !now) return; pitch = n; $('#p').value = n; $('#num').textContent = n; $('#lower').disabled = n === 1; $('#higher').disabled = n === 12; $('#back').hidden = n === START;
-  $('#hint').textContent = n <= WEAK ? 'thin on a small phone speaker' : n === START ? 'where I’d start' : n === HEARD ? 'as high as last time' : n < HEARD ? 'lower than last time' : 'higher than last time'; if (now) return;
+  $('#hint').textContent = n <= WEAK ? 'thin on a phone' : n === START ? 'where I’d start' : n === HEARD ? 'as high as last time' : n < HEARD ? 'lower than last time' : 'higher than last time'; if (now) return;
   stopAll(); ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 160);
 }
 $('#p').oninput = e => tune(+e.target.value); $('#lower').onclick = () => tune(pitch - 1); $('#higher').onclick = () => tune(pitch + 1); $('#back').onclick = () => { tune(START); $('#p').focus({ preventScroll: true }); };
