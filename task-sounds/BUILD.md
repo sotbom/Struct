@@ -1,9 +1,9 @@
 # Task sounds in Struct: how to build them
 
-For the session that owns android/ and prototype/. The user picks the set first (page: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX, source page/index.html). Nothing here is agreed until then. Based on main at 4ff9103.
+For the session that owns android/ and prototype/. The user chose the wood clacks alone, lower (31 Dec, 08:22 PKT), and is trying pitches. Wait for their number. The user picks the set first (page: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX, source page/index.html). Nothing here is agreed until then. Based on main at 4ff9103.
 
 ## The files
-`sounds/<shore|courtyard|duff|wood>/` (second round, 31 Dec: sea, wind, a fountain, a duff and dry wood, because the user wants no bells or piano): Ogg Vorbis, mono, 48 kHz, 8 to 40 KB each, at most 3.8 seconds. `round-1/` is what they turned down, don't use it. On the page courtyard is called Yard. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
+`sounds/wood/` holds the final files at one pitch, now 5, my suggestion. With the user's number: `python3 make.py wood NUMBER`, which makes the same files that the page plays at that number. A half step like 4.5 works too. Ogg Vorbis, mono, 48 kHz, 8 to 26 KB each, at most 2.6 seconds. `round-1/` is what they turned down, don't use it. Copy the chosen folder into `android/app/src/main/res/raw/`. The names are already valid resource names.
 
 | File | When |
 | --- | --- |

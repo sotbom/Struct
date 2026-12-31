@@ -36,11 +36,11 @@ i.mk{flex:none;width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 2
 #sets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:light-dark(#ffffff73,#00000040);border-radius:20px;padding:4px}
 #sets button{min-height:58px;border-radius:16px;text-align:center;font-weight:600;line-height:1.25;transition:background-color .3s}#sets small{display:block;color:inherit;font-weight:400;font-size:13px;line-height:1.2}
 #sets [aria-pressed=true]{background:light-dark(#fff,#0f1718);box-shadow:0 1px 5px rgb(0 0 0/.18)}
-#pitch{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:2px 10px;margin-top:10px}
-#pitch label{text-align:center;line-height:1.2}#pitch label span{font-weight:600;font-size:17px}#pitch b{display:inline-block;min-width:1.3em;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}#pitch small{display:block;color:inherit;font-size:13px;min-height:16px}
-#lower,#higher{width:48px;height:48px;border-radius:50%;background:light-dark(#ffffff8c,#00000045);font-size:26px;line-height:1;text-align:center;font-weight:500}#pitch button:disabled{opacity:.35;cursor:default}
-#p{grid-column:1/-1;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:pan-y}#p::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-webkit-slider-thumb{appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}#p::-moz-range-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}
-#back{grid-column:1/-1;justify-self:center;min-height:40px;padding:0 18px;border-radius:14px;font-weight:600;background:light-dark(#ffffff8c,#00000045)}#back[hidden]{display:block!important;visibility:hidden}
+#pitch{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:0 12px;margin-top:6px}
+.pl{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;min-height:44px;padding-inline:4px}.pl label{flex:none;font-weight:600;font-size:17px}.pl b{display:inline-block;min-width:1.25em;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}.pl small{color:inherit;line-height:1.2;flex:1}
+#lower,#higher{width:44px;height:44px;border-radius:50%;background:light-dark(#ffffff8c,#00000045);font-size:26px;line-height:1;text-align:center;font-weight:500}#pitch button:disabled{opacity:.35;cursor:default}
+#p{appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:pan-y}#p::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-webkit-slider-thumb{appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}#p::-moz-range-track{height:8px;border-radius:4px;background:light-dark(#ffffff8c,#00000045)}#p::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid var(--stage)}
+#back{flex:none;align-self:center;min-height:44px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:600;background:light-dark(#ffffff8c,#00000045)}
 main{max-width:552px;margin-inline:auto;padding:22px 16px 48px;display:grid;gap:34px}
 #list{display:grid;margin-top:8px}
 .mo{display:grid;grid-template-columns:76px minmax(0,1fr) 28px;align-items:center;gap:12px;min-height:66px;padding:9px 0;border-top:1px solid var(--line);width:100%}.mo:first-child{border-top:0}
@@ -65,7 +65,7 @@ dl{margin:12px 0 0;display:grid;gap:12px}dt{font-weight:600}dd{margin:0;color:va
   <p id="err" role="alert" hidden>This sound didn’t load. Check your connection and tap again, or open the page in Chrome.</p>
 </section>
 <div id="bar"><div id="sets" role="group" aria-label="Sound set"></div>
-  <div id="pitch"><button id="lower" aria-label="Lower pitch">−</button><label for="p"><span>Pitch <b id="num">5</b></span><small id="hint"></small></label><button id="higher" aria-label="Higher pitch">+</button><input id="p" type="range" min="1" max="12" step="1" value="5" aria-describedby="hint"><button id="back" hidden>Back to 5</button></div></div>
+  <div id="pitch"><div class="pl"><label for="p">Pitch <b id="num">5</b></label><small id="hint"></small><button id="back" hidden>Back to 5</button></div><button id="lower" aria-label="Lower pitch">−</button><input id="p" type="range" min="1" max="12" step="1" value="5" aria-describedby="hint"><button id="higher" aria-label="Higher pitch">+</button></div></div>
 </div>
 <main>
   <section>
@@ -189,7 +189,7 @@ $('#sets').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) retu
 let soon;
 function tune(n, now) {
   n = Math.max(1, Math.min(12, n)); if (n === pitch && !now) return; pitch = n; $('#p').value = n; $('#num').textContent = n; $('#lower').disabled = n === 1; $('#higher').disabled = n === 12; $('#back').hidden = n === START;
-  $('#hint').textContent = n <= WEAK ? 'thin on a small phone speaker' : n === START ? 'where I’d start' : n === HEARD ? 'what you heard last time' : n < HEARD ? 'lower than last time' : 'higher than last time'; if (now) return;
+  $('#hint').textContent = n <= WEAK ? 'thin on a small phone speaker' : n === START ? 'where I’d start' : n === HEARD ? 'as high as last time' : n < HEARD ? 'lower than last time' : 'higher than last time'; if (now) return;
   stopAll(); ahead(); clearTimeout(soon); soon = setTimeout(() => play(cur, part), 160);
 }
 $('#p').oninput = e => tune(+e.target.value); $('#lower').onclick = () => tune(pitch - 1); $('#higher').onclick = () => tune(pitch + 1); $('#back').onclick = () => { tune(START); $('#p').focus({ preventScroll: true }); };
