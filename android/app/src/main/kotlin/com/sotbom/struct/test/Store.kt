@@ -43,15 +43,14 @@ class Store(c: Context) {
     var sounds: Boolean get() = p.getBoolean("sounds", true); set(v) = p.edit().putBoolean("sounds", v).apply()
 
     private fun json(t: String?) = t?.let { runCatching { JSONObject(it) }.getOrNull() }
-    fun days(): Days = example?.let { Days.example(it.first, it.second) } ?: Days.read(json(day), ticks = json(ticks))
+    private val base = c.applicationContext
+    fun days(): Days = example?.let { Days.example(it.first, it.second) } ?: Choice.rules(base).let { Days.read(json(day), ticks = json(ticks)) }
 
     /* ---------- the checkbox of each Salah ---------- */
     /** ticks, what was put off and one reminder, for one day. They go at the next Fajr */
     var ticks: String? get() = p.getString("ticks", null); set(v) = p.edit().putString("ticks", v).commit().let { }
     /** counts every change that the bubble made, so that the page knows when to look, and an older copy of the day can't undo it */
     var turn: Int get() = p.getInt("turn", 0); set(v) = p.edit().putInt("turn", v).commit().let { }
-    /** does the reminder of a Salah make a sound? */
-    val chimes get() = json(day)?.optInt("chime", 1) != 0
 
     /** A new copy of the days from the page. Last night's Isha stays with it until Fajr, also when the page was closed over night */
     fun take(t: String) {
@@ -137,7 +136,7 @@ class Store(c: Context) {
                 "later" -> "$at, $n" to "You put it off."
                 "remind" -> "$at, $n" to "A reminder is set for ${clock(o.optLong("for"))}."
                 "call" -> "$at, $n" to (if (o.optInt("last") == 1) "The last reminder came" else "The reminder you asked for came") + (if (o.optLong("late") > 5000) ", ${o.getLong("late") / 1000} seconds late" else " on time") + (o.optString("mute").let { if (it == "") ", with its sound." else ", without a sound: $it." })
-                "sound" -> "$at, sound" to (mapOf("end" to "A task ended", "end_deep" to "A task ended, deep work began", "end_shallow" to "A task ended, a light one began", "end_break" to "A task ended, a break began", "deep" to "Deep work began", "shallow" to "A light task began", "break" to "A break began")[n] ?: n) + (o.optString("mute").let { if (it == "") "." else ". Without a sound: $it." })
+                "sound" -> "$at, sound" to (mapOf("end" to "A task ended", "end_deep" to "A task ended, deep work began", "end_shallow" to "A task ended, a light one began", "end_break" to "A task ended, a break began", "deep" to "Deep work began", "shallow" to "A light task began", "break" to "A break began", "adhaan" to "The adhaan")[n] ?: n) + (o.optString("mute").let { if (it == "") "." else ". Without a sound: $it." })
                 "quiet" -> "$at, silent" to "For $n. Alarms still ring."
                 "loud" -> "$at, sound is back" to "As the phone had it before."
                 "noquiet" -> "$at, not silent" to "Do Not Disturb isn’t allowed for Struct."

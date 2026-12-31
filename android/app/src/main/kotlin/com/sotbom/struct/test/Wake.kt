@@ -58,7 +58,7 @@ class WakeService : Service() {
     private fun ring(b: Bell) {
         now?.let { if (it.key != b.key) Bells.answer(this, it, "miss") }; me = this; now = b; Bells.ringing(this, b); front(b)
         @SuppressLint("WakelockTimeout") if (lock == null) lock = service<PowerManager>().newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "struct:wake").apply { acquire(6 * 60_000L) }
-        val mute = Ring.wake(this); shake(true); Bells.add(this, "rang", b, "mute" to (mute ?: ""), "locked" to service<KeyguardManager>().isKeyguardLocked)
+        val mute = Ring.sound(this, "wake"); shake(true); Bells.add(this, "rang", b, "mute" to (mute ?: ""), "s" to Ring.what, "locked" to service<KeyguardManager>().isKeyguardLocked)
         if (Settings.canDrawOverlays(this)) runCatching { startActivity(Intent(this, WakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } // while you use the phone, Android would only show the notification
         hand.removeCallbacks(rest); hand.postDelayed(rest, 250_000); listener?.invoke()
     }
@@ -138,7 +138,7 @@ class WakeActivity : Activity() {
 
     /** up: the light is there, and what comes first */
     private fun up() {
-        val q = b ?: return; done = true; Buzz.play(this, "20,40,30"); WakeService.up(); sky.morning(); val t = System.currentTimeMillis()
+        val q = b ?: return; done = true; Buzz.play(this, "20,40,30"); WakeService.up(); sky.morning(); hand.postDelayed({ if (done) finish() }, 120_000); val t = System.currentTimeMillis()
         val locked = service<KeyguardManager>().isKeyguardLocked; val today = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).toLocalDate().toString()
         val next = if (locked || !Bells.unlocked(this) || q.id == Bells.TEST) emptyList() else Store(this).days().boxes.filter { it.day == today && it.end > t + 5 * 60_000 }.take(3) // your day stays behind the lock
         val rang = Bells.log(this).lastOrNull { it.optString("k") == "rang" }; val late = rang?.let { it.getLong("at") - it.getLong("due") } ?: 0; val proof = "It rang " + (if (late < 5000) "on time" else "${late / 1000} seconds late") + (if (rang?.optBoolean("locked") == true) ", with your phone locked." else ". Try it once more with your phone locked.")

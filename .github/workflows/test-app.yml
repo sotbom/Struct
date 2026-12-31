@@ -119,7 +119,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [design, pages, day, sky, salah, bells]
+        part: [design, pages, day, sky, salah, bells, settings]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -150,6 +150,9 @@ jobs:
       - name: Let every alarm ring on it
         if: matrix.part == 'bells'
         run: node android/check/bells.mjs out/*.apk
+      - name: Try Settings and an own sound on it
+        if: matrix.part == 'settings'
+        run: node android/check/settings.mjs out/*.apk
       - name: Try its clock, coming from the released version
         if: always() && matrix.part == 'day'
         run: |

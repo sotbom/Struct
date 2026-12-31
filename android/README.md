@@ -41,7 +41,9 @@ The page works out when each alarm calls, for 120 days ahead, by the rules in `p
 
 ## Sounds
 
-All sounds are dry wood, worked out from how wood swings. They stand in `res/raw` as `struct_NAME.ogg`. `Now.sound()` in `Day.kt` says which one a moment has: a task that ends, one that begins, or both in one file, so the second always comes at the right time. They play only within a minute of the change and only if the phone isn't on silent, in Do Not Disturb, in a call or recording. `Ring.kt` plays them, each from a choice, so that a file of your own can take its place later.
+All sounds are dry wood, worked out from how wood swings. They stand in `res/raw` as `struct_NAME.ogg`. `Now.sound()` in `Day.kt` says which one a moment has: a task that ends, one that begins, or both in one file, so the second always comes at the right time. They play only within a minute of the change and only if the phone isn't on silent, in Do Not Disturb, in a call or recording. `Ring.kt` plays them, by what you chose in Settings: the wood, a part of a file of your own, or nothing.
+
+The page hands every choice over with `Shell.choices`, and `Choice.kt` keeps it where it can be read before the first unlock, with a copy of each file. Android's own picker opens for a file, so that needs no permission, and the copy never leaves the phone. A file that is gone, damaged or doesn't begin within two seconds gives way to the wood, and behind that stands the phone's own alarm sound.
 
 How loud they are is one number for the Salah reminder and one for tasks, 0 to 200%. `Ring.open()` is the only place that uses it. Up to 100% the player turns the sound down. Past that `Loud.kt` makes louder files on the phone, once, when you let go of the slider: the deep part steps back, the loudest knocks get a push, and a limiter keeps them from tearing. The sums are those of `prototype/js/loud.js`, and `PUSH` belongs to these sound files: new sounds need new numbers. If a louder file is missing or damaged, the normal one plays. With earphones it stays at 100%.
 

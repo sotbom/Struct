@@ -19,6 +19,9 @@ import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.net.Uri
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -110,7 +113,7 @@ class DesignActivity : Activity() {
         w.isHapticFeedbackEnabled = false
         w.setOnLongClickListener { w.hitTestResult.type != WebView.HitTestResult.EDIT_TEXT_TYPE }
         w.addJavascriptInterface(Shell(), "Shell")
-        w.webViewClient = Local()
+        w.webViewClient = Local(); w.webChromeClient = Files(); w.settings.mediaPlaybackRequiresUserGesture = false
         frame.addView(w, FrameLayout.LayoutParams(MATCH, MATCH))
         w.loadUrl("$HOME/index.html")
         web = w
@@ -136,8 +139,13 @@ class DesignActivity : Activity() {
         @JavascriptInterface fun seen() { Store(this@DesignActivity).asked = true }
         @JavascriptInterface fun allow(id: String) = runOnUiThread { Steps.open(this@DesignActivity, id) }
         @JavascriptInterface fun turn(on: Boolean) = runOnUiThread { BubbleService.switch(this@DesignActivity, on) }
-        /** how loud: alarms and Salah, and tasks, 0 to 200 */
-        @JavascriptInterface fun volume(al: Int, ta: Int) = Loud.set(this@DesignActivity, al, ta)
+        /** the sounds, how loud they are, and the rules, as Settings has them */
+        @JavascriptInterface fun choices(json: String) = runOnUiThread { Choice.take(this@DesignActivity, json) }
+        /* a file of your own comes in pieces and is kept in the app. It never goes anywhere else */
+        @JavascriptInterface fun files(): String = Choice.files(this@DesignActivity)
+        @JavascriptInterface fun file(id: String, first: Boolean, last: Boolean, data: String): String = Choice.part(this@DesignActivity, id, first, last, data)
+        @JavascriptInterface fun drop(id: String) = Choice.drop(this@DesignActivity, id)
+        @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
         @JavascriptInterface fun pull(kind: String, percent: Int): String = Ring.pull(this@DesignActivity, if (kind == Loud.TASK) Loud.TASK else Loud.ALARM, percent.coerceIn(0, 200))
         @JavascriptInterface fun pulled() = Ring.pulled(this@DesignActivity)
         /** the alarms for the next 120 days, and back: what was answered, and the page's own list if it was lost */
@@ -148,8 +156,6 @@ class DesignActivity : Activity() {
         @JavascriptInterface fun tryWake() = runOnUiThread { Bells.test(this@DesignActivity) }
         @JavascriptInterface fun inClock(h: Int, m: Int, name: String) = runOnUiThread { runCatching { startActivity(Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, h).putExtra(AlarmClock.EXTRA_MINUTES, m).putExtra(AlarmClock.EXTRA_MESSAGE, name).putExtra(AlarmClock.EXTRA_DAYS, ArrayList((1..7).toList())).putExtra(AlarmClock.EXTRA_SKIP_UI, false)) }.onFailure { tell("shellNoClock") } }
         @JavascriptInterface fun sounds(on: Boolean) { Store(this@DesignActivity).sounds = on }
-        /** plays a sound to hear it, and says why if it can't */
-        @JavascriptInterface fun hear(name: String): String = if (!name.matches(Regex("[a-z_]{1,20}"))) "" else (if (name in listOf(Ring.SALAH, "wake", "ready", "errand", "habit")) Ring.alarm(this@DesignActivity, name) else Ring.task(this@DesignActivity, name)) ?: ""
         @JavascriptInterface fun hush() = Ring.stop(this@DesignActivity)
         @JavascriptInterface fun example(kind: String) = runOnUiThread { BubbleService.example(this@DesignActivity, kind) }
         /* the design's own pages: they say that they opened well, or what went wrong */
@@ -172,6 +178,16 @@ class DesignActivity : Activity() {
         window.insetsController?.setSystemBarsAppearance(light, APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS)
     }
 
+    /** Settings asks for an audio file: Android's own picker opens, which needs no permission */
+    private inner class Files : WebChromeClient() {
+        override fun onShowFileChooser(view: WebView, done: ValueCallback<Array<Uri>>, how: FileChooserParams): Boolean {
+            chosen?.onReceiveValue(null); chosen = done; val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg"))
+            return runCatching { startActivityForResult(i, 21); true }.getOrElse { chosen = null; done.onReceiveValue(null); true }
+        }
+    }
+    private var chosen: ValueCallback<Array<Uri>>? = null
+    @Deprecated("Deprecated in Java") override fun onActivityResult(code: Int, result: Int, data: Intent?) { @Suppress("DEPRECATION") super.onActivityResult(code, result, data); if (code == 21) { chosen?.onReceiveValue(data?.data?.takeIf { result == RESULT_OK }?.let { arrayOf(it) }); chosen = null } }
+
     private inner class Local : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 
@@ -192,7 +208,11 @@ class DesignActivity : Activity() {
             val f = File(r, path.removePrefix("prototype/")).canonicalFile; require(f.path.startsWith(r.canonicalPath + File.separator)); return f.inputStream()
         }
 
+        /** the page plays the same wood sounds, to try them */
+        @SuppressLint("DiscouragedApi") private fun wood(name: String) = resources.getIdentifier("struct_${name.filter { it.isLetter() || it == '_' }}", "raw", packageName).let { require(it != 0); resources.openRawResource(it) }
+
         private fun file(path: String): WebResourceResponse {
+            if (path.startsWith("prototype/sound/")) return WebResourceResponse("audio/ogg", null, 200, "OK", mapOf("Cache-Control" to "no-store"), wood(path.substringAfterLast('/').substringBefore('.')))
             val type = when (path.substringAfterLast('.')) {
                 "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "woff2" -> "font/woff2"; "svg" -> "image/svg+xml"
                 else -> "application/octet-stream"

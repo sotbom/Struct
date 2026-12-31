@@ -30,9 +30,10 @@ class Bell(val id: String, val n: Int, val i: Int, val k: String, val name: Stri
     fun most(t: Long) = min(180, max(0, ((end - t) / 60_000).toInt()))
     fun choices(t: Long) = (if (wake) listOf(5, 10, 15) else listOf(5, 10, 15, 20, 30)).filter { t + it * 60_000L <= end - if (wake) 5 * 60_000L else 0 }
     /** minutes until it calls once more when nobody answers. 0: it leaves it at that */
-    val more get() = when (k) { "wake" -> 5; "ready" -> 3; "do" -> 10; else -> 0 }
+    val more get() = when (k) { "wake" -> pause; "ready" -> 3; "do" -> 10; else -> 0 }
     /** the sound's name, without its struct_ */
     val sound get() = if (k == "do") "errand" else k
+    companion object { /** a rule in Settings: 5 or 10 minutes */ @Volatile var pause = 5 }
     val color get() = Days.color(when (k) { "wake" -> "indigo"; "ready" -> "ochre"; "do" -> "teal"; else -> "green" })
 }
 
@@ -50,7 +51,7 @@ object Bells {
 
     /** every moment that is still to come or waits for an answer. What was answered since the page last looked is already taken into account */
     fun all(c: Context): List<Bell> {
-        val o = json(p(c).getString("hand", null)); val out = ArrayList<Bell>(); val said = list(c, "said").groupBy { "${it.getString("id")} ${it.getInt("n")} ${it.getInt("i")}" }
+        Choice.rules(c); val o = json(p(c).getString("hand", null)); val out = ArrayList<Bell>(); val said = list(c, "said").groupBy { "${it.getString("id")} ${it.getInt("n")} ${it.getInt("i")}" }
         if (o != null) { val a = o.getJSONArray("alarms").objects().associateBy { it.getString("id") }
             for (m in o.getJSONArray("moments").objects()) runCatching {
                 val x = a[m.getString("id")] ?: return@runCatching; val d = LocalDate.parse(m.getString("d"))

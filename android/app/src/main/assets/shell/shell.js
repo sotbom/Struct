@@ -26,6 +26,7 @@
       if (I.size === 'ask') { isleTo('small'); return true; } leave('', 'plan'); return true;
     }
     if (shown(sheet)) { const x = $('[data-a=x]', sheet); x ? x.click() : escape(); return true; }
+    if (typeof Prefs === 'object' && Prefs.isOpen()) { Prefs.back(); return true; }
     const b = backToScrolling(); if (b) { b.click(); return true; }
     if ($('#app').classList.contains('touring')) return false;
     const tab = $('#tabs [aria-current=page]'); if (tab && tab.dataset.t !== 'today') { $('#tabs [data-t=today]').click(); return true; }
@@ -41,7 +42,7 @@
   }, 700));
   let hands = 0; for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { hands = performance.now(); }, true);
   /* may the page be opened anew? free: nothing of yours would go. yours: there is something. busy: you're in the middle of it */
-  window.shellFree = () => !fine || S.tour >= 0 || inHand() || shown($('#rout')) || hands && performance.now() - hands < 1500 ? 'busy' : first_ === made() ? 'free' : 'yours';
+  window.shellFree = () => !fine || S.tour >= 0 || inHand() || typeof Prefs === 'object' && Prefs.isOpen() || shown($('#rout')) || hands && performance.now() - hands < 1500 ? 'busy' : first_ === made() ? 'free' : 'yours';
   window.shellNew = () => setTimeout(() => toast('The design is updated.'), 500);
 
   /* the light of the hour, before the page has drawn anything */
@@ -52,14 +53,14 @@
   let lit = '', later_ = 0; const light = window.shellLight = () => { cancelAnimationFrame(later_); later_ = requestAnimationFrame(() => {
     if (typeof SKY === 'undefined' || !SKY.on || !SKY.li) { const c = rgb(getComputedStyle($('#app')).backgroundColor), k = JSON.stringify({ top: c, low: c }); if (k !== lit) Shell.look(lit = k); return; }
     if (document.documentElement.dataset.look !== (SKY.li.dark ? 'dark' : 'light')) return; // half way into a turn. It comes back once the page has its new colors
-    const over = [...document.querySelectorAll('.full.on:not(.clear),#other.on')].filter(n => !n.inert).at(-1), g = SKY.ray, li = SKY.li, s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n), low = rgb(over ? getComputedStyle(over).backgroundColor : getComputedStyle($('#tabs')).backgroundColor), d = $('#dome');
+    const over = [...document.querySelectorAll('.full.on:not(.clear),#other.on,#prefs.on')].filter(n => !n.inert).at(-1), g = SKY.ray, li = SKY.li, s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n), low = rgb(over ? getComputedStyle(over).backgroundColor : getComputedStyle($('#tabs')).backgroundColor), d = $('#dome');
     const k = JSON.stringify({ top: over ? low : li.c.sky, low, ...(over ? {} : { g: g.c, gc: rgb(`rgb(${v('--gc')})`), gw: rgb(`rgb(${v('--gw')})`), o: +v('--go'), y: g.y, w: d.clientWidth, h: d.clientHeight }), ms: SKY.busy ? SKY.turn : 240 }); if (k.replace(/"ms".*/, '') === lit.replace(/"ms".*/, '')) return; Shell.look(lit = k); }); };
 
   addEventListener('DOMContentLoaded', () => {
     const app = $('#app'), look = light, plan = () => Shell.planning(!!$('#pane .armed'));
     look(); plan();
     const scrim = $('#scrim'), sheet = $('#sheet'); let dim_ = 0; new MutationObserver(() => { const o = +scrim.style.opacity || 0; if (o !== dim_) Shell.dim(dim_ = o, ...rgb(getComputedStyle(sheet).backgroundColor)); }).observe(scrim, { attributes: true, attributeFilter: ['style'] }); // a sheet darkens the page, so the strips go along
-    new MutationObserver(look).observe(document.documentElement, { attributes: true }); for (const n of document.querySelectorAll('.full,#other')) new MutationObserver(look).observe(n, { attributes: true, attributeFilter: ['class', 'inert'] });
+    new MutationObserver(look).observe(document.documentElement, { attributes: true }); for (const n of document.querySelectorAll('.full,#other,#prefs')) new MutationObserver(look).observe(n, { attributes: true, attributeFilter: ['class', 'inert'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => requestAnimationFrame(look));
     new MutationObserver(plan).observe($('#pane'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   });
@@ -73,10 +74,10 @@
   const copy = () => {
     const days = {}; for (let n = TODAY; n < TODAY + AHEAD; n++) days[iso(n)] = (n in S.plan ? S.plan[n] : blankDay(n)).filter(b => b.e > b.s).map(b => ({ s: m2(b.s), e: m2(b.e), i: b.id, n: nameOf(b), k: kind(b), c: hueB(b), f: +!!fixed_(b), ...(b.from ? { from: b.from } : {}), ...(b.k === 'pray' ? { a: m2(b.at), w: S.who.walk, ...(boxOn() ? pray_(b, n) : {}) } : {}) })).sort((a, b) => a.s - b.s);
     if (boxOn() && S.night) days[iso(TODAY)]?.unshift({ s: m2(S.night.s), e: m2(S.night.e), i: 'night', n: S.night.n, k: 'pray', c: '', f: 1, a: m2(S.night.at), w: 0, q: 'I0', o: m2(endsAt(S.night)) });
-    return { box: +boxOn(), chime: +(S.who?.chime !== false), days, tasks: TASKS.filter(t => !t.rest).map(t => ({ id: t.id, n: t.n, c: hue(t), d: +!!t.deep, m: +!!t.mine })) };
+    return { box: +boxOn(), days, tasks: TASKS.filter(t => !t.rest).map(t => ({ id: t.id, n: t.n, c: hue(t), d: +!!t.deep, m: +!!t.mine })) };
   };
   const seen = (c, d) => JSON.stringify((c.days[d] || []).filter(b => b.i !== 'night' && (d !== iso(TODAY) || b.e > S.now * 60)).map(b => [b.s, b.e, b.n, b.k])), differ = (a, b) => Object.keys(a.days).some(d => d >= iso(TODAY) && b.days[d] && seen(a, d) !== seen(b, d));
-  let base = null, held = null, said = '', sun = '', told_ = false;
+  let base = null, held = null, said = '', sun = '';
   const bar = on => { let n = $('#keep'); if (!on) return n?.remove(); if (n) return; n = document.createElement('div'); n.id = 'keep'; n.setAttribute('role', 'status'); n.innerHTML = '<span>The bubble follows the plan you had before Struct closed.</span><button>Use this page</button>'; $('#ex').after(n); $('button', n).onclick = () => { follow(); toast('The bubble follows this page now.'); }; };
   const follow = () => { held = null; bar(false); base = copy(); send(base); };
   /* What the bubble changed comes back here: a tick, a prayer that ended early, the task that goes on. turn counts these changes. A copy of the day with an
@@ -105,7 +106,6 @@
   function feed() {
     if (typeof S === 'undefined') return;
     if (typeof SKY === 'object' && SKY.P) { const k = JSON.stringify({ on: SKY.on, line: SKY.line, lat: SKY.P.lat, lng: SKY.P.lng, still: calm() }); if (k !== sun) Shell.sky(sun = k); } // the bubble works out the light by itself, so it needs only the place
-    if (typeof volTell === 'function' && !told_) { told_ = true; volTell(); }
     if (!mine()) return; turnIn(); bellsIn(); const c = copy();
     if (!base) { try { held = JSON.parse(Shell.held() || 'null'); } catch { held = null; } if (held && !(JSON.parse(seen(held, iso(TODAY))).length && differ(held, c))) held = null; base = c; } // the first look after the page opened
     if (held && !differ(held, c)) held = null;
@@ -119,32 +119,28 @@
   addEventListener('visibilitychange', () => { if (!document.hidden) { steps(); later(); } }); addEventListener('DOMContentLoaded', () => setTimeout(feed, 600)); setInterval(() => { if (!document.hidden) feed(); }, 5000);
   window.shellSaid = later; window.shellPrayed = () => { if (!held && mine() && prayerOn()) { backNow(); later(); } }; window.shellNow = () => { if (mine()) go('today', 'now'); };
 
-  /* its switches, in the menu and once by itself */
-  const heard = n => { const w = Shell.hear(n); if (w) toast(`It’s on. You can’t hear it now, because ${w.replace(' was ', ' is ').replace('you were', 'you’re')}.`); }; addEventListener('click', e => { if (e.target.closest?.('[data-a=chm]') && S.who?.chime !== false) heard('salah'); }); // the reminder's own switch stands with the Salah times
+  /* its switches, once by itself. After that they stand in Settings */
   let up = false; const state = () => JSON.parse(Shell.bubble());
-  const steps = window.shellSteps = () => { if (up && sheetOpen() && $('#sheet .bub')) bubbleSheet(); };
+  const steps = window.shellSteps = () => { if (up && sheetOpen() && $('#sheet .bub')) bubbleSheet(); if (typeof Prefs === 'object' && Prefs.isOpen()) Prefs.fresh(); };
   function bubbleSheet() {
     const q = state(), ok = q.steps.filter(s => s.id !== 'quiet').every(s => s.on !== false); up = true;
-    openSheet(top_('The bubble', 'Your running task and the time left, over any app', '') + `<div class="stack bub">${q.steps.map(s => `<div class="row sp"><span class="f">${s.name}${s.on ? '' : `<small style="display:block">${s.about}</small>`}</span>${s.on ? '<b class="pill" style="background:none;display:grid;place-items:center" aria-label="On">✓</b>' : `<button class="pill" data-a="al" data-v="${s.id}">${s.on === null ? 'Open' : 'Allow'}</button>`}</div>`).join('')}${q.on ? swRow('Task sounds', 'When a task ends or begins. A silent phone stays silent', 'snd', q.sounds) : ''}${q.on && q.sounds && typeof volRow === 'function' ? volRow('ta', 'How loud they are') : ''}</div>
+    openSheet(top_('The bubble', 'Your running task and the time left, over any app', '') + `<div class="stack bub">${q.steps.map(s => `<div class="row sp"><span class="f">${s.name}${s.on ? '' : `<small style="display:block">${s.about}</small>`}</span>${s.on ? '<b class="pill" style="background:none;display:grid;place-items:center" aria-label="On">✓</b>' : `<button class="pill" data-a="al" data-v="${s.id}">${s.on === null ? 'Open' : 'Allow'}</button>`}</div>`).join('')}</div>
       <div class="row" style="margin-top:18px">${q.on ? '<button class="btn f" data-a="off">Switch off</button>' : ''}<button class="btn f${q.on ? '' : ''}" data-a="ex">Show me</button>${q.on ? '' : '<button class="btn go f" data-a="on">Switch on</button>'}</div>${q.on && ok ? '' : `<p class="s" style="margin:12px 2px 0">${q.on ? 'It’s on, and works fully once these are allowed.' : 'It opens when a task begins, and moves to your notifications when you swipe it.'}</p>`}`, {
-      al: x => Shell.allow(x.dataset.v), snd: x => { const on = !state().sounds; Shell.sounds(on); setTimeout(bubbleSheet, 60); if (on) heard('end_deep'); }, on: () => { Shell.turn(true); feed(); setTimeout(() => { const s = state().steps[0]; bubbleSheet(); if (!s.on) Shell.allow('over'); }, 150); }, off: () => { Shell.turn(false); setTimeout(bubbleSheet, 150); },
-      ex: () => { if (!state().steps[0].on) return Shell.allow('over'); closeSheet(); Shell.example('task'); toast('An example, for two minutes. Swipe it up, or tap it.'); }, bye: () => { up = false; } }); if (typeof volWire === 'function') volWire($('#sheet'), bubbleSheet);
+      al: x => Shell.allow(x.dataset.v), on: () => { Shell.turn(true); feed(); setTimeout(() => { const s = state().steps[0]; bubbleSheet(); if (!s.on) Shell.allow('over'); }, 150); }, off: () => { Shell.turn(false); setTimeout(bubbleSheet, 150); },
+      ex: () => { if (!state().steps[0].on) return Shell.allow('over'); closeSheet(); Shell.example('task'); toast('An example, for two minutes. Swipe it up, or tap it.'); }, bye: () => { up = false; } });
   }
-  window.bubbleRow = () => { const q = state(), no = q.on && q.steps.some(s => s.on === false); return `<div class="row sp" style="margin-top:8px"><span class="f">Bubble${no ? '<small style="display:block">Something is still to allow</small>' : ''}</span><button class="pill" data-a="bub">${q.on ? 'On' : 'Set up'}</button></div>`; };
-  window.bubbleActs = { bub: bubbleSheet };
 
   /* ---------- alarms: the app rings them. Here is whether they can be trusted ---------- */
-  addEventListener('DOMContentLoaded', () => { if (typeof asPlay === 'function') { window.asPlay = k => { if (AR.sound) Shell.hear(k); }; window.asStop = () => Shell.hush(); } }); // the page's scripts come after this one
   const need = q => q.steps.filter(s => s.on === false), trusts = () => JSON.parse(Shell.trust()), hhmm = ms => { const d = new Date(ms); return clock(d.getHours() + d.getMinutes() / 60); };
   window.shellTrustNote = () => { const l = need(trusts()); return l.length ? `<b style="font-weight:600;color:var(--time)">${l.length === 1 ? esc(l[0].name) + ' is' : l.length + ' things are'} still to allow</b>` : ''; };
   let open_ = false, seenLog = false;
   window.shellTrust = () => {
     const q = trusts(), t = q.test, soon = q.soon > Date.now(), w = S.alarms.filter(a => a.on && a.k === 'wake').map(a => Alarms.next(a, alNow(), AC)).filter(Boolean).sort((a, b) => a.t - b.t)[0], at = w && (Math.round(w.t) + 10) % AD, was = +(store('dw-clockat') ?? -1), moved = w && was >= 0 ? Math.abs(at - was) : 0; open_ = true;
     openSheet(top_('Will it ring?', need(q).length ? 'Allow these, then try it once' : 'Try it once, with your phone locked', 'Close') + `<div class="stack bub tru">${q.steps.map(s => `<div class="row sp"><span class="f">${s.name}${s.on ? '' : `<small style="display:block">${s.about}</small>`}</span>${s.on ? '<b class="pill" style="background:none;display:grid;place-items:center" aria-label="On">✓</b>' : `<button class="pill" data-a="al" data-v="${s.id}">${s.on === null ? 'Open' : s.id === 'volume' ? 'Turn up' : 'Allow'}</button>`}</div>`).join('')}</div>
-      <h3 class="gh" style="margin-top:18px"><b>A real test</b></h3><p style="margin:4px 0 10px">${soon ? `It rings at ${hhmm(q.soon)}. Lock your phone now and put it down.` : t ? `The last test rang ${t.late < 5000 ? 'on time' : Math.round(t.late / 1000) + ' seconds late'}, at ${hhmm(t.at)}${t.locked ? ', with your phone locked' : '. Your phone wasn’t locked, so try it once more'}.${t.mute ? ` It made no sound: ${esc(t.mute)}.` : ''}` : 'It rings in one minute. Lock your phone and put it down. It should light up and knock by itself.'}</p><button class="btn${t || soon ? '' : ' go'} wide" data-a="try">${soon ? 'Start again' : 'Ring in one minute'}</button><div style="height:16px"></div>${typeof volRow === 'function' ? volRow('al', 'How loud alarms are') : ''}
+      <h3 class="gh" style="margin-top:18px"><b>A real test</b></h3><p style="margin:4px 0 10px">${soon ? `It rings at ${hhmm(q.soon)}. Lock your phone now and put it down.` : t ? `The last test rang ${t.late < 5000 ? 'on time' : Math.round(t.late / 1000) + ' seconds late'}, at ${hhmm(t.at)}${t.locked ? ', with your phone locked' : '. Your phone wasn’t locked, so try it once more'}.${t.mute ? ` It made no sound: ${esc(t.mute)}.` : ''}` : 'It rings in one minute. Lock your phone and put it down. It should light up and knock by itself.'}</p><button class="btn${t || soon ? '' : ' go'} wide" data-a="try">${soon ? 'Start again' : 'Ring in one minute'}</button>
       ${w ? `<h3 class="gh" style="margin-top:20px"><b>A second one, to be safe</b></h3><p style="margin:4px 0 10px">${moved >= 10 ? `The one in your phone’s Clock stands at ${alClock(was)}, but ${alClock(at)} would fit now.` : was >= 0 ? `You set one in your phone’s Clock at ${alClock(was)}. It stays at that time.` : `Until this has woken you for some mornings, keep one in your phone’s own Clock, ten minutes later. It stays at that time, so it doesn’t move with Fajr.`}</p><button class="btn wide" data-a="clk">Set ${alClock(at)} in my Clock</button>` : ''}
       ${q.log.length ? `<h3 class="gh" style="margin-top:20px"><b>What happened</b></h3><div class="stack">${q.log.map(([a, b]) => `<p style="margin:0"><b style="font-weight:600">${esc(a)}</b><br><span class="s">${esc(b)}</span></p>`).join('')}</div>` : ''}`, {
-      al: x => { Shell.allow(x.dataset.v); if (x.dataset.v === 'volume') setTimeout(shellTrust, 500); }, try: () => { Shell.tryWake(); setTimeout(shellTrust, 200); }, clk: () => { store('dw-clockat', at); Shell.inClock(Math.floor(at / 60), at % 60, w.a.n); }, bye: () => { open_ = false; if (S.sub.today === 'alarms' && S.tab === 'today' && !inHand()) again(); } }); if (typeof volWire === 'function') volWire($('#sheet'), shellTrust);
+      al: x => { Shell.allow(x.dataset.v); if (x.dataset.v === 'volume') setTimeout(shellTrust, 500); }, try: () => { Shell.tryWake(); setTimeout(shellTrust, 200); }, clk: () => { store('dw-clockat', at); Shell.inClock(Math.floor(at / 60), at % 60, w.a.n); }, bye: () => { open_ = false; if (S.sub.today === 'alarms' && S.tab === 'today' && !inHand()) again(); } });
   };
   window.shellNoClock = () => toast('Your phone’s Clock didn’t open. Set it there by hand.');
   addEventListener('visibilitychange', () => { if (!document.hidden && open_ && sheetOpen() && $('#sheet .tru')) shellTrust(); });

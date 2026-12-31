@@ -95,7 +95,9 @@ class Days(val boxes: List<Box>, val prayers: List<Box> = emptyList(), val ticks
     companion object {
         const val NEAR = 10 * 60_000L; const val BYE = 60_000L; const val NEAR_END = 30 * 60_000L
         /** how long before its end the last reminder comes. Isha's comes 30 minutes before Fajr, for whoever is asleep */
-        fun last(p: Box) = if (p.prayer.startsWith("I")) NEAR_END else NEAR
+        fun last(p: Box) = if (p.prayer.startsWith("I")) NEAR_END else near
+        /** a rule in Settings: 10, 15, 20 or 30 minutes */
+        @Volatile var near = NEAR
         private val HUES = mapOf("blue" to 0xff1f65a8, "plum" to 0xff9a4795, "teal" to 0xff0b7270, "ochre" to 0xff8a5a00, "indigo" to 0xff5f59c2, "pink" to 0xffb0346b, "green" to 0xff3d6e2c, "slate" to 0xff566a7a)
         fun color(c: String?): Int = HUES[c]?.toInt() ?: runCatching { Color.parseColor(c!!) }.getOrDefault(0)
 

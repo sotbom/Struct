@@ -2,13 +2,8 @@
    A wake-up fills the screen. Everything else comes in the one bubble, with its own answers. In the installed app Kotlin does both, by the same rules */
 const AR = { on: null, wait: [], T: 0, stop: null, sound: true, vol: 1 };
 
-/* ---------- the sound: files made of dry wood ---------- */
-const AS = { ctx: null, buf: {}, src: null };
-const asCtx = () => { AS.ctx ??= new (globalThis.AudioContext || webkitAudioContext)(); if (AS.ctx.state === 'suspended') AS.ctx.resume?.(); return AS.ctx; };
-async function asLoad(k) { if (AS.buf[k]) return AS.buf[k]; const b = await (await fetch(`sound/${k}.mp3`)).arrayBuffer(); return AS.buf[k] = await asCtx().decodeAudioData(b); }
-function asPlay(k, loop) { asStop(); if (!AR.sound) return; const me = AS.me = {}; asLoad(k).then(b => { if (AS.me !== me) return; const c = asCtx(), s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = !!loop; s.connect(g).connect(c.destination); s.start(); AS.src = [s, g]; }).catch(() => {}); }
-function asStop(slow = .25) { AS.me = null; const q = AS.src; AS.src = null; if (!q) return; const c = AS.ctx, [s, g] = q; try { g.gain.setValueAtTime(1, c.currentTime); g.gain.linearRampToValueAtTime(0, c.currentTime + slow); s.stop(c.currentTime + slow + .02); } catch {} }
-app.addEventListener('pointerdown', () => { try { asCtx(); } catch {} }, true);
+/* ---------- the sound: whatever Settings says for this kind ---------- */
+let asPlay = (k, loop) => { if (AR.sound) sndPlay([k], { loop, rise: k === 'wake' && fileOf(k) ? RISE : 0 }); }, asStop = (slow = .25) => sndStop(slow * 1000); Alarms.CALL.wake.again = SET.rule.again;
 
 /* ---------- waking up ----------
    The sky of that very minute, tonight's real moon while it's dark, and the light of dawn that comes up slowly from below. The time, what it is for, and how long
@@ -96,7 +91,7 @@ function alHand(days = 120) {
 /* what was answered in the app while this page was closed: { id, n, i, how: done | later | skip | miss, at, t }. at: minutes after midnight of day n, t: when it comes again */
 function alTake(l) { for (const q of l) { const a = S.alarms.find(x => x.id === q.id); if (!a) continue; a.put = null; a.did ??= {}; if (q.how === 'done') { if (!Alarms.isDone(a, q.n, q.i)) (a.did[q.n] ??= []).push([q.i, q.at, q.early ? 1 : 0]); } else if (q.how === 'later') a.put = { i: q.i, n: q.n, t: q.n * AD + q.t }; else if (q.how === 'skip') a.off = { ...a.off, [q.n]: 1 }; } alSweep(); alKeep(); if (S.tab === 'today' && S.sub.today === 'alarms' && !inHand()) again(); }
 /* the plan, the routine or the city can change after an alarm was set. Then the moments are worked out again */
-const alKey = () => { let k = TODAY + JSON.stringify([S.who, S.alarms]); for (let n = TODAY - 1; n < TODAY + 9; n++) for (const b of S.plan[n] || []) k += `${b.s},${b.e},${b.t},${b.n},${b.k};`; return k; };
+const alKey = () => { let k = TODAY + JSON.stringify([S.who, S.alarms, SET.rule]); for (let n = TODAY - 1; n < TODAY + 9; n++) for (const b of S.plan[n] || []) k += `${b.s},${b.e},${b.t},${b.n},${b.k};`; return k; };
 setInterval(() => { if (!document.hidden && follows() && own && alKey() !== AR.key) alPlan(); }, 5000);
 function alPlan() { // one timer, for the next moment. In the app the phone rings, and this page only tells it when
   clearTimeout(AR.T); if (!follows() || !own) return; AR.key = alKey(); if (globalThis.Shell?.alarms) return Shell.alarms(JSON.stringify(alHand())); const now = alNow(), l = Alarms.coming(S.alarms, now, AC).filter(q => !q.ride); if (!l.length) return; const sec = device(), ms = (l[0].t - now) * 6e4 - sec.getSeconds() * 1000 - sec.getMilliseconds(); AR.T = setTimeout(() => { if (ms > 2e7) return alPlan(); const t = l[0].t, due = l.filter(q => q.t === t); if (AR.on || S.tour >= 0) return setTimeout(alPlan, 30000); alCall(due, { done: r => alAnswer(due, t, r) }); }, Math.max(0, Math.min(2.1e7, ms)));

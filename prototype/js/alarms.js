@@ -12,7 +12,7 @@
      d      minutes before (-) or after (+)      e with a Salah: once its time set aside is over
 
    Every time here is one number: minutes from the midnight that begins day 0. Days are the app's own. Everything it needs to know about the day comes from a
-   context C: { salah, times(n), jumuah(n), sun(n), boxes(n), sleep(n) }, so the phone can work it out alone, with the app closed */
+   context C: { loud: nothing waits for deep work, salah, times(n), jumuah(n), sun(n), boxes(n), sleep(n) }, so the phone can work it out alone, with the app closed */
 const Alarms = (() => {
 const DAY = 1440, wd_ = n => ((n + 3) % 7 + 7) % 7, KEYS = ['F', 'Z', 'A', 'M', 'I'], NAMES = { F: 'Fajr', Z: 'Zuhr', A: 'Asr', M: 'Maghrib', I: 'Isha' };
 const up1 = m => Math.ceil(m - 1e-6);
@@ -53,7 +53,7 @@ function goal(a, i, n, C) {
    A wake-up and getting ready ring at their time, whatever runs. An errand and a habit wait for the end of deep work. Salah is never interrupted, by anything.
    When waiting would make it too late, it comes just before instead. One that you set to ring anyway only waits for Salah */
 function moment(a, i, n, C) {
-  const t0 = place(a.at[i], n, C); if (t0 === null) return null; const end = limit(a, i, n, C), hard = a.k === 'wake' || a.k === 'ready' || a.loud; let t = t0, why = null;
+  const t0 = place(a.at[i], n, C); if (t0 === null) return null; const end = limit(a, i, n, C), hard = a.k === 'wake' || a.k === 'ready' || a.loud || C.loud; let t = t0, why = null;
   if (rides(a, a.at[i], C)) { const b = C.boxes(n).find(b => b.key === a.at[i].a && b.k === 'pray'); return { t: b ? b.s : t0, t0, end, ride: a.at[i].a, why: null }; }
   if (a.k !== 'wake') { const all = [...C.boxes(n), ...C.boxes(n + 1)].filter(b => b.k === 'pray' || !hard && b.k === 'deep').sort((x, y) => x.s - y.s);
     for (let z = 0; z < 6; z++) { const b = all.find(b => b.s <= t && b.e > t); if (!b) break; if (b.e <= end - 5) { t = b.e; why = { how: 'after', n: b.n, pray: b.k === 'pray' }; continue; } if (z === 0 || b.s > t0 - 180) { t = Math.min(t0, b.s - 5); why = { how: 'before', n: b.n, pray: b.k === 'pray' }; } break; } }

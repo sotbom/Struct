@@ -4,10 +4,10 @@
    then it is gone: no history, no count, no score.
    S.remind: { key, at }, the one reminder you asked for after "I'll pray later".
    S.ticks: { F, Z, A, M, I } with the hour it was ticked. S.later: prayers put off, by box id. S.night: last
-   night's Isha, because the page may turn a little before Fajr. S.who.box and S.who.chime are off only when they are false */
+   night's Isha, because the page may turn a little before Fajr. S.who.box is off only when it is false */
 S.ticks = {}; S.later = {}; S.night = null; S.remind = null;
 const TE = 1e-6, NEAR_ = .5, UNDO = 4500, boxOn = () => praying(S.who) && S.who.box !== false;
-const lastOf = p => p.key[0] === 'I' ? .5 : 1 / 6, min_ = h => Math.floor(h * 60 + 1e-6) / 60 - 1e-9, put_ = (s, e, t, deep, more) => ({ ...box(s, e, t, deep), s, e, ...more }); // how long before its end the last reminder comes. min_: a whole minute, never later than it is
+const lastOf = p => p.key[0] === 'I' ? .5 : SET.rule.last / 60, min_ = h => Math.floor(h * 60 + 1e-6) / 60 - 1e-9, put_ = (s, e, t, deep, more) => ({ ...box(s, e, t, deep), s, e, ...more }); // how long before its end the last reminder comes. min_: a whole minute, never later than it is
 const salahs = () => (S.night ? [S.night] : []).concat((S.plan[TODAY] || []).filter(b => b.k === 'pray' && !b.extra)).sort((a, b) => a.s - b.s);
 /* when its time ends. Fajr: sunrise. Zuhr: when Asr begins, by the school you chose. Asr: sunset. Maghrib: when Isha begins. Isha: Fajr, which
    is the owner's choice of 31 December 2026. It is never later than the next adhaan on the page, so two can't be open at once */
@@ -102,9 +102,8 @@ function isleSync(how) {
   isleTo(how === 'stay' || !how ? same ? I.size : first : how);
 }
 
-/* ---------- the sound of a Salah reminder. In the app it rings as an alarm, so a silent phone lets it through. A stand-in until the sounds are chosen ---------- */
-function chime() { hum([30, 90, 30]); if (S.who?.chime === false) return;
-  try { const c = chime.c ??= new (globalThis.AudioContext || webkitAudioContext)(), t = c.currentTime + .03; c.resume?.(); if (chime.b) { const n = c.createBufferSource(); n.buffer = chime.b; n.connect(c.destination); return n.start(); } [[587.33, 0], [739.99, .22], [880, .44]].forEach(([f, d]) => { for (const [m, v] of [[1, .16], [2, .035]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * m; o.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(v, t + d + .02); g.gain.exponentialRampToValueAtTime(.0004, t + d + 1.7); o.start(t + d); o.stop(t + d + 1.8); } }); } catch {} }
+/* ---------- the sound of a Salah reminder. In the app it rings as an alarm, so a silent phone lets it through. Which sound it is stands in Settings ---------- */
+function chime(k = S.remind && S.now >= S.remind.at - TE ? 'call' : 'last') { hum([30, 90, 30]); sndPlay([k]); } // the one you asked for, or the last one
 
 /* ---------- the same checkbox in the app: on the day's page, in Now, and in the sheet of each Salah ---------- */
 const ringOf = b => b.k === 'pray' && S.day === TODAY && boxOn() && b.s <= S.now + TE ? stageOf(salahs().find(p => p.key === b.key) || b) : '';

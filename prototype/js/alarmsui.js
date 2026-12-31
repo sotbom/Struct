@@ -9,7 +9,7 @@ const AD = Alarms.DAY, alId = () => 'a' + Date.now().toString(36) + Math.random(
 /* ---------- what the rules may know about the day ---------- */
 const alPlace = () => Sun.place(praying(S.who) ? S.who.city : null, (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })(), zone(TODAY)), alSleeps = new Map();
 const AC = {
-  get salah() { return praying(S.who); }, times: n => Routine.times(n, S.who.city, S.who.asr), jumuah: n => Routine.prayers(n, S.who).Z.at,
+  get salah() { return praying(S.who); }, get loud() { return !SET.rule.wait; }, times: n => Routine.times(n, S.who.city, S.who.asr), jumuah: n => Routine.prayers(n, S.who).Z.at,
   sun: n => { const d = Sun.day(n, alPlace(), zone(n)); return { rise: d.rise * 60, set: d.set * 60 }; },
   boxes: n => (S.plan[n] || []).map(b => ({ s: Math.round(n * AD + b.s * 60), e: Math.round(n * AD + b.e * 60), n: nameOf(b), k: kind(b), rest: kind(b) === 'rest', key: b.key })),
   sleep: n => { const w = S.who, k = n + JSON.stringify(w || 0); if (alSleeps.has(k)) return alSleeps.get(k); let bed = 1380, up = 480; if (w?.w) { const q = Routine.build(n, w), y = Routine.build(n - 1, w); if (q.sleep) bed = q.sleep[0]; if (y.sleep) up = y.sleep[1] - AD; } if (praying(w)) up = Math.max(up, Routine.prayers(n, w).F.b); if (alSleeps.size > 90) alSleeps.clear(); const r = { bed: Math.round(bed), up: Math.round(up) }; alSleeps.set(k, r); return r; }
@@ -170,6 +170,7 @@ function alFacts(d, e) {
   if (d.k === 'ready') { const g = Alarms.goal(d, 0, n, AC); l.push(['sound', 'Quick steps and a knock, also in the middle of deep work'], ['end', g ? `Then it counts down to ${g.n}, ${alClock(g.t)}` : `It stays in the bubble until ${end}`]); }
   if (d.k === 'do') { l.push(['sound', 'Two knocks, and once more after 10 minutes'], waits(), ['end', 'Not done by bedtime? It joins your to-dos']); }
   if (d.k === 'habit') { if (e?.ride || allFive(d)) l.push(['sound', 'No sound of its own. The adhaan already calls you']); else l.push(['sound', 'One soft tap'], waits()); l.push(['end', 'Missed one? It just goes, and the next one comes']); }
+  const own_ = !(e?.ride || allFive(d)) && fileOf({ do: 'errand' }[d.k] || d.k), z = l.find(q => q[0] === 'sound'); if (own_ && z) z[1] = d.k === 'wake' ? `Plays ${own_.n} and gets louder, until you hold “I’m up”` : `Plays ${own_.n}`; // the sound that Settings says
   return l;
 }
 /* the last five weeks, like a calendar, and a number that only grows */

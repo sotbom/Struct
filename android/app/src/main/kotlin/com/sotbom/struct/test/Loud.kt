@@ -32,9 +32,6 @@ import kotlin.math.sqrt
  */
 object Loud {
     const val ALARM = "al"; const val TASK = "ta"
-    val NAMES = mapOf(ALARM to listOf(Ring.SALAH, "errand", "habit", "ready", "wake"), TASK to listOf("end", "deep", "shallow", "break", "end_deep", "end_shallow", "end_break"))
-    /** what you hear while you pull: the softest of each kind on a small speaker */
-    fun sample(k: String) = if (k == ALARM) Ring.SALAH else "deep"
     val work = Executors.newSingleThreadExecutor()!!
     private fun safe(c: Context) = c.createDeviceProtectedStorageContext()
     private fun p(c: Context) = safe(c).getSharedPreferences("loud", Context.MODE_PRIVATE)
@@ -42,6 +39,10 @@ object Loud {
     fun percent(c: Context, k: String) = p(c).getInt(k, 100)
     fun gain(p: Int) = if (p <= 0) 0f else (min(100, p) / 100.0).pow(1.661).toFloat()
     fun set(c: Context, al: Int, ta: Int) { val a = al.coerceIn(10, 200); val t = ta.coerceIn(0, 200); if (a != percent(c, ALARM) || t != percent(c, TASK)) p(c).edit().putInt(ALARM, a).putInt(TASK, t).commit(); ready(c) }
+
+    /** a file of your own: turned down to match the wood, and past 100% as far as its highest swing allows. Above 1 the player can't do it, and a louder copy of the part is made */
+    fun own(q: Choice.Pick, p: Int): Double = if (p <= 0) 0.0 else if (p <= 100) q.even * gain(p) else max(q.even, min(q.even * (p / 100.0).pow(1.661), .98 / q.peak))
+    private fun canCopy(q: Choice.Pick) = q.span <= 61_000
 
     /** with something in or on your ears, nothing gets louder than the file. A Bluetooth speaker can't be told from earphones, so it counts as one */
     fun ears(c: Context) = c.service<AudioManager>().getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in EARS }
@@ -59,28 +60,39 @@ object Loud {
         val a = c.applicationContext
         work.execute {
             val keep = ArrayList<File>(); var fine = true
-            for ((k, names) in NAMES) { val q = percent(a, k); if (q > 100) for (n in names) { val f = at(a, n, q); keep += f; if (f.length() <= 44 && !make(a, n, q)) fine = false } }
+            for ((k, keys) in Choice.KEYS) { val q = percent(a, k); if (q <= 100) continue; val l = keys.map { Choice.pick(a, it) }.filter { it.k != "none" }
+                val names = l.map { it.wood }.distinct() + (if (k == TASK) listOf("deep", "shallow", "break").map { "end_$it" } else emptyList()) // the wood also stands behind a file that breaks
+                for (n in names) { val f = at(a, n, q); keep += f; if (f.length() <= 44 && !make(a, n, q)) fine = false }
+                for (o in l) if (o.file && own(o, q) > 1 && canCopy(o)) { val f = at(a, Choice.name(o, q), q); keep += f; if (f.length() <= 44 && !makeOwn(a, o, q)) fine = false } }
             if (fine) dir(a).listFiles()?.filter { it !in keep }?.forEach { it.delete() }
         }
     }
     /** makes one file. False: it didn't work, and the normal one stays in use */
     fun make(c: Context, name: String, p: Int): Boolean = runCatching {
-        val (x, rate) = decode(c, name) ?: return false; val y = clack(x, rate, p, name); val f = at(c, name, p); f.parentFile!!.mkdirs()
-        val t = File(f.path + ".new"); t.writeBytes(wav(y, rate)); if (!t.renameTo(f)) { t.delete(); return false }; true
+        @SuppressLint("DiscouragedApi") val id = c.resources.getIdentifier("struct_$name", "raw", c.packageName); if (id == 0) return false
+        val (x, rate) = decode({ e -> c.resources.openRawResourceFd(id).use { e.setDataSource(it.fileDescriptor, it.startOffset, it.length) } }) ?: return false; keep(at(c, name, p), wav(clack(x, rate, p, name), rate))
     }.getOrDefault(false)
+    /** the part of your own file, louder */
+    fun makeOwn(c: Context, q: Choice.Pick, p: Int): Boolean = runCatching {
+        if (!canCopy(q)) return false; val (x, rate) = decode({ it.setDataSource(Choice.file(c, q.f).path) }, q.from * 1000L, q.span * 1000) ?: return false; val g = own(q, p).toFloat(); for (i in x.indices) x[i] *= g; keep(at(c, Choice.name(q, p), p), wav(x, rate))
+    }.getOrDefault(false)
+    private fun keep(f: File, b: ByteArray): Boolean { f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeBytes(b); if (!t.renameTo(f)) { t.delete(); return false }; return true }
 
-    @SuppressLint("DiscouragedApi") private fun decode(c: Context, name: String): Pair<FloatArray, Int>? {
-        val id = c.resources.getIdentifier("struct_$name", "raw", c.packageName); if (id == 0) return null; val e = MediaExtractor(); var m: MediaCodec? = null
+    /** from and span in millionths of a second. span 0: all of it */
+    private fun decode(open: (MediaExtractor) -> Unit, from: Long = 0, span: Long = 0): Pair<FloatArray, Int>? {
+        val e = MediaExtractor(); var m: MediaCodec? = null
         try {
-            c.resources.openRawResourceFd(id).use { e.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-            val i = (0 until e.trackCount).firstOrNull { e.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } ?: return null; e.selectTrack(i); val f = e.getTrackFormat(i)
+            open(e)
+            val i = (0 until e.trackCount).firstOrNull { e.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } ?: return null; e.selectTrack(i); val f = e.getTrackFormat(i); if (from > 0) e.seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val d = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!).also { m = it }; d.configure(f, null, null, 0); d.start(); val out = ByteArrayOutputStream(); val info = MediaCodec.BufferInfo(); var fed = false
             var rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE); var many = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT); var float = false; val until = System.nanoTime() + 20_000_000_000L
             while (System.nanoTime() < until) {
-                if (!fed) { val b = d.dequeueInputBuffer(10_000); if (b >= 0) { val n = e.readSampleData(d.getInputBuffer(b)!!, 0); if (n < 0) { d.queueInputBuffer(b, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); fed = true } else { d.queueInputBuffer(b, 0, n, e.sampleTime, 0); e.advance() } } }
+                if (!fed) { val b = d.dequeueInputBuffer(10_000); if (b >= 0) { val n = if (span > 0 && e.sampleTime > from + span) -1 else e.readSampleData(d.getInputBuffer(b)!!, 0); if (n < 0) { d.queueInputBuffer(b, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); fed = true } else { d.queueInputBuffer(b, 0, n, e.sampleTime, 0); e.advance() } } }
                 val o = d.dequeueOutputBuffer(info, 10_000)
                 if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { val g = d.outputFormat; rate = g.getInteger(MediaFormat.KEY_SAMPLE_RATE); many = g.getInteger(MediaFormat.KEY_CHANNEL_COUNT); float = g.containsKey(MediaFormat.KEY_PCM_ENCODING) && g.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT }
-                if (o >= 0) { val b = ByteArray(info.size); d.getOutputBuffer(o)!!.apply { position(info.offset); get(b) }; out.write(b); d.releaseOutputBuffer(o, false); if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                if (o >= 0) { val b = ByteArray(info.size); d.getOutputBuffer(o)!!.apply { position(info.offset); get(b) }; val w = many * (if (float) 4 else 2)
+                    fun cut(t: Long) = ((t - info.presentationTimeUs) * rate / 1_000_000 * w).coerceIn(0, info.size.toLong()).toInt()
+                    val x = cut(from); val z = if (span > 0) cut(from + span) else info.size; if (z > x) out.write(b, x, z - x); d.releaseOutputBuffer(o, false); if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
                     val q = ByteBuffer.wrap(out.toByteArray()).order(ByteOrder.nativeOrder()); val all = if (float) q.asFloatBuffer().let { v -> FloatArray(v.remaining()) { v.get(it) } } else q.asShortBuffer().let { v -> FloatArray(v.remaining()) { v.get(it) / 32768f } }
                     val one = if (many == 1) all else FloatArray(all.size / many) { k -> var s = 0f; for (j in 0 until many) s += all[k * many + j]; s / many }; return if (one.isEmpty()) null else one to rate } }
             }

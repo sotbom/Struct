@@ -138,17 +138,19 @@ class BubbleService : Service(), Island.Acts {
     private fun begin(what: String?) {
         val e = island.show(now, true); if (now.phase != Phase.CALL) loud(false)
         if (now.phase == Phase.BELL) {
-            val b = bells[0]; val mute = Ring.alarm(this, if (bells.size > 1) "errand" else b.sound); Buzz.play(this, if (b.k == "ready") "30,80,30,80,60" else "30,90,30", true); for (x in bells) Bells.add(this, "rang", x, "mute" to (mute ?: ""), "locked" to locked()); if (e != null || locked()) told(b); return
+            val b = bells[0]; val mute = Ring.sound(this, if (bells.size > 1) "errand" else b.sound); Buzz.play(this, if (b.k == "ready") "30,80,30,80,60" else "30,90,30", true); for (x in bells) Bells.add(this, "rang", x, "mute" to (mute ?: ""), "locked" to locked()); if (e != null || locked()) told(b); return
         }
         if (now.phase == Phase.CALL) {
-            val mute = if (!store.chimes) "you switched it off" else Ring.alarm(this, Ring.SALAH); Buzz.play(this, "30,90,30", true); if (e != null || locked()) loud(true)
-            store.add("call", "n" to name(), "late" to (time() - now.from), "last" to (if (now.asked) 0 else 1), "v" to Ring.level, "mute" to (mute ?: "")); return
+            val mute = Ring.sound(this, if (now.asked) "call" else "last"); Buzz.play(this, "30,90,30", true); if (e != null || locked()) loud(true)
+            store.add("call", "n" to name(), "late" to (time() - now.from), "last" to (if (now.asked) 0 else 1), "v" to Ring.level, "s" to Ring.what, "mute" to (mute ?: "")); return
         }
         store.add(if (e == null) "show" else "hidden", "n" to name(), "late" to (time() - now.from), "locked" to locked(), *(if (e != null && e != "off") arrayOf("error" to e) else emptyArray()))
+        if (now.phase == Phase.SALAH) Ring.leave(this); val call = now.phase == Phase.ADHAAN && (what == null || what == DUE) && time() - now.from < 60_000 && Choice.pick(this, "adhaan").k != "none"
         if (now.phase == Phase.ADHAAN) Buzz.play(this, "60,120,60", true) else if (now.phase == Phase.TASK && now.box!!.work) Buzz.play(this, "24", true)
+        if (call) return store.add("sound", "n" to "adhaan", "mute" to (Ring.sound(this, "adhaan") ?: ""), "v" to Ring.level, "s" to Ring.what)
         if (what == null || what == DUE) now.sound(time())?.let { s -> // not for what you change yourself, and not after a restart
             // right after Salah the phone needs a moment to have its sound back
-            val key = now.key; val play = Runnable { if (now.key == key) store.add("sound", "n" to s, "mute" to ((if (!store.sounds) "you switched it off" else Ring.task(this, s)) ?: ""), "v" to Ring.level) }
+            val key = now.key; val play = Runnable { if (now.key == key) store.add("sound", "n" to s, "mute" to (Ring.sound(this, s) ?: ""), "v" to Ring.level, "s" to Ring.what) }
             if (store.days().boxes.any { it.salah && now.from - it.end in -2_000..60_000 }) hand.postDelayed(play, 1500) else play.run()
         }
     }
@@ -314,7 +316,7 @@ class BubbleService : Service(), Island.Acts {
         /** Silent while a prayer runs, and at no other time. Also right after the phone or Struct was closed in the middle of one */
         private fun hush(c: Context, n: Now, was: Now? = null) {
             val s = Store(c); val old = s.quiet; val start = was == null
-            if (n.phase == Phase.SALAH && (s.on || s.example != null)) {
+            if (n.phase == Phase.SALAH && (s.on || s.example != null) && Choice.hush(c)) {
                 val new = was?.key != n.key; if (old && !new) return
                 if (Quiet.set(c, true)) { if (!old) s.add("quiet", "n" to n.box!!.name) } else if (new && !start) s.add("noquiet")
             } else if (old || start && s.rule != null) { Quiet.set(c, false); if (old) s.add("loud") }

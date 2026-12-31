@@ -78,26 +78,8 @@ function praySheet(b) {
     <p class="s" style="margin:14px 0 16px">${k === 'J' ? 'This counts for every Friday from now on.' : `This counts for ${b.n} on every day from now on.`} By calculation, ${k === 'J' ? 'Zuhr' : b.n} begins at ${hm(start)}. Your mosque’s own times always win.</p><div class="row"><button class="btn f" data-a="all">All Salah times</button><button class="btn go f" data-a="ok">Done</button></div>`, {
     tk: x => { const p = salahs().find(q => q.key === x.dataset.k); if (S.ticks[p.key] == null && blockNow()?.key === p.key) return endHere(p); S.ticks[p.key] == null ? tickOn(p) : tickOff(p); x.outerHTML = tickLine(p, 'data-a="tk" data-k'); },
     c: x => turn('c', setCong(S.who, n, k, Math.max(mins5(start) + 5, mins5(me().at * 60) + x.dataset.v * 5))), l: x => { const v = len() + x.dataset.v * 5; turn('l', v < 5 || v > 90 ? null : { ...S.who, len: { ...S.who.len, [k]: v } }); }, w: x => { const v = S.who.walk + x.dataset.v * 5; turn('w', v < 0 || v > 45 ? null : { ...S.who, walk: v }); },
-    all: () => salahSheet(), ok: () => { closeSheet(); if (undo) toast(`${b.n} is updated.`, undo); }
+    all: () => { closeSheet(); Prefs.open(['salah']); }, ok: () => { closeSheet(); if (undo) toast(`${b.n} is updated.`, undo); }
   }, b);
-}
-/* the one line in the menu. Who never chose Salah sees this switch, and nothing else about it anywhere */
-const salahRow = () => { const w = S.who, on = !!w?.salah; return `<div class="row sp" style="margin-top:8px"><span class="f">Salah times${on ? `<small style="display:block">${w.city}${w.paused ? ', paused' : ''}</small>` : ''}</span><div class="row">${on ? '<button class="pill" data-a="salx">Change</button>' : ''}<button class="pill" role="switch" data-a="sal" aria-label="Salah times" aria-checked="${on}" aria-pressed="${on}">${on ? 'On' : 'Off'}</button></div></div>`; };
-const salahActs = {
-  salx: () => salahSheet(),
-  sal: () => { const w = S.who, on = !!w?.salah, back = applyWho(on ? w.w ? { ...w, salah: false, paused: false } : null : { ...(w || Routine.fresh()), salah: true, short: w?.short === 'short' ? 'short' : 'usual' }); go(S.tab, null, true); if (!on) return salahSheet(true); closeSheet(); toast('Salah times are off.', back); }
-};
-function salahSheet(fresh) {
-  const n = TODAY, set = next => { applyWho(next); refresh(); }, asr = a => hm(Routine.times(n, S.who.city, a).A), w = S.who;
-  const draw = () => { openSheet(top_('Salah times', 'Calculated. Your mosque’s own times win.', '') + `<div class="stack salah"><div class="row sp"><label for="sc" class="f">City</label><select class="in" id="sc">${Object.keys(Routine.CITY).map(c => `<option${c === S.who.city ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
-    <div><p style="margin:4px 0 8px">Asr begins today</p><div class="row">${[['h', 'Hanafi'], ['s', 'Shafi’i, Maliki, Hanbali']].map(([v, l]) => `<button class="opt two" data-a="asr" data-v="${v}" aria-pressed="${S.who.asr === v}"><b class="num">${asr(v)}</b><small>${l}</small></button>`).join('')}</div></div>
-    <button class="opt" data-a="own">Your mosque’s times<small>${S.who.cong ? 'Set by you' : 'Not set yet'}</small></button>
-    ${stepRow('The walk', 'One way', 'w', S.who.walk + ' min', '5 minutes shorter', '5 minutes longer')}${swRow('Jumu’ah on Fridays', 'Takes the place of Zuhr', 'jum', S.who.jum !== false)}${swRow('A checkbox for each Salah', 'Each tick is kept until the next Fajr', 'bx', S.who.box !== false)}${S.who.box !== false ? swRow('Sound of the reminders', 'It rings on a silent phone too', 'chm', S.who.chime !== false) + (S.who.chime !== false ? volRow('al', 'How loud, also for alarms') : '') : ''}${S.who.w ? swRow('Dinner before Isha', 'For the short nights', 'din', S.who.short === 'short') : ''}${swRow('Pause for now', 'Your days go on without them', 'pau', S.who.paused)}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Done</button>`, {
-    bx: x => { set({ ...S.who, box: S.who.box === false }); draw(); }, chm: x => { set({ ...S.who, chime: S.who.chime === false }); volOn() ? draw() : turnSw(x, S.who.chime); },
-    asr: x => { set({ ...S.who, asr: x.dataset.v }); $$('[data-a=asr]', sheet).forEach(p => p.setAttribute('aria-pressed', p === x)); }, own: () => mosqueSheet(draw), w: x => { const v = S.who.walk + x.dataset.v * 5, next = { ...S.who, walk: v }; if (v < 0 || v > 45 || !clear_(n, next)) return nope($('#vw')); set(next); say_($('#vw'), v + ' min'); },
-    jum: x => { set({ ...S.who, jum: S.who.jum === false }); turnSw(x, S.who.jum); }, din: x => { set({ ...S.who, short: S.who.short === 'short' ? 'usual' : 'short', season: null }); turnSw(x, S.who.short === 'short'); }, pau: x => { set({ ...S.who, paused: !S.who.paused }); turnSw(x, S.who.paused); },
-    ok: () => { closeSheet(); if (fresh) toast('Your days now make room for Salah.', () => { applyWho(w.w ? { ...w, salah: false } : null); refresh(); }); }
-  }); volWire(sheet, draw); $('#sc').onchange = () => { set({ ...S.who, city: $('#sc').value, cong: null }); $$('[data-a=asr] b', sheet).forEach((b, i) => say_(b, asr('hs'[i]))); }; }; draw();
 }
 function mosqueSheet(back) {
   const n = TODAY, now = () => congNow(n, S.who), T = Routine.times(n, S.who.city, S.who.asr), P = [['F', 'Fajr', T.F], ['Z', 'Zuhr', T.Z], ['J', 'Jumu’ah', T.Z], ['A', 'Asr', T.A], ['I', 'Isha', T.I]].filter(q => q[0] !== 'J' || S.who.jum !== false), c = now(), own = !!S.who.cong;
@@ -119,7 +101,7 @@ function seasonNote() {
 function seasonSheet() {
   const q = season(); if (!q) return; const s = q.want === 'short', a = s ? q.usual : q.short, b = s ? q.short : q.usual, at = (d, r) => { const x = d.o.find(y => y.role === r); return x ? hm(x.a) : 'None'; }, rest = d => { const x = d.o.find(y => y.role === 'rest'); return x ? dur((x.b - x.a) / 60) : 'None'; };
   openSheet(top_(s ? 'The nights are short now' : 'The nights are longer again', s ? `With dinner after Isha, about ${dur(a.night / 60)} are left for sleep.` : 'There’s time again for dinner after Isha.', '') + `<table class="tbl num"><tr><th></th><th>Now</th><th>${s ? 'Dinner first' : 'After Isha'}</th></tr>${[['Dinner', at(a, 'dinner'), at(b, 'dinner')], ['Isha', at(a, 'I'), at(b, 'I')], ['Rest after Zuhr', rest(a), rest(b)], ['Sleep at night', dur(a.night / 60), dur(b.night / 60)]].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>
-    <div class="stack" style="margin-top:16px"><button class="btn go" data-a="yes">${s ? 'Put dinner before Isha' : 'Put dinner after Isha'}</button><button class="btn" data-a="no">Keep my evening as it is</button></div><p class="s" style="margin-top:12px">You can change this any time, in the menu under Salah times.</p>`, {
+    <div class="stack" style="margin-top:16px"><button class="btn go" data-a="yes">${s ? 'Put dinner before Isha' : 'Put dinner after Isha'}</button><button class="btn" data-a="no">Keep my evening as it is</button></div><p class="s" style="margin-top:12px">You can change this any time, in Settings under Salah times.</p>`, {
     yes: () => { const back = applyWho({ ...S.who, short: q.want, season: null }); closeSheet(); refresh(); toast(s ? 'Dinner now comes before Isha.' : 'Dinner now comes after Isha.', back); }, no: () => { S.who = { ...S.who, season: q.want }; closeSheet(); seasonNote(); }
   });
 }
