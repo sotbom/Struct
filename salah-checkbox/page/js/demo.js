@@ -57,7 +57,7 @@ function view(v, still) {
 }
 Q('#views').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.v !== D.view) view(b.dataset.v); };
 other.addEventListener('pointerdown', () => chime.c?.resume?.());
-{ const a = isle.onclick; isle.onclick = e => { const f = performance.now() - (I.tap ?? -1e4) < 400 ? '' : e.target.closest('[data-f]')?.dataset.f; if (f === 'on' || f === 'brk') { hum(12); return isleTo('small'); } if (f === 'else') { isleOut(); other.classList.add('ask'); const out = () => { other.classList.remove('ask'); hideSheet(card); isleSync('small'); }; onCard = { x: out, t: out }; return swap(card, top_('What instead?', '', 'Back') + `<div class="tasks">${TASKS.filter(t => !t.rest).map(t => taskBtn(t)).join('')}</div>`); } a(e); }; }
+{ const a = isle.onclick; isle.onclick = e => { const f = I.tap && performance.now() - I.tap.t < 400 && Math.hypot(e.clientX - I.tap.x, e.clientY - I.tap.y) < 6 ? '' : e.target.closest('[data-f]')?.dataset.f; if (f === 'on' || f === 'brk') { hum(12); return isleTo('small'); } if (f === 'else') { isleOut(); other.classList.add('ask'); const out = () => { other.classList.remove('ask'); hideSheet(card); isleSync('small'); }; onCard = { x: out, t: out }; return swap(card, top_('What instead?', '', 'Back') + `<div class="tasks">${TASKS.filter(t => !t.rest).map(t => taskBtn(t)).join('')}</div>`); } a(e); }; }
 /* ---------- options ---------- */
 Q('#more').onclick = () => { const on = !root.classList.contains('open'); root.classList.toggle('open', on); Q('#more').setAttribute('aria-expanded', on); };
 Q('#o-city').innerHTML = Object.keys(Routine.CITY).map(c => `<option>${c}</option>`).join(''); Q('#o-city').onchange = e => { D.city = e.target.value; fresh(); track(); play(Math.max(0, step_)); };

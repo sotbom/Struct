@@ -63,6 +63,7 @@ function tickOff(p) { delete S.ticks[p.key]; hum(6); tell_(); }
 function tickRow() { // the row in the opened bubble. A second tap takes it back, for as long as the row stays
   const q = I.f?.two; if (q?.t !== 'salah') return; clearTimeout(I.u); if (q.stage === 'done') { I.undo = null; tickOff(q.p); } else { tickOn(q.p); I.undo = q.p.key; I.u = setTimeout(() => { I.undo = null; isleSync('stay'); if (I.size === 'big') isleTo('small'); }, UNDO); } isleSync('stay');
 }
+const from_ = () => { const s = Math.max(min_(S.now), ...(S.plan[TODAY] || []).filter(b => b.k === 'pray' && b.s <= S.now + TE && b.e <= S.now + 2 * TE).map(b => b.e)); S.now = Math.max(S.now, s); return s; }; // what follows a prayer starts now, and never inside it
 function endBlock(how) { // the prayer's own box ends here, and the phone's sound comes back
   const p = blockNow(); if (!p) return; const was = p.e, back = same_(S.boxes); if (how === 'done') tickOn(p); else S.later[p.id] = S.now; p.e = Math.max(p.s + 5e-7, min_(S.now)); I.step = { p, how, was, back, from: S.now, goes: how === 'later' ? goOn(p, was) : null };
   const z = nextBox(); if (how === 'done' ? z && z.s - S.now < .05 : laterEnd(p) < 5) I.step = null; // under three minutes there is nothing to ask, and with the last reminder that near there is nothing to choose
@@ -71,15 +72,15 @@ function endBlock(how) { // the prayer's own box ends here, and the phone's soun
 /* "I'll pray later": you go on with what you were doing just before the Salah. Its other half, if it has one, starts now and ends where it would have ended.
    Without one the same task goes on until the next box. Nothing else on the day moves. With nothing in the 10 minutes before, the time is free */
 function goOn(p, was) {
-  const prev = S.boxes.filter(b => b.k !== 'pray' && b.e <= p.s + TE && p.s - b.e < 1 / 6).sort((a, b) => a.e - b.e).at(-1); if (!prev) return null; const s = Math.max(min_(S.now), p.e), rest = S.boxes.find(b => b !== prev && b.k !== 'pray' && Math.abs(b.s - was) < 1 / 60 && (b.from === prev.id || b.t && b.t === prev.t)); S.now = Math.max(S.now, s); // put off at the very adhaan, the task still comes after it
+  const prev = S.boxes.filter(b => b.k !== 'pray' && b.e <= p.s + TE && p.s - b.e < 1 / 6).sort((a, b) => a.e - b.e).at(-1); if (!prev) return null; const s = from_(), rest = S.boxes.find(b => b !== prev && b.k !== 'pray' && Math.abs(b.s - was) < 1 / 60 && (b.from === prev.id || b.t && b.t === prev.t));
   if (rest) { rest.s = s; rest.part = 0; delete rest.own; return rest; } const z = nextBox(), e = z ? z.s : was; if (e - s < .05) return null; const b = put_(s, e, prev.t, prev.deep, { from: prev.id, ...own_(prev) }); S.boxes.push(b); sortB(); return b;
 }
 function remindIn(m) { const q = I.step; if (!q) return; S.remind = { key: q.p.key, at: S.now + m / 60 }; I.step = null; hum([14, 40, 14]); tell_(); isleSync('big'); }
 const again_2 = () => { const p = I.f.b; S.remind = null; I.step = { p, how: 'again', from: S.now }; isleSync('ask'); };
 function stepBack() { const q = I.step; if (!q) return; I.step = null; delete S.ticks[q.p.key]; delete S.later[q.p.id]; if (q.back) S.boxes = q.back; else q.p.e = q.was; hum(6); tell_(); isleSync('ask'); }
 function stepOn(what, t) { // what the rest of the time becomes
-  const z = nextBox(), s = min_(S.now), e = z ? z.s : r5(S.now + 1); I.step = null;
-  if (what === 'next' && z) { const n = z.e - z.s; S.boxes = S.boxes.filter(x => x !== z); pack({ ...z, s, e: s + n }, s); } // it keeps its length, and what comes after it stays where it is
+  const z = nextBox(), s = from_(), e = z ? z.s : r5(S.now + 1); I.step = null;
+  if (what === 'next' && z) { const n = z.e - z.s; S.boxes = S.boxes.filter(x => x !== z); pack({ ...z, s, e: s + n }, s); const g = S.boxes.filter(b => b.k !== 'pray' && b.e > s + TE && Math.abs(b.s - s) < 1 / 12).sort((a, b) => a.s - b.s)[0]; if (g) g.s = s; } // it keeps its length, and what comes after it stays where it is
   if (what === 'rest') S.boxes.push(put_(s, e, 'break')); if (what === 'other') S.boxes.push(put_(s, e, t.id, t.deep)); sortB(); tell_(); isleSync(what === 'free' ? 'small' : 'big');
 }
 function stepPick() { const all = TASKS.filter(t => !t.rest); isleOut(); other.classList.add('ask'); const shut_ = () => { other.classList.remove('ask'); hideSheet(card); };
@@ -113,14 +114,14 @@ function tickPage(b) {
   on ? tickOn(p) : tickOff(p); toast(on ? `${nameTick(p)} is ticked.` : `${nameTick(p)} is open again.`, on ? () => tickOff(p) : null);
 }
 function endHere(p) { // done in the app, in the middle of its box: the same question as on the bubble, on a sheet
-  const back = keep_(), was = p.e, t = S.now; tickOn(p); p.e = Math.max(p.s + 1 / 60, r5(S.now)); S.pray = null; const z = nextBox(), undo = () => { delete S.ticks[p.key]; back(); }; if (!z || z.s - S.now < .05) { refresh(); return toast(`${p.n} is ticked.`, undo); }
+  const back = keep_(), was = p.e, pray_ = S.pray; tickOn(p); p.e = Math.min(was, Math.max(p.s + 5e-7, min_(S.now))); S.pray = null; const z = nextBox(), undo = () => { delete S.ticks[p.key]; S.pray = pray_; back(); }; if (!z || z.s - S.now < .05 || S.now >= was - TE) { /* back late, the day has gone on, so there is nothing to choose */ refresh(); return toast(`${p.n} is ticked.`, undo); }
   const end = (w, k) => () => { closeSheet(); stepOn(w, k); again(); toast({ next: `${nameOf(z)} has started.`, free: `Free until ${clock(z.s)}.`, rest: `A break until ${clock(z.s)}.`, other: `${k?.n} until ${clock(z.s)}.` }[w], undo); };
   openSheet(top_(`${p.n} is ticked`, `You have ${dur(z.s - S.now)} until ${clock(z.s)}.`, '') + `<div class="stack">${z.k !== 'pray' ? `<button class="btn go" data-a="next">Start ${esc(nameOf(z))} now</button>` : ''}<div class="row"><button class="btn f" data-a="free">Free time</button><button class="btn f" data-a="rest">A break</button></div><button class="btn" data-a="other">Something else</button></div>`, {
     next: () => end('next')(), free: () => end('free')(), rest: () => end('rest')(), other: () => openSheet(top_('What instead?', `Until ${clock(z.s)}`) + `<div class="tasks">${TASKS.filter(k => !k.rest).map(k => taskBtn(k)).join('')}</div>`, { t: x => end('other', task(x.dataset.id))() }) });
 }
 /* "I'll pray later", said in the app: the same choices on a sheet */
 function laterHere(p) {
-  const back = keep_(), was = p.e; S.later[p.id] = S.now; p.e = Math.max(p.s + 5e-7, min_(S.now)); S.pray = null; const goes = goOn(p, was), undo = () => { delete S.later[p.id]; S.remind = null; back(); }; tell_(); again(); if (laterEnd(p) < 5) return toast(goes ? `${nameOf(goes)} goes on.` : `${p.n} stays open.`, undo);
+  const back = keep_(), was = p.e, pray_ = S.pray; S.later[p.id] = S.now; p.e = Math.min(was, Math.max(p.s + 5e-7, min_(S.now))); S.pray = null; const goes = S.now < was - TE ? goOn(p, was) : cur(), undo = () => { delete S.later[p.id]; S.remind = null; S.pray = pray_; back(); }; tell_(); again(); if (laterEnd(p) < 5) return toast(goes ? `${nameOf(goes)} goes on.` : `${p.n} stays open.`, undo);
   const set = m => { S.remind = { key: p.key, at: S.now + m / 60 }; closeSheet(); tell_(); toast(`I’ll remind you of ${p.n} at ${clock(S.remind.at)}.`, undo); }; let d = null; const last = endsAt(p) - lastOf(p);
   const list = () => openSheet(top_('When should I remind you?', goes ? `${esc(nameOf(goes))} goes on.` : '', '') + `<div class="g3">${laterMins(p).map(m => `<button class="btn" data-a="m" data-v="${m}">${m} min</button>`).join('')}${laterEnd(p) > 5 ? '<button class="btn" data-a="dial">Other</button>' : ''}</div><p class="s" style="margin:14px 2px 10px">${S.now < last - TE ? `The last reminder comes at ${clock(last)} by itself.` : `You have until ${endWord(p)}.`}</p><button class="btn wide" data-a="x">Only the last one</button>`, { m: x => set(+x.dataset.v), dial: turn_ });
   const turn_ = () => { openSheet(top_('Remind me in', '', '') + '<div id="dl"></div><div class="row" style="margin-top:16px"><button class="btn f" data-a="b">Back</button><button class="btn go f" data-a="ok">Remind me</button></div>', { b: list, ok: () => set(d.value) }); d = new Dial($('#dl'), { value: Math.min(25, laterEnd(p)), max: laterEnd(p), at: v => 'at ' + clock(S.now + v / 60) }); }; list();
