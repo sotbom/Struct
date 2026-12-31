@@ -14,12 +14,15 @@ const BEAD = '<g class="bead-m"><circle r="10" class="b-set"/><circle r="8.5" cl
 class MoonDisc {
   static ids = 0;
   constructor() {
-    const id = 'mn' + MoonDisc.ids++; this.n = el(`<div class="mn" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="${id}c"><circle r="50"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><path class="m-cut" fill="#fff"/></mask><filter id="${id}f" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.3"/></filter></defs><circle r="49.5" class="m-off"/><g clip-path="url(#${id}c)"><path class="m-lit" filter="url(#${id}f)"/><g mask="url(#${id}m)" class="m-sea"><g><ellipse cx="-14" cy="-20" rx="15" ry="12"/><ellipse cx="13" cy="-14" rx="11" ry="9"/><ellipse cx="21" cy="1" rx="10" ry="8"/><ellipse cx="-27" cy="4" rx="10" ry="17"/><ellipse cx="-12" cy="21" rx="9" ry="7"/><circle cx="36" cy="-12" r="5.500"/></g></g></g></svg></div>`);
-    this.lit = this.n.querySelector('.m-lit'); this.cut = this.n.querySelector('.m-cut'); this.sea = this.n.querySelector('.m-sea>g');
+    const id = 'mn' + MoonDisc.ids++; this.n = el(`<div class="mn" aria-hidden="true"><svg viewBox="-50 -50 100 100"><defs><clipPath id="${id}c"><circle r="50"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><path class="m-cut" fill="#fff" filter="url(#${id}f)"/></mask><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop class="s1"/><stop class="s0"/><stop class="s0"/><stop class="s1" offset="1"/></linearGradient><filter id="${id}f" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.3"/></filter></defs><circle r="49.5" class="m-off"/><g clip-path="url(#${id}c)"><g mask="url(#${id}m)"><rect x="-50" y="-50" width="100" height="100" fill="url(#${id}g)"/><g class="m-sea"><ellipse cx="-14" cy="-20" rx="15" ry="12"/><ellipse cx="13" cy="-14" rx="11" ry="9"/><ellipse cx="21" cy="1" rx="10" ry="8"/><ellipse cx="-27" cy="4" rx="10" ry="17"/><ellipse cx="-12" cy="21" rx="9" ry="7"/><circle cx="36" cy="-12" r="5.500"/></g></g></g></svg></div>`);
+    this.band = this.n.querySelector('linearGradient');
+    this.cut = this.n.querySelector('.m-cut'); this.sea = this.n.querySelector('.m-sea');
   }
-  put(x, y, r, o) { // the middle, the radius, and how much of it is seen
+  put(x, y, r, o, num = 0, tall = .33, flat = false) { // the middle, the radius, how much of it is seen, and the numbers on it: how far off the middle and how tall, both in radii.
+    // Behind the numbers the lit part is dim enough to read them. Toward the rim, where no words are, it's as bright as a moon. flat: words lie there too, so it stays dim
     const m = SKY.face, s = this.n.style; s.opacity = o.toFixed(3); if (!o || !m) return; s.transform = `translate(${(x - r).toFixed(1)}px,${(y - r).toFixed(1)}px)`; s.width = s.height = (2 * r).toFixed(1) + 'px';
-    if (this.m === m) return; this.m = m; const d = Sun.lit(m, 50, 3.3), t = `rotate(${m.turn.toFixed(1)})`; for (const p of [this.lit, this.cut]) { p.setAttribute('d', d); p.setAttribute('transform', t); } this.sea.setAttribute('transform', `rotate(${m.lean.toFixed(1)})`); this.n.classList.toggle('new', m.dark);
+    const w = tall + .32, a = (num - w) * 50, b = (num + w) * 50; if (this._a !== a || this._b !== b) { this._a = a; this._b = b; this.band.setAttribute('y1', a.toFixed(1)); this.band.setAttribute('y2', b.toFixed(1)); const c = this.band.children, q = .16 / w; c[1].setAttribute('offset', q.toFixed(3)); c[2].setAttribute('offset', (1 - q).toFixed(3)); } this.n.classList.toggle('flat', flat);
+    if (this.m === m) return; this.m = m; const d = Sun.lit(m, 50, 3.3), t = `rotate(${m.turn.toFixed(1)})`; this.cut.setAttribute('d', d); this.cut.setAttribute('transform', t); this.sea.setAttribute('transform', `rotate(${m.lean.toFixed(1)})`); this.n.classList.toggle('new', m.dark);
   }
 }
 class DayLine { // the line and what rides on it, in any shape. path: its outline as SVG, point: where a part of the way lies
@@ -36,7 +39,7 @@ const topEdge = (w, r) => `M1 ${r}A${r - 1} ${r - 1} 0 0 1 ${r} 1H${w - r}A${r -
 
 /* ---------- the colors ---------- */
 const skyVars = l => { const o = { '--sky': l.c.sky, '--sky2': l.c.sky2, '--bg': l.c.bg, '--raise': l.c.raise, '--soft': l.c.soft, '--soft2': l.c.soft, '--line': l.c.line, '--ink': l.c.ink, '--mute': l.c.mute, '--k1': l.c.k1, '--k2': l.c.k2, '--edge': l.c.edge }; for (const k in o) o[k] = Sun.hex(o[k]); o['--stars'] = l.stars.toFixed(2);
-  const g = SKY.ray, pale = k => g.c.map(v => Math.round(v + (255 - v) * k)).join(' '); o['--g'] = g.c.join(' '); o['--gc'] = pale(l.dark ? .1 : .5); o['--gw'] = pale(l.dark ? 0 : .6); o['--go'] = (g.o * (l.dark && g.y > .5 ? .34 : 1)).toFixed(3); o['--air'] = Sun.hex(g.air); o['--gy'] = (g.y * 100).toFixed(1) + '%'; o['--gb'] = SKY.high > -7 ? o['--go'] : '0'; o['--ml'] = Sun.hex(SKY.shine.c); o['--mh'] = SKY.shine.o.toFixed(3); return o; };
+  const g = SKY.ray, pale = k => g.c.map(v => Math.round(v + (255 - v) * k)).join(' '); o['--g'] = g.c.join(' '); o['--gc'] = pale(l.dark ? .1 : .5); o['--gw'] = pale(l.dark ? 0 : .6); o['--go'] = (g.o * (l.dark && g.y > .5 ? .34 : 1)).toFixed(3); o['--air'] = Sun.hex(g.air); o['--gy'] = (g.y * 100).toFixed(1) + '%'; o['--gb'] = SKY.high > -7 ? o['--go'] : '0'; o['--ml'] = Sun.hex(SKY.shine.c); o['--mx'] = Sun.hex(SKY.shine.x); o['--mh'] = SKY.shine.o.toFixed(3); return o; };
 function skyPut() {
   const { li, st } = SKY, r = root; r.classList.toggle('sky', SKY.on); r.classList.toggle('sundown', !st.sun);
   if (!SKY.on) { for (const k of Object.keys(skyVars(li))) r.style.removeProperty(k); const v = SKY.phone || store('dw-look') || ''; v ? r.dataset.look = v : delete r.dataset.look; return; }
@@ -63,11 +66,13 @@ function skyDraw() {
    edge. At Salah it keeps the colors of that prayer, and only the moon, or the sun of the line, stays with it */
 const wides = new Map(), ckWide = () => { const n = $('.ck', isle), k = n.textContent.length; if (!wides.has(k)) { const w = n.scrollWidth; if (!w || document.fonts?.status !== 'loaded') return w || 90; wides.set(k, w); } return wides.get(k); };
 /* where the moon stands in the bubble: right behind the timer, 19.5 in radius when it's small and 48 when it's open. In between it grows with the bubble */
-function moonSpot(w, h, c) { const p = Math.min(1, Math.max(0, (h - 44) / 70)), at = (a, b) => a + (b - a) * p, k = c > 100 ? .8 : 1, y = Math.max(53, 29 + (I.f?.over ? 22 : 0)); return [w - at(18 + c * .27, 22 + c * k / 2), at(22, y), at(19.5, 48)]; }
+function moonSpot(w, h, c) { const p = Math.min(1, Math.max(0, (h - 44) / 70)), at = (a, b) => a + (b - a) * p, k = c > 100 ? .8 : 1, y = Math.max(53, 29 + (I.f?.over ? 22 : 0)); return [w - at(18 + c * .27, 22 + c * k / 2), at(22, y), at(19.5, 48), at(0, (29 + (I.f?.over ? 22 : 0) - y) / 48), at(.33, .27), p > .2 && longWords() > w - 22 - c * k / 2 - 48]; }
+/* where the longest line under the name ends. Only a long one reaches the moon */
+let long_ = ['', 0]; function longWords() { const l = ['.ab', '.isn'].map(q => $(q, isle)), t = l.map(n => n.textContent).join('|'); if (long_[0] !== t) { const g = document.createRange(); long_ = [t, 26 + Math.max(...l.map(n => { g.selectNodeContents(n); return g.getBoundingClientRect?.().width || 0; }))]; } return long_[1]; }
 const skyIsle = globalThis.skyIsle = () => {
   const n = rim.n, on = SKY.on && I.f && isle.style.visibility !== 'hidden' && SKY.st; n.style.visibility = on ? 'visible' : 'hidden'; if (!on) return; const w = I.w.x, h = I.h.x, r = Math.min(I.r.x, h / 2), st = SKY.st, p = f => Sun.way(f, w, r);
   n.style.transform = isle.style.transform; n.style.width = w.toFixed(1) + 'px'; n.style.height = h.toFixed(1) + 'px'; n.classList.toggle('d-pray', I.f.k === 'pray'); n.style.opacity = Math.max(0, Math.min(1, (w - 60) / 60)).toFixed(2);
-  n.style.setProperty('--r', r.toFixed(1) + 'px'); rim.draw(st, topEdge(w, r), p, [0, 0], Math.min(1, .86 + (h - 44) / 500)); disc.put(...moonSpot(w, h, ckWide()), SKY.seen);
+  n.style.setProperty('--r', r.toFixed(1) + 'px'); rim.draw(st, topEdge(w, r), p, [0, 0], Math.min(1, .86 + (h - 44) / 500)); { const [x, y, R, ...more] = moonSpot(w, h, ckWide()); disc.put(x, y, R, SKY.seen, ...more); }
 };
 /* the day's page: hours with daylight are lit, the others lie in shade, and the line runs down the right edge from sunrise to sunset */
 const skyPage = globalThis.skyPage = (day, at, O) => {
