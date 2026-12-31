@@ -197,7 +197,7 @@ index 0000000..de7a00f
 +if (typeof module === 'object') module.exports = Alarms;
 diff --git a/prototype/js/alarmsring.js b/prototype/js/alarmsring.js
 new file mode 100644
-index 0000000..b013be6
+index 0000000..2ba83f8
 --- /dev/null
 +++ b/prototype/js/alarmsring.js
 @@ -0,0 +1,103 @@
@@ -234,7 +234,7 @@ index 0000000..b013be6
 +  up.onpointerdown = start; up.onpointerup = up.onpointercancel = end; up.oncontextmenu = e => e.preventDefault(); up.onkeydown = e => { if (['Enter', ' '].includes(e.key) && !e.repeat) start(e); }; up.onkeyup = end;
 +  function morning() { // up: the light is there, and what comes first
 +    const l = AC.boxes(n).filter(b => b.e > now + 5).slice(0, 3); riseEl.classList.add('morn'); close({ how: 'done' }); const w = $('.awt', riseEl), b = $('.awb', riseEl);
-+    turn(w, () => { w.innerHTML = `<small>${FULL[wd(n)]}</small><b class="num">${alClock(now)}</b><h2>${q.a.at[q.i].a === 'third' ? 'The night is yours' : 'Good morning'}</h2><ul>${l.map(b => `<li><b class="num">${alClock(Math.max(b.s, now))}</b>${esc(b.n)}</li>`).join('')}</ul>`; }); mv(b, [{ opacity: 1 }, { opacity: 0 }], 200, null).then(() => { b.innerHTML = '<button class="lt go">Done</button>'; $('button', b).onclick = gone; mv(b, [{ opacity: 0 }, { opacity: 1 }], 300, null); riseEl.inert = false; });
++    turn(w, () => { w.innerHTML = `<small>${FULL[wd(n)]}</small><b class="num">${alClock(now)}</b><h2>${q.a.at[q.i].a === 'third' ? 'The night is yours' : 'Good morning'}</h2><ul>${l.map(b => `<li><b class="num">${alClock(Math.max(b.s, now))}</b>${esc(b.n)}</li>`).join('')}</ul>`; }); mv(b, [{ opacity: 1 }, { opacity: 0 }], 200, null).then(() => { b.innerHTML = '<button class="lt go">Done</button>'; $('button', b).onclick = () => { riseEl.inert = true; gone(); }; mv(b, [{ opacity: 0 }, { opacity: 1 }], 300, null); riseEl.inert = false; });
 +  }
 +  return me;
 +}
