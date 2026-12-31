@@ -8,7 +8,7 @@ function examples() {
   S.alarms = [A('Fajr', 'wake', [at('F')], DAILY), A('Brush teeth', 'habit', Alarms.KEYS.map(k => at(k)), DAILY, { did }), alFit(A('Groceries', 'do', [{ a: 'clock', t: 1080, d: 0 }], [], { list: ['Milk', 'Eggs', 'Bread'] })), A('Jumu’ah prep', 'ready', [at('J', -75)], [4], { list: ['Ghusl', 'Clean clothes'] }), A('Tahajjud', 'wake', [at('third')], [4], { on: false })]; alKeep();
 }
 function home() { live = true; onTime(); minute(); go('today', 'alarms', true); }
-quiet(); S.tour = -1;
+quiet(); S.tour = -1; SKY.told = true; skyKeep();
 ownDay(START); if (!S.alarms.length) examples(); home();
 
 /* one call, as it would come. Nothing you set is changed by it */

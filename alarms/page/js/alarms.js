@@ -65,7 +65,7 @@ function next(a, now, C, days = 8) {
   if (!a.on) return null; let best = null; const n0 = Math.floor(now / DAY);
   if (a.put && a.put.t >= now) best = { a, i: a.put.i, n: a.put.n, t: a.put.t, t0: a.put.t, end: limit(a, a.put.i, a.put.n, C), why: null, put: 1 };
   for (const n of a.days.length ? Array.from({ length: days + 2 }, (_, i) => n0 - 1 + i) : [a.date]) {
-    if (!onDay(a, n) || a.off?.[n]) continue; a.at.forEach((_, i) => { if (isDone(a, n, i)) return; const m = moment(a, i, n, C); if (m && m.t >= now && (!best || m.t < best.t)) best = { a, i, n, ...m }; }); if (best && best.t < (n + 1) * DAY) break;
+    if (!onDay(a, n) || a.off?.[n]) continue; a.at.forEach((_, i) => { if (isDone(a, n, i) || a.put?.n === n && a.put.i === i) return; const m = moment(a, i, n, C); if (m && m.t >= now && (!best || m.t < best.t)) best = { a, i, n, ...m }; }); if (best && best.t < (n + 1) * DAY) break;
   }
   return best;
 }
