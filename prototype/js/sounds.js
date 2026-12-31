@@ -18,7 +18,7 @@ const SOUNDS = {
   shallow: { n: 'Shallow work begins', g: 'ta', wood: 'Short and light', lens: [2, 5, 10], len: 5 },
   break: { n: 'A break begins', g: 'ta', wood: 'Loose and easy', lens: [2, 5, 10], len: 5 }
 };
-const SKEYS = Object.keys(SOUNDS), RULES = { hush: true, last: 10, wait: true, again: 5, silAl: true, silSa: true, silTa: false }, RISE = 30;
+const SKEYS = Object.keys(SOUNDS), RULES = { meet: 'push', hush: true, last: 10, wait: true, again: 5, silAl: true, silSa: true, silTa: false }, RISE = 30;
 /* everything the settings keep that no older switch keeps already */
 const SET = { snd: {}, vol: { al: 100, ta: 100 }, loud: {}, scale: 2, rule: { ...RULES }, phone: {}, bub: true };
 { let o = null; try { o = JSON.parse(store('dw-set') || 'null'); } catch {} if (o) { if (o.scale === 2) { Object.assign(SET.vol, o.vol); Object.assign(SET.loud, o.loud); } /* before, 100 was the top. Now it's the middle */ Object.assign(SET.rule, o.rule); Object.assign(SET.snd, o.snd); Object.assign(SET.phone, o.phone); SET.bub = o.bub !== false; SET.pulled = !!o.pulled; } for (const k of SKEYS) SET.snd[k] ??= { k: SOUNDS[k].def || 'wood' }; }

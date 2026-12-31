@@ -9,7 +9,7 @@ class Strip { // boxes on a column of time that slide and stretch, never jump
 let nowPrev = null; // shows another plan on the strip for a moment, while a sheet asks about it
 let nowTick = null; // moves the minutes on without drawing the screen again. It gives false when something else has begun
 let ngWas = null; // where the boxes stood a moment ago, so a new plan flows on from there
-const fixed_ = b => b.t === 'lunch' || b.t === 'dinner' || b.fix, same_ = l => l.map(b => ({ ...b })), name_ = b => b.n || task(b.t)?.n || 'your box';
+const fixed_ = pinned, same_ = l => l.map(b => ({ ...b })), name_ = b => b.n || task(b.t)?.n || 'your box';
 const leftOf = m => m > 90 ? [dur(m / 60), ''] : [String(m), m === 1 ? 'minute ' : 'minutes ']; // 45 minutes, then 1hr 40min
 V['today.now'] = () => {
   nowTick = null;
@@ -49,9 +49,9 @@ function nowStrip(ng, b, nx) {
   if (old) { for (const q of base) { const w = old.m[q.id] || old.m[q.from], n = N(q); if (w) from(n, w); else if (q === b) { const s = y(q.s); from(n, [s, 3, 0, 0]); from(endL, [s - 9]); from(grip, [s - 37]); mv(grip, [{ opacity: 0 }, { opacity: 1 }], 200, null, 120); } else mv(n, [{ opacity: 0, scale: .97 }, { opacity: 1, scale: 1 }], 220, null); from(TL(q), old.s[q.id]); } if (b && old.id === b.id) { from(endL, old.e); from(grip, old.g); } }
   offPage = () => { nowPrev = null; ngWas = { t: performance.now(), id: b?.id, m: Object.fromEntries(base.map(q => [q.id, was_(N(q))])), s: Object.fromEntries(base.map(q => [q.id, was_(TL(q))])), e: was_(endL), g: was_(grip) }; };
   lay(S.boxes); if (!b) return; nowPrev = l => lay(l || S.boxes); const line_ = () => { $('.nln', ng).classList.toggle('up', (b.e - S.now) * k < 13); $('u', N(b)).style.height = Math.max(0, (S.now - b.s) * k) + 'px'; $('.nln', ng).style.transform = `translateY(${y(S.now)}px)`; }; line_(); nowTick = () => { lay(S.boxes); line_(); };
-  let g = null; const ok = a => { const e = r5(b.e + a); if (e <= S.now + 1e-6 || e - b.s < .5 - 1e-6 && a < 0) return null; const r = pushed(S.boxes, b.id, a); return r.wall || r.p.at(-1).e > dayFrom() + 24 + 1e-6 ? null : r; };
+  let g = null; const ok = a => { const e = r5(b.e + a); if (e <= S.now + 1e-6 || e - b.s < .5 - 1e-6 && a < 0) return null; const r = pushed(S.boxes, b.id, a); return r.no ? null : r; };
   const set = (a, lean) => { let n = 0, r = ok(0), s = Math.sign(a), stop = false; for (let i = 1; i <= Math.round(Math.abs(a) / .5); i++) { const q = ok(i * .5 * s); if (!q) { stop = true; break; } n = i * .5 * s; r = q; } if (g && n !== g.a) { hum(8); g.bump = false; } if (g && stop && !g.bump) { g.bump = true; hum(24); } if (g) { g.a = n; g.r = r; g.stop = stop; } lay(r.p, stop ? 0 : lean); return [n, r]; };
-  const save = (a, r) => { drag_ = false; if (!a) return lay(S.boxes); const last = lastWork(r.p), sheet_ = r.late > 1e-6 && last.id !== b.id && last.e > workEnd() + 1e-6; if (sheet_) { return over(b, 'That moves your finish', a); } const was = same_(S.boxes); S.boxes = r.p; again(); toast(`Now until ${clock(r.p.find(x => x.id === b.id).e)}.${r.moved ? ` ${r.moved === 1 ? 'One box' : r.moved + ' boxes'} moved.` : ''}`, () => { S.boxes = was; again(); }); };
+  const save = (a, r) => { drag_ = false; if (!a) return lay(S.boxes); const last = lastWork(r.p), sheet_ = r.late > 1e-6 && last.id !== b.id && last.e > workEnd() + 1e-6; if (sheet_) { return over(b, 'That moves your finish', a); } const was = same_(S.boxes); S.boxes = r.p; again(); toast(`Now until ${clock(r.p.find(x => x.id === b.id).e)}.${r.moved ? ` ${r.words}.` : ''}`, () => { S.boxes = was; again(); }); };
   grip.onpointerdown = e => { g = { y: e.clientY, a: 0, r: null }; drag_ = true; ng.classList.add('drag'); hum(12); try { grip.setPointerCapture(e.pointerId); } catch {} };
   grip.onpointermove = e => { if (!g) return; const d = (e.clientY - g.y) / k, a = Math.round(d / .5) * .5; set(a, Math.max(-7, Math.min(7, (d - a) * k * .22))); };
   grip.onpointerup = grip.onpointercancel = e => { if (!g) return; const q = g; g = null; ng.classList.remove('drag'); skipClick = true; setTimeout(() => { skipClick = false; }, 60); save(e.type === 'pointerup' ? q.a : 0, q.r); };
@@ -83,17 +83,16 @@ function stopOutside(n, until, more) {
 }
 /* endRest(box, words): back early. The rest of the box that was cut starts at once */
 function endRest(b, said) { const undo = keep_(), was = b.e, nx = b.t === 'away' && S.boxes.find(x => x.part && Math.abs(x.s - was) < 1e-6); record(b); if (S.now - b.s < 1 / 24) S.boxes = S.boxes.filter(x => x !== b); else b.e = r5(S.now); if (nx) { const n = nx.e - nx.s; nx.s = r5(S.now); nx.e = r5(S.now + n); } again(); toast(said || (nx ? `${name_(nx)} goes on.` : 'Done resting.'), undo); }
-/* running over: later boxes slide just far enough, and free time soaks it up */
+/* running over, by the same rules as on the page (meet.js): later boxes slide just far enough, or get shorter when the person picked Trim. Time that has
+   run on can't be stopped at the next box, so with Stop the others slide too. no is the reason when it can't be */
 function pushed(list, id, add) {
-  const p = list.map(b => ({ ...b })).sort((a, b) => a.s - b.s), i = p.findIndex(b => b.id === id), fixed = p.filter((b, j) => j > i && fixed_(b)); p[i].e = r5(p[i].e + add); let moved = 0, t = p[i].e;
-  const wall = fixed.find(f => p[i].s < f.e && t > f.s);
-  for (const b of p.slice(i + 1)) { if (fixed.includes(b)) continue; const n = b.e - b.s; let x = Math.max(b.s, t); for (const f of fixed) if (x < f.e && r5(x + n) > f.s) x = f.e; if (x !== b.s) { b.s = x; b.e = r5(x + n); moved++; } t = b.e; }
-  p.sort((a, b) => a.s - b.s); return { p, moved, wall, late: Math.max(0, workEnd(p) - finish()) };
+  const p = list.map(b => ({ ...b })).sort((a, b) => a.s - b.s), me = p.find(b => b.id === id), way = way_() === 'trim' ? 'trim' : 'push', e = r5(me.e + add), r = Meet.solve(p.filter(b => b !== me), { s: me.s, e, from: me.s }, way, { o: dayFrom(), now: S.now }), words = r.moves.length ? meetWords(r, way) : '', no = r.ok ? null : r; // the words first: they need the old times
+  me.e = e; for (const m of r.moves) { m.b.s = m.s; m.b.e = m.e; } p.sort((a, b) => a.s - b.s); return { p, moved: r.moves.length, no, way, words, late: Math.max(0, workEnd(p) - finish()) };
 }
 function over(b, title = 'How much longer?', first = .5) {
   const show = add => {
-    const r = pushed(S.boxes, b.id, add), last = lastWork(r.p), past_ = r.p.at(-1).e > dayFrom() + 24;
-    const no = r.wall || past_, txt = r.wall ? `${nameOf(r.wall)} is fixed at ${clock(r.wall.s)}, so this doesn’t fit.` : past_ ? dayFrom() ? 'That runs into the next day.' : 'That runs past midnight.' : r.late ? `${nameOf(last)} would end at ${clock(last.e)}, after your finish time of ${clock(finish())}.` : r.moved ? `${r.moved === 1 ? 'One box moves' : r.moved + ' boxes move'} later. You still finish by ${clock(finish())}.` : 'Nothing else has to move.';
+    const r = pushed(S.boxes, b.id, add), last = lastWork(r.p);
+    const no = r.no, txt = no && no.why !== 'day' ? `${meetWords(no, r.way)}, so this doesn’t fit.` : no ? dayFrom() ? 'That runs into the next day.' : 'That runs past midnight.' : r.late ? `${nameOf(last)} would end at ${clock(last.e)}, after your finish time of ${clock(finish())}.` : r.moved ? `${r.way === 'trim' ? r.words : `${r.moved === 1 ? 'One box moves' : r.moved + ' boxes move'} later`}. You still finish by ${clock(finish())}.` : 'Nothing else has to move.';
     const use = drop => { const undo = keep_(); if (drop) { const n = last.e - last.s, t = S.plan[TODAY + 1], g = t && (gapFor(n, 9, TODAY + 1) ?? Math.max(9, ...t.map(x => x.e))); if (t) t.push({ ...last, id: 'b' + ++uid, s: r5(g), e: r5(g + n) }); S.boxes = pushed(S.boxes.filter(x => x.id !== last.id), b.id, add).p; } else S.boxes = r.p; closeSheet(); if (S.tour < 0) S.tab === 'today' && S.sub.today === 'now' ? again() : go('today', 'plan'); toast(drop ? `${nameOf(last)} is on tomorrow’s page.` : 'Plan updated. Changing it never lowers your score.', undo); };
     nowPrev?.(no ? null : r.p);
     openSheet(top_(title, esc(nameOf(b))) + `<div class="row">${[.5, 1, 1.5].map(v => `<button class="pill f" style="text-align:center" data-a="m" data-v="${v}" aria-pressed="${v === add}">+${dur(v)}</button>`).join('')}</div><p style="margin:16px 0">${txt}</p>`

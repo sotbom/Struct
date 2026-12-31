@@ -12,6 +12,7 @@
      Then Stretch, a second glide, sets the length.
 
    A start can be on any 5 minutes. A length is always a multiple of 30 minutes. Boxes never overlap or pass midnight.
+   How far a box may go into the ones around it is up to `way` (see meet.js): with stop it ends at the next one, with push and trim it goes on.
 
    The pointer (py) stops where the box has to stop, however far the finger goes on. stop is 1 or -1 while the finger
    pushes past that point. It is set once per push, so one buzz follows, and it clears when the finger comes back. */
@@ -20,8 +21,8 @@ const r5 = h => Math.round(h * 12) / 12, HALF = .5, EPS = 1e-6, clamp = (v, a, b
 const halves = h => Math.floor(h / HALF + EPS) * HALF; // the most half hours that fit
 
 class Lines { // 25 lines on a page of height P. The work hours, and hours with a short box in them, can be taller. The page begins at hour o, and times after midnight go on past 24
-  constructor({ P, boxes = [], work = [9, 18], busy = [], tall = 1, low = 1, o = 0 }) {
-    this.P = P; this.boxes = boxes; this.o = o; const w = Array.from({ length: 24 }, (_, i) => i + o >= Math.floor(work[0]) && i + o < Math.ceil(work[1]) || busy.includes(i + o) ? tall : low), sum = w.reduce((a, x) => a + x, 0);
+  constructor({ P, boxes = [], work = [9, 18], busy = [], tall = 1, low = 1, o = 0, way = 'stop', env }) {
+    this.way = way; this.env = env || { o }; this.tops = new Map(); this.P = P; this.boxes = boxes; this.o = o; const w = Array.from({ length: 24 }, (_, i) => i + o >= Math.floor(work[0]) && i + o < Math.ceil(work[1]) || busy.includes(i + o) ? tall : low), sum = w.reduce((a, x) => a + x, 0);
     this.b = [0]; w.forEach((x, i) => this.b.push(this.b[i] + x / sum * P)); this.b[24] = P;
   }
   pos(v) { v -= this.o; const i = Math.min(23, Math.max(0, Math.floor(v))); return this.b[i] + (this.b[i + 1] - this.b[i]) * (v - i); }
@@ -29,9 +30,14 @@ class Lines { // 25 lines on a page of height P. The work hours, and hours with 
   gap(t) { // the free stretch around a moment, or null when a box is there
     let lo = this.o, hi = this.o + 24; for (const x of this.boxes) { if (t >= x.s - EPS && t < x.e - EPS) return null; if (x.e <= t + EPS) lo = Math.max(lo, x.e); if (x.s > t) hi = Math.min(hi, x.s); } return [lo, hi];
   }
-  startAt(s) { // may a box begin here? It needs 30 free minutes
-    const g = this.gap(s); if (!g) return { s, ok: false, why: 'taken' };
-    return g[1] - s > HALF - EPS ? { s, ok: true, max: halves(g[1] - s) } : { s, ok: false, why: g[1] >= this.o + 24 ? 'midnight' : 'tight', left: Math.round((g[1] - s) * 60) };
+  far(s, hi) { // how far a box that begins at s may reach. hi is where the next one begins
+    if (this.way === 'stop') return hi; let t = this.tops.get(s); if (t === undefined) { t = hi; for (let e = r5(s + HALF); e < this.o + 24 + EPS && Meet.solve(this.boxes, { s, e, from: s }, this.way, this.env).ok; e = r5(e + HALF)) t = Math.max(t, e); this.tops.set(s, t); } return t;
+  }
+  into() { if (this.way === 'stop' || !this.g) return false; const q = this.sel(); return q.ok && (q.e > this.g[1] + EPS || q.s < this.g[0] - EPS); } // it has gone into another box. Whoever rests there looks at what happens, and doesn't want another start
+  as(way) { const w = this.way, t = this.tops, c = this.wc; this.way = way; this.tops = new Map(); this.wc = new Map(); const q = this.sel(); this.way = w; this.tops = t; this.wc = c; return q; } // the same finger, had another way been picked
+  startAt(s) { // may a box begin here? It needs 30 minutes, free or made free
+    const g = this.gap(s); if (!g) return { s, ok: false, why: 'taken' }; const top = this.far(s, g[1]);
+    return top - s > HALF - EPS ? { s, ok: true, max: halves(top - s) } : { s, ok: false, why: g[1] >= this.o + 24 ? 'midnight' : 'tight', left: Math.round((g[1] - s) * 60) };
   }
 }
 
@@ -41,7 +47,7 @@ class Glide extends Lines {
   }
   down(x, y, t) {
     y = clamp(y, 0, this.P); const v = Math.min(this.o + 23.999, this.inv(y)), g = this.gap(v); if (!g) return false;
-    Object.assign(this, { on: true, x, y, v, g, row: Math.floor(v), stage: 'press', x0: x, y0: y, still0: t, xs: x, ys: y, xo: x, yo: y, stop: 0, left_: false });
+    Object.assign(this, { on: true, x, y, v, v0: v, wc: new Map(), g, row: Math.floor(v), stage: 'press', x0: x, y0: y, still0: t, xs: x, ys: y, xo: x, yo: y, stop: 0, left_: false });
     this.lo = Math.min(y, this.pos(this.whole(this.o).s)); this.hi = Math.max(y, this.pos(this.whole(this.o + 23).e)); return true;
   }
   move(x, y, t) {
@@ -58,7 +64,7 @@ class Glide extends Lines {
   tick(t) {
     if (!this.on) return;
     if (this.stage === 'press' && t - this.still0 >= this.HOLD) this.quarters(t);
-    else if (this.stage === 'glide' && Math.floor(this.v) === this.row && (this.left_ || !this.strict) && t - this.still0 >= this.HOLD) this.quarters(t); // back in the first hour, and still
+    else if (this.stage === 'glide' && Math.floor(this.v) === this.row && (this.left_ || !this.strict && !this.into()) && t - this.still0 >= this.HOLD) this.quarters(t); // back in the first hour, and still
     else if (this.stage === 'quarters' && t - this.still0 >= this.DEEPER) this.fives(t);
   }
   get py() { return this.stage === 'press' || this.stage === 'glide' ? clamp(this.y, this.lo, this.hi) : this.y; }
@@ -98,7 +104,12 @@ class Glide extends Lines {
     if (this.stage === 'quarters' || this.stage === 'fives') return this.side ? { pick: 5, ...this.startAt(r5(this.R + this.five / 4 + this.k / 12)) } : { pick: 15, ...this.startAt(r5(this.R + this.q / 4)) };
     return this.whole(Math.min(this.o + 23, Math.floor(this.v)));
   }
-  whole(c) { // whole hours up to line c. Next to a box the glide starts at that box's edge, and still counts in hours from there
+  whole(c) { let q = this.wc.get(c); if (!q) this.wc.set(c, q = this.whole_(c)); return q; }
+  whole_(c) { // whole hours up to line c. Next to a box the glide starts at that box's edge, and still counts in hours from there
+    if (this.way !== 'stop') { // the same, but it may go on into the boxes around it
+      const [lo, hi] = this.g, A = this.row, s = Math.max(lo, A); if (c >= A) { const top = this.far(s, hi); if (top - s > HALF - EPS) return { ok: true, s: r5(s), e: r5(s + Math.min(c - A + 1, halves(top - s))) }; }
+      else for (let q = c; q < lo - EPS; q += HALF) { const e = r5(q + halves(Math.min(hi, A + 1) - q)); if (e - q > HALF - EPS && e > lo + EPS && Meet.solve(this.boxes, { s: q, e, from: this.v0 }, this.way, this.env).ok) return { ok: true, s: q, e }; }
+    }
     const [lo, hi] = this.g, A = this.row; if (hi - lo < HALF - EPS) return { ok: false, why: 'tight', s: lo, e: hi, left: Math.round((hi - lo) * 60) };
     let s, e;
     if (c >= A) { s = Math.max(lo, A); if (hi - s < HALF - EPS) s = hi - HALF; e = s + Math.min(c - A + 1, halves(hi - s)); }
@@ -115,12 +126,13 @@ class Glide extends Lines {
 /* the second glide. The box already starts at s and is 30 minutes long; the finger may press anywhere */
 class Stretch extends Lines {
   constructor(o) { super(o); this.s = o.s; this.n = 1; this.max = Math.max(1, Math.round((this.startAt(this.s).max || HALF) / HALF)); this.SLOP = 8; this.HOLD = 450; }
-  down(x, y, t) { Object.assign(this, { on: true, x, y, y0: y, t0: t, moved: false, stop: 0, off: this.inv(y) - (this.s + this.n * HALF) }); }
+  down(x, y, t) { Object.assign(this, { on: true, x, y, y0: y, t0: t, moved: false, nw: this.n, stop: 0, off: this.inv(y) - (this.s + this.n * HALF) }); }
   move(x, y) {
     if (!this.on) return; this.x = x; if (!this.moved && Math.abs(y - this.y0) <= this.SLOP) return; this.moved = true;
     const top = this.s + this.max * HALF + this.off; this.stop = latch(this.stop, y, -Infinity, top >= this.o + 24 ? this.P : this.pos(top)); this.y = clamp(y, 0, this.P);
-    this.n = clamp(Math.round((this.inv(this.y) - this.off - this.s) / HALF), 1, this.max);
+    this.nw = Math.max(1, Math.round((this.inv(this.y) - this.off - this.s) / HALF)); this.n = Math.min(this.nw, this.max);
   }
+  sel() { const q = this.startAt(this.s), n = Math.min(this.nw || 1, Math.round((q.max || 0) / HALF)); return q.ok ? { ok: true, s: this.s, e: r5(this.s + n * HALF) } : q; }
   get py() { return this.pos(Math.min(this.o + 24, this.s + clamp(this.inv(this.y) - this.off - this.s, HALF, this.max * HALF))); } // the end of the box, which the finger pulls
   held(t) { return this.on && !this.moved && t - this.t0 >= this.HOLD; } // kept still: they want another start
   end() { return r5(this.s + this.n * HALF); }

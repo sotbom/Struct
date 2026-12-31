@@ -1,5 +1,5 @@
 /* ---------- Plan: the notebook page ---------- */
-HELP['today.plan'] = ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> anywhere to switch to planning. Then <b>glide</b> down for whole hours. The page scrolls again once the box is made, or when you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> where you begin. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open. Move right a little to use them, up or down to pick, and left a little to go back.', '<b>Changed your mind?</b> Slide down to <b>Let go here to cancel</b> before you lift. After that, tap the box and choose <b>Remove</b>.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. It stops at the next task, and the phone buzzes once.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. <b>Color</b> gives its task another color on every screen. Keep still on a box to pick it up, then move it, or drop it on <b>Let go here to remove</b>. Solid is deep, an outline is shallow.']];
+HELP['today.plan'] = ['The page is your day', ['<b>Scroll</b> through the hours as usual.', '<b>Double tap</b> anywhere to switch to planning. Then <b>glide</b> down for whole hours. The page scrolls again once the box is made, or when you tap <b>Back to scrolling</b>.', 'For an exact start, <b>keep still</b> where you begin. The hour opens into four quarters. Keep still on one, and three 5-minute blocks open. Move right a little to use them, up or down to pick, and left a little to go back.', '<b>Changed your mind?</b> Slide down to <b>Let go here to cancel</b> before you lift. After that, tap the box and choose <b>Remove</b>.', '<b>Glide from the box</b> to make it longer, 30 minutes at a time. The start and end show in orange-red on the left. When it meets the next box, that one moves later. After you let go you can also pick <b>Stop</b> or <b>Trim</b>, and your last pick stays.', '<b>Whole day</b>, or a pinch, puts the day on one sheet. Tap an hour to go back in.', 'Tap a box to change it. <b>Color</b> gives its task another color on every screen. Keep still on a box to pick it up, then move it, or drop it on <b>Let go here to remove</b>. <b>Keep at this time</b> pins a box, so that others never move it. Solid is deep, an outline is shallow.']];
 const hourLabel = i => { const h = dayFrom() + i; return `<b class="lb num${h === 24 ? ' eve' : ''}" aria-hidden="true" style="font-weight:500"><span>${h === 24 ? DN[wd(S.day + 1)] : h % 24 + ':00'}</span></b>`; }; // a page that runs past midnight says there which day begins
 const M = 44, L = 56; // the margin line, and where boxes begin
 V['today.plan'] = () => {
@@ -19,7 +19,7 @@ function pageView(wrap) {
   const SL = { l: new Spring(0, SP.pop), r: new Spring(0, SP.pop), a: new Spring(0, SP.pop), b: new Spring(0, SP.pop), o: new Spring(0, SP.fade, .01) }, qs = [0, 1, 2, 3].map(() => new Shape()), fs = [0, 1, 2].map(() => new Shape()), ring = new Shape(), WP = [1, 2, 3].map(i => new Spring(i / 4, SP.snap, .0004)), LV = new Float64Array(25), zoomS = new Spring(0, [440, 42], .0006);
   const O = dayFrom(), WK = dayWork(); if (O) ln[24 - O].classList.add('eve');
   let H = P.clientHeight || 520, T = 0, W = P.clientWidth || 340, g = null, st = null, pend = null, was = null, idle, lines, amp = 0, fy = 0, reach = 40, raf = 0, last = 0, se = [0, 0], own = false, hold = null, moving = null, dead = false, open = null, stage = null, bumped = 0,
-    fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, rigid = false, adopt = null, first_ = true, sr = [0, 0, 0, 0], roller = null, fake = null, nowOn = null;
+    fv = 0, armed = false, woke = null, off = false, tap = null, lastTap = null, pinch = null, fin = { x: 0, cy: 0, cy0: 0 }, zooming = 0, hintT = 0, step_ = 0, rigid = false, adopt = null, first_ = true, sr = [0, 0, 0, 0], roller = null, fake = null, nowOn = null, mt = null; // mt: the other boxes, while a new one is being drawn
   const nodes = new Map(), now = () => performance.now(), sc = () => fake ?? P.scrollTop, big = () => Math.max(24 * ROW, H * 1.6), whole = () => T < H * 1.3;
   const geo = () => { const t = Math.min(1, Math.max(0, (T - H) / (big() - H))); return { P: T, boxes: S.boxes, work: WK, o: O, busy: S.boxes.flatMap(b => b.e - b.s < 1.01 ? [Math.floor(b.s), Math.ceil(b.e) - 1] : []), tall: 1.6 - .6 * t, low: S.who ? .4 + .6 * t : .7 + .3 * t, view: [sc() + 6, sc() + H - 6], W, left: L, reach }; };
   const settle = () => { idle = new Lines(geo()); };
@@ -39,14 +39,16 @@ function pageView(wrap) {
   const place = v => { const r = big() / 24, t = v - H * .3 / r + .06, c = S.boxes.find(b => b.s < t && b.e > t); return c && (t - c.s) * r < ROW * 1.3 ? (v - c.s) * r + 12 : H * .3; };
   const look = v => { const w = whole(); v ??= S.day === TODAY ? S.now : (S.boxes[0]?.s ?? 9); if (w) zoomTo(big(), v, place(v)); else zoomTo(H, idle.inv(sc() + H / 2), H / 2); fire(w ? 'closer' : 'whole'); };
 
+  /* the others make room while the finger is still down. A new box is drawn from its pull, and one that waits for its length holds its 30 minutes */
+  const near_ = r => { if (mt?.show(r)) { sync(); return true; } }, gopt = () => ({ ...geo(), boxes: mt.list, way: way_(), env: mt.env }), waits = () => { near_(pend && mt?.try(pend.s, r5(pend.s + .5), pend.s)); if (!pend) mt = null; };
   const nowHide = () => { nowl.hidden = S.day !== TODAY || S.tour >= 0 || S.now < O || S.now >= O + 24; };
   function sync() { // one button for each box
     if (pend && !new Lines(geo()).startAt(pend.s).ok) pend = null; let ref = $('#ghost', P);
     const keep = new Set(S.boxes.map(b => b.id));
     for (const [id, n] of nodes) if (!keep.has(id)) { nodes.delete(id); n.inert = true; mv(n.firstChild, [{ opacity: 1 }, { opacity: 0 }], 110, null); mv(n, [{ transform: n.style.transform, opacity: 1 }, { transform: n.style.transform + ' scale(.94,.2)', opacity: 0 }], 210, null).then(() => n.remove()); }
     for (const b of sortB()) {
-      let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; n._x = 0; n._l = new Spring(0, SP.pop, .01); const m = (b.s + b.e) / 2; n._a = new Spring(first_ ? b.s : adopt ? adopt.s : m, SP.snap, .002); n._b = new Spring(first_ ? b.e : adopt ? adopt.e : m, SP.snap, .002); if (adopt) { n._x = adopt.x; n._sq = true; carryTags(b.id); } else if (!first_) mv(n, [{ opacity: 0 }, { opacity: 1 }], 160, null); nodes.set(b.id, n); }
-      const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n.style.setProperty('--c', tone(b));
+      let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; n._x = 0; n._l = new Spring(0, SP.pop, .01); const m = (b.s + b.e) / 2; const pa = !first_ && !adopt && b.part && nodes.get(b.from); n._a = new Spring(first_ ? b.s : pa ? pa._a.x : adopt ? adopt.s : m, SP.snap, .002); n._b = new Spring(first_ ? b.e : pa ? pa._b.x : adopt ? adopt.e : m, SP.snap, .002); /* the second half of a box that splits begins as the whole box */ if (adopt) { n._x = adopt.x; n._sq = true; carryTags(b.id); } else if (!first_) mv(n, [{ opacity: 0 }, { opacity: 1 }], 160, null); nodes.set(b.id, n); }
+      const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k + (b.fix && k !== 'pray' ? ' pin' : ''); n.style.setProperty('--c', tone(b));
       const in_ = `<span${k === 'pray' && ringOf(b) ? ` class="rk ${ringOf(b)}"` : ''}>${esc(nm)}</span><small>${k === 'deep' ? 'Deep' : k === 'none' ? 'Tap to choose' : k === 'pray' ? prayNote(b) : ''}</small>`; if (n._in !== in_) { const was_ = n._in; n._in = in_; n.innerHTML = in_; n._h = n._nw = null; if (was_) mv(n.firstChild, [{ opacity: .1 }, { opacity: 1 }], 220, null); }
       n.setAttribute('aria-label', k === 'pray' ? prayLabel(b) : `${nm}, ${clock(b.s)} to ${clock(b.e)}${k === 'deep' || k === 'shallow' ? ', ' + k : ''}. Arrow keys move it by 5 minutes.`);
       let nx = ref.nextElementSibling; while (nx?.inert) nx = nx.nextElementSibling; if (nx !== n) ref.after(n); ref = n; // a box that stays put in the page keeps its running color change
@@ -55,7 +57,7 @@ function pageView(wrap) {
     first_ = false; adopt = null; nowHide(); ui(); run_(); draw();
   }
   function ui() { // what the page says it is waiting for
-    settle(); const m = armed || pend; bar.hidden = !pend; if (!m || pend) note.hidden = true; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
+    if (!(g || st || moving)) settle(); const m = armed || pend; bar.hidden = !pend; if (!m || pend) note.hidden = true; wrap.classList.toggle('armed', !!m); empty.hidden = !!S.boxes.length || !!m || S.tour >= 0 || whole();
     if (hold || g || st) return; if (!/^num( waits)?$/.test(sel.className)) sel.className = 'num'; if (pend) sel.firstChild.textContent = '30min'; sel.classList.toggle('waits', !!pend); if (!pend) SL.o.go(0);
   }
   /* armed, and the finger is gone: say so beside the line that was tapped. It stays until a glide or Back to scrolling, because the page can't scroll until then */
@@ -64,7 +66,7 @@ function pageView(wrap) {
     if (!armed || pend || S.tour >= 0) return; const was_ = note.hidden; note.firstChild.innerHTML = words; note.hidden = false; const h = note.offsetHeight || 126, y = cy - h - 26; note.style.top = (y >= 4 ? Math.min(H - h - 12, y) : Math.min(H - h - 12, cy + 34)) + 'px';
     if (!was_) roll(note.firstChild);
   }
-  function arm(on) { if (on === armed) return; armed = on; if (!on) pend = null; ui(); run_(); }
+  function arm(on) { if (on === armed) return; armed = on; if (!on) { pend = null; if (mt) { const m = mt; mt = null; if (m.show(null)) setTimeout(() => { if (!dead) sync(); }); } } ui(); run_(); }
   const PW = () => W - 14, mix = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k)), num = v => v.toFixed(1);
   const tOf = y => { let i = 0; while (i < 23 && lines[i + 1] <= y) i++; return O + i + (y - lines[i]) / (lines[i + 1] - lines[i]); };
   function draw() {
@@ -139,6 +141,7 @@ function pageView(wrap) {
   function frame(ts) {
     raf = 0; if (dead) return; const dt = Math.min(50, ts - (last || ts - 16)), ds = dt / 1000; last = ts; slack = false; step_ = ds;
     if (g && !off) g.tick(now()); if (!off && st?.held(now())) again_(); if (!off) edge(dt); let still = true;
+    if (moving?.due && !off && now() >= moving.due) { moving.due = 0; const o = moving.last[way_()]; if (moving.mt.show(o.r)) { sync(); buzz(10); } }
     if (roller) { if (g || st || moving || pinch) roller = null; else { const m = roller.step(ds); P.scrollTop = roller.x; if (m) still = false; else roller = null; } }
     const goal = picking() ? g.lines() : idle.b, k2 = calm() ? 1 : 1 - Math.exp(-dt / 38);
     for (let i = 0; i < 25; i++) { if (calm()) { lines[i] = goal[i]; continue; } if (lines[i] === goal[i] && !LV[i]) continue; const m = Math.ceil(ds / .006), h = ds / m; for (let n = 0; n < m; n++) { LV[i] += ((goal[i] - lines[i]) * 520 - LV[i] * 46) * h; lines[i] += LV[i] * h; } if (Math.abs(goal[i] - lines[i]) > .15 || Math.abs(LV[i]) > 3) still = false; else { lines[i] = goal[i]; LV[i] = 0; } }
@@ -170,7 +173,7 @@ function pageView(wrap) {
   const reason = q => q.why === 'taken' ? ['A box is already there', ''] : q.why === 'midnight' ? [O ? 'Too close to the next day' : 'Too close to midnight', 'A box needs 30 minutes'] : [`Only ${q.left} min free here`, 'A box needs 30 minutes'];
   function read() {
     const quiet_ = g?.stage === 'press'; if (off || quiet_) { if (quiet_) label.show(false); else if (said !== 'off') { said = 'off'; label.set('Let go to cancel'); } bump(0); return blocks(); } // nothing shows until the finger glides or holds
-    bin.on('Let go here to cancel'); let t = '', n = '', no = false; const d = (g || st).stop, q = g ? g.sel() : { ok: true, s: st.s, e: st.end() }, w = d && inWay(d > 0 ? q.e : q.s, d < 0);
+    bin.on('Let go here to cancel'); let t = '', n = '', no = false; const d = (g || st).stop, q = g ? g.sel() : { ok: true, s: st.s, e: st.end() }, from = g ? g.v0 : q.s, w = d && (way_() === 'stop' ? inWay(d > 0 ? q.e : q.s, d < 0) : mt.try(d > 0 ? q.s : q.s - .5, d > 0 ? q.e + .5 : q.e, from).b); if (near_(q.ok && !q.pick ? mt.try(q.s, q.e, from) : null) && mt.on) buzz(10);
     if (!q.ok) { [t, n] = reason(q); no = true; } else if (q.pick) n = q.pick === 5 ? '' : g.stage === 'fives' ? g.ftop - sc() < 60 ? '' : 'Move right a little for 5-minute blocks' : 'Keep still for 5-minute blocks'; else t = dur(q.e - q.s);
     bump(d, w); const key = `${q.s} ${q.e} ${t}${n}`; // the length alone: the times stand on the hour column
     sel.classList.toggle('no', no); if (key !== said) { said = key; label.set(t + (n ? `<small>${esc(n)}</small>` : '')); buzz(4); }
@@ -179,41 +182,46 @@ function pageView(wrap) {
 
   /* drawing, once the page is armed */
   const press = (x, cy) => {
-    const t = now(), y = cy + sc(); fin = { x, cy, cy0: cy }; reach = Math.max(18, Math.min(52, x - M - 30)); settle(); if (pend) { st = new Stretch({ ...geo(), s: pend.s }); st.down(x, y, t); } else { const n = new Glide(geo()); if (!n.down(x, y, t)) return false; g = n; }
+    const t = now(), y = cy + sc(); fin = { x, cy, cy0: cy }; reach = Math.max(18, Math.min(52, x - M - 30)); settle(); Meets.gone(); mt ??= new Meeting(S.day); if (pend) { st = new Stretch({ ...gopt(), s: pend.s }); st.down(x, y, t); } else { const n = new Glide(gopt()); if (!n.down(x, y, t)) { mt = null; return false; } g = n; }
     fy = y; sel.classList.remove('waits'); said = ''; stage = null; bump(0); wrap.classList.add('touch'); read(); run_(); return true;
   };
   function again_() { // held still while a start waits: pick another one
-    const n = new Glide(geo()), t = now(); if (!n.down(st.x, st.y, t - n.HOLD)) { st.t0 = Infinity; return; } g = n; g.tick(t); was = pend; pend = null; st = null;
+    const n = new Glide(gopt()), t = now(); if (!n.down(st.x, st.y, t - n.HOLD)) { st.t0 = Infinity; return; } g = n; g.tick(t); was = pend; pend = null; st = null;
   }
   const follow = () => { const y = fin.cy + sc(); if (g) g.move(fin.x, y, now()); else if (st) st.move(fin.x, y); else if (moving) carry(y); };
   const slide = (x, cy, Y) => {
-    fin.x = x; fin.cy = cy; const o = bin.over(Y); if (o !== off) { off = o; bin.set(o); buzz(14); sel.classList.toggle('off', o); said = ''; if (g) g.still0 = now(); if (moving) label.set(o ? 'Let go to remove' : dur(moving.b.e - moving.b.s)); }
+    fin.x = x; fin.cy = cy; const o = bin.over(Y); if (o !== off) { off = o; bin.set(o); buzz(14); sel.classList.toggle('off', o); said = ''; if (g) g.still0 = now(); if (moving) label.set(o ? 'Let go to remove' : dur(moving.b.e - moving.b.s)); if (o) { near_(null); if (moving) { moving.want = null; if (moving.mt.show(null)) sync(); } } }
     if (!off) follow(); run_();
   };
   const calmDown = () => { hold = null; own = off = false; bin.off(); sel.classList.remove('off'); bump(0); label.show(false); wrap.classList.remove('touch'); };
   const lift = keep => {
+    const f = g || st, alt = keep && !off && f.stage !== 'press' && Object.fromEntries(WAYS.map(w => { const q = f.as(w), from = g ? g.v0 : q.s; return [w, q.ok ? { s: q.s, e: q.e, r: mt.try(q.s, q.e, from, w), at: w === 'stop' && q.e } : { no: { why: 'tight' } }]; }));
     const q = g?.up(), z = st, c = off && keep; g = st = null; calmDown(); blocks(); run_();
-    if (c) { const m = (se[0] + se[1]) / 2; SL.a.go(m - 6); SL.b.go(m + 6); SL.l.go(60); SL.r.go(-60); SL.o.go(0); pend = was = null; ui(); tell(fin.cy, GONE); return fire('cancel'); }
-    if (z) { if (keep && (z.moved || z.y > at(z.s) - 6 && z.y < at(z.s + .5) + 6)) return commit(z.s, z.end()); return ui(); }
-    if (!keep || q.kind === 'none') { pend = was; was = null; ui(); tell(fin.cy); if (keep) toast(reason(q).filter(Boolean).join('. ') + '.'); return; }
-    if (q.tap) { ui(); return tell(fin.cy); } // a tap makes nothing. A box needs a glide or a hold
-    was = null; if (q.kind === 'box') return commit(q.s, q.e);
+    if (c) { const m = (se[0] + se[1]) / 2; SL.a.go(m - 6); SL.b.go(m + 6); SL.l.go(60); SL.r.go(-60); SL.o.go(0); pend = was = null; waits(); ui(); tell(fin.cy, GONE); return fire('cancel'); }
+    if (z) { if (keep && (z.moved || z.y > at(z.s) - 6 && z.y < at(z.s + .5) + 6)) return commit(z.s, z.end(), alt); waits(); return ui(); }
+    if (!keep || q.kind === 'none') { pend = was; was = null; waits(); ui(); tell(fin.cy); if (keep) toast(reason(q).filter(Boolean).join('. ') + '.'); return; }
+    if (q.tap) { waits(); ui(); return tell(fin.cy); } // a tap makes nothing. A box needs a glide or a hold
+    was = null; if (q.kind === 'box') return commit(q.s, q.e, alt);
     { const b = bell(Math.max(ring.y, Math.min(ring.y + ring.h, fy))); SL.l.set(ring.x - L - b); SL.r.set(ring.x + ring.w - PW()); SL.a.set(ring.y); SL.b.set(ring.y + ring.h); SL.o.set(1); for (const k of ['l', 'r', 'a', 'b']) SL[k].s = SP.move; se = [ring.y, ring.y + ring.h]; ring.o.set(0); sr = [ring.x, ring.y, ring.w, ring.h]; if (open) open.into = true; } // the picked block opens into the box, and the others join it
-    pend = { s: q.s }; ui(); roller = new Spring(sc(), SP.soft, .3).go(Math.max(0, Math.min(T - H, idle.pos(q.s) - H * .25))); run_(); fire('start');
+    pend = { s: q.s }; waits(); ui(); roller = new Spring(sc(), SP.soft, .3).go(Math.max(0, Math.min(T - H, idle.pos(q.s) - H * .25))); run_(); fire('start');
   };
-  function commit(s, e) { adopt = { s: tOf(SL.a.x - 1), e: tOf(SL.b.x + 1), x: Math.max(0, bell(fy) + SL.l.x) }; arm(false); if (!free(s, e)) { adopt = null; return; } const n = box(s, e, null, 0); S.boxes.push(n); sync(); fire('made', n); chooseTask(n, true); }
-  function drop() { if (g || st || !armed) return; if (pend) { pend = null; ui(); run_(); tell(H * .5, GONE); } else arm(false); fire('cancel'); }
+  function commit(s, e, alt) { const m = mt; mt = null; if (!alt && m) alt = Object.fromEntries(WAYS.map(w => { const r = m.try(s, e, s, w); return [w, r.ok ? { s, e, r } : { no: r }]; })); adopt = { s: tOf(SL.a.x - 1), e: tOf(SL.b.x + 1), x: Math.max(0, bell(fy) + SL.l.x) }; arm(false); if (!free(s, e)) { adopt = null; m?.show(null); return sync(); } const n = box(s, e, null, 0); S.boxes.push(n); if (m && S.tour < 0) Meets.offer(m, n, alt, () => { S.boxes = S.boxes.filter(x => x !== n); }); sync(); fire('made', n); chooseTask(n, true); }
+  function drop() { if (g || st || !armed) return; if (pend) { pend = null; waits(); ui(); run_(); tell(H * .5, GONE); } else arm(false); fire('cancel'); }
   function wake(x, cy) { // the double tap: the page goes from scrolling to planning, and nothing else happens
     arm(true); buzz(12, true); tell(cy); const n = $('#wake', wrap); n.style.left = x + 'px'; n.style.top = cy + 'px'; mv(n, [{ transform: 'scale(.2)', opacity: .5 }, { transform: 'scale(16)', opacity: 0 }], 620); fire('awake');
   }
 
   /* moving a box that was picked up */
-  function pickUp(b, x, cy) { const y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); { const n = nodes.get(b.id); if (n) n._sq = true; } moving = { b, py: y, off: idle.inv(y) - b.s, was: [b.s, b.e] }; own = true; hold = true; buzz(18); fy = y; reach = 40; bin.on('Let go here to remove'); label.set(dur(b.e - b.s)); wrap.classList.add('touch'); run_(); }
+  function pickUp(b, x, cy) { const y = cy + sc(); fin = { x, cy, cy0: cy }; settle(); { const n = nodes.get(b.id); if (n) n._sq = true; } Meets.gone(); moving = { b, py: y, off: idle.inv(y) - b.s, was: [b.s, b.e], mt: new Meeting(S.day, b), r: null, last: Object.fromEntries(WAYS.map(w => [w, { s: b.s, e: b.e, r: { ok: true, moves: [], parts: [] } }])) }; own = true; hold = true; buzz(18); fy = y; reach = 40; bin.on('Let go here to remove'); label.set(dur(b.e - b.s)); wrap.classList.add('touch'); run_(); }
   function carry(y) {
-    const b = moving.b, len = b.e - b.s, s = r5(moving.was[0] + Math.round((idle.inv(y) - moving.off - moving.was[0]) * 2) / 2), ok = free(s, s + len, b); if (ok) { b.s = s; b.e = r5(s + len); }
-    moving.py = Math.max(0, Math.min(T, ok ? y : idle.pos(Math.min(O + 24, Math.max(O, b.s + moving.off))))); const d = ok ? 0 : s > b.s ? 1 : -1, w = d && S.boxes.find(q => q !== b && s < q.e - 1e-6 && s + len > q.s + 1e-6); if (d && !bumped) bump(d, w); else if (!d) bump(0);
+    const b = moving.b, len = b.e - b.s, s = r5(moving.was[0] + Math.round((idle.inv(y) - moving.off - moving.was[0]) * 2) / 2), m = moving; if (s !== m.want) { m.want = s; m.r = {}; for (const w of WAYS) { const r = m.r[w] = m.mt.try(s, r5(s + len), undefined, w); if (r.ok) m.last[w] = { s, e: r5(s + len), r }; } m.due = now() + 110; } // the others wait a moment, so a box that only passes by moves nobody
+    const R = m.r[way_()], ok = R.ok; if (ok) { b.s = s; b.e = r5(s + len); }
+    moving.py = Math.max(0, Math.min(T, ok ? y : idle.pos(Math.min(O + 24, Math.max(O, b.s + moving.off))))); const d = ok ? 0 : s > b.s ? 1 : -1, w = d && R.b; if (d && !bumped) bump(d, w); else if (!d) bump(0);
   }
-  function putDown(keep) { const m = moving, c = off && keep; moving = null; calmDown(); run_(); if (c) { [m.b.s, m.b.e] = m.was; return removeBox(m.b); } if (!keep) { [m.b.s, m.b.e] = m.was; return; } sync(); if (m.was[0] !== m.b.s) { fire('moved'); if (S.tour < 0) toast('Moved to ' + clock(m.b.s), () => { [m.b.s, m.b.e] = m.was; page?.sync(); }); } }
+  function putDown(keep) { const m = moving, c = off && keep; moving = null; calmDown(); run_(); const home = () => { [m.b.s, m.b.e] = m.was; m.mt.show(null); }; if (c || !keep) { home(); sync(); return c && removeBox(m.b); }
+    const l = m.last[way_()]; [m.b.s, m.b.e] = [l.s, l.e]; m.mt.show(l.r); sync(); const gone_ = m.was[0] !== m.b.s, met = m.r && !m.r.stop.ok && (m.r.push.ok || m.r.trim.ok); if (gone_) fire('moved'); if (S.tour >= 0) return;
+    if (met && Meets.offer(m.mt, m.b, { stop: { ...m.last.stop, say: Meets.lands(m.last.stop.s, m.was[0]) }, push: m.r.push.ok ? m.last.push : { no: m.r.push }, trim: m.r.trim.ok ? m.last.trim : { no: m.r.trim } }, home)) return Meets.note(); if (gone_) toast('Moved to ' + clock(m.b.s), () => { home(); page?.sync(); });
+  }
 
   /* one finger. Unarmed it scrolls, taps a box, or picks one up with a hold */
   const XY = e => { const r = P.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -246,7 +254,7 @@ function pageView(wrap) {
   wrap.onclick = e => { const w = e.target.closest('[data-pe]')?.dataset.pe; if (w === 'no') return drop(); if (w === 'ok' && pend) return commit(pend.s, pend.s + .5); const n = e.target.closest('.bx'); if (n && e.detail === 0 && !armed) editBox(S.boxes.find(b => b.id === n.dataset.b)); }; // detail 0 is a keyboard press
   P.onkeydown = e => {
     if (e.key === 'Escape') return drop(); const b = S.boxes.find(q => q.id === e.target.dataset?.b), d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!b || kind(b) === 'pray') return;
-    if (d) { e.preventDefault(); const s = r5(e.shiftKey ? b.s : b.s + d / 12), t = r5(b.e + (e.shiftKey ? d / 2 : d / 12)); if (free(s, t, b)) { b.s = s; b.e = t; sync(); nodes.get(b.id).focus(); fire('moved'); } }
+    if (d) { e.preventDefault(); const s = r5(e.shiftKey ? b.s : b.s + d / 12), t = r5(b.e + (e.shiftKey ? d / 2 : d / 12)); const m = new Meeting(S.day, b), r = t - s > least(b) - 1e-6 && m.try(s, t, e.shiftKey ? s : undefined); if (r?.ok) { b.s = s; b.e = t; m.show(r); sync(); nodes.get(b.id).focus(); fire('moved'); } }
     if (e.key === 'Delete') removeBox(b);
   };
   const first = S.at ?? (S.tour >= 0 ? 9.3 : S.day === TODAY ? S.now : Math.max(9, S.boxes[0]?.s ?? 9)); S.at = null; setT(S.whole ? H : big(), first, S.tour < 0 ? place(first) : H * .3);
@@ -269,7 +277,7 @@ function pageView(wrap) {
     showStart: h => finger(h + .5, [[null, 950], [x => [x, g.top + g.Q * 2.5 - sc()], 500], [null, 1050], [x => [x + 24, g.top + g.rows()[g.q].y + g.rows()[g.q].h / 2 - sc()], 400], [(x, y) => [x, y + g.F], 400], [null, 450]]),
     showLonger: () => pend && finger(pend.s + .5, [[null, 80], [(x, cy) => [x, cy + idle.pos(pend.s + 1) - idle.pos(pend.s)], 900], [null, 250]])
   };
-  offPage = () => { dead = true; S.whole = whole(); clearTimeout(hintT); forget(); ro?.disconnect(); page = null; };
+  offPage = () => { dead = true; mt?.show(null); if (moving) { [moving.b.s, moving.b.e] = moving.was; moving.mt.show(null); } S.whole = whole(); clearTimeout(hintT); forget(); ro?.disconnect(); page = null; };
   sync();
 }
 /* the way out while a finger is down: a strip where the tabs are, so a thumb finds it below the page */
@@ -278,4 +286,6 @@ const bin = {
   off() { const n = $('#bin'); n._t = null; n.classList.remove('on', 'over'); }, set(o) { $('#bin').classList.toggle('over', o); },
   over(y) { const n = $('#bin'); if (y === undefined || !n._t) return false; const r = n.getBoundingClientRect(); return r.height > 0 && y > r.top + 8; }
 };
-function removeBox(b, fresh) { const d = Object.keys(S.plan).find(k => S.plan[k].includes(b)); if (!d) return; S.plan[d] = S.plan[d].filter(x => x !== b); closeSheet(); page?.sync(); if (fresh) fire('removed'); toast(fresh && S.tab === 'today' ? 'Removed. The page scrolls again.' : 'Removed.', () => { if (!S.plan[d].some(x => b.s < x.e - 1e-6 && b.e > x.s + 1e-6)) { S.plan[d].push(b); page?.sync(); } }); }
+function removeBox(b, fresh) {
+  if (fresh && Meets.last?.b === b) { const m = Meets.last.mt, r = m.on && m.r, d = m.n; m.show(null); S.plan[d] = S.plan[d].filter(x => x !== b); Meets.last = null; closeSheet(); page?.sync(); fire('removed'); return toast(S.tab === 'today' ? 'Removed. The page scrolls again.' : 'Removed.', () => { if (r) m.show(r); S.plan[d].push(b); page?.sync(); }); } // the ones that made room go home
+  const d = Object.keys(S.plan).find(k => S.plan[k].includes(b)); if (!d) return; S.plan[d] = S.plan[d].filter(x => x !== b); closeSheet(); page?.sync(); if (fresh) fire('removed'); toast(fresh && S.tab === 'today' ? 'Removed. The page scrolls again.' : 'Removed.', () => { if (!S.plan[d].some(x => b.s < x.e - 1e-6 && b.e > x.s + 1e-6)) { S.plan[d].push(b); page?.sync(); } }); }
