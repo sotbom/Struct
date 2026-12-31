@@ -116,7 +116,7 @@ const moonUp = (n, h, P, tz) => cut(moonAt(2461405.5 + n + (h - tz) / 24, P).alt
 /* the moon behind the timer. It's there all night. The sun's glow gives way to it while the sun goes from 3 to 7 degrees below the horizon, and the other way round
    at dawn. While the real moon is up its face is bright and light spreads around it, by as much as the face is lit. While it's below the horizon the face is dimmer.
    c is the lit part behind the numbers, dark enough for them (4.5 to 1), and x the lit part toward the rim */
-const LOW = lab([.56, .028, 268]), HI = lab([.8, .022, 262]), seen = high => cut((-3 - high) / 4), DIM = lab([.405, .03, 268]), BRIGHT = lab([.525, .03, 262]), shine = (up, k) => ({ c: rgb(DIM.map((v, i) => v + (BRIGHT[i] - v) * up)), x: rgb(LOW.map((v, i) => v + (HI[i] - v) * up)), o: up * k });
+const LOW = lab([.7, .026, 268]), HI = lab([.84, .022, 262]), seen = high => cut((-3 - high) / 4), DIM = lab([.435, .03, 268]), BRIGHT = lab([.525, .03, 262]), shine = (up, k) => ({ c: rgb(DIM.map((v, i) => v + (BRIGHT[i] - v) * up)), x: rgb(LOW.map((v, i) => v + (HI[i] - v) * up)), o: up * k });
 const nightOf = (n, h, P, tz) => h < day(n, P, tz).noon ? n - 1 : h - 24 >= day(n + 1, P, tz).noon ? n + 1 : n;
 /* the lit part as a path, with its light on the right. R: the moon's radius. A thin crescent never gets thinner than fine, so it can still be seen */
 function lit(m, R, fine = 1.25) { if (m.dark) return ''; if (m.full) return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${R} ${R} 0 0 1 0 ${-R}Z`; const k = Math.max(m.k, fine / 2 / R); return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(R * Math.abs(1 - 2 * k)).toFixed(3)} ${R} 0 0 ${k < .5 ? 0 : 1} 0 ${-R}Z`; }
