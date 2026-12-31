@@ -9,14 +9,14 @@ const skyPlace = () => Sun.place(SKY.city || (S.who?.salah ? S.who.city : null),
 const svgEl = h => { const t = document.createElement('div'); t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg">${h}</svg>`; return [...t.firstChild.childNodes]; };
 
 /* the sun and the moon, each in a small dark setting, so they are seen over a white app and over a black one. The moon's setting is its dark side */
-const BEAD = '<g class="bead-m"><circle r="8" class="b-set"/><circle r="6.5" class="b-off"/><path class="b-moon"/><g class="b-sea"><ellipse cx="-1.9" cy="-2.3" rx="2.1" ry="1.7"/><ellipse cx="1.9" cy="-1.3" rx="1.7" ry="1.3"/><ellipse cx="-3" cy="1.2" rx="1.5" ry="2"/><circle cx="3.6" cy="-.6" r=".9"/></g></g><g class="bead-s"><circle r="7.4" class="b-set"/><circle r="5.2" class="b-sun"/></g>';
+const BEAD = '<g class="bead-m"><circle r="10" class="b-set"/><circle r="8.5" class="b-off"/><path class="b-moon"/><g class="b-sea"><ellipse cx="-2.5" cy="-3" rx="2.7" ry="2.2"/><ellipse cx="2.5" cy="-1.7" rx="2.2" ry="1.7"/><ellipse cx="-3.9" cy="1.6" rx="2" ry="2.6"/><circle cx="4.7" cy="-.8" r="1.2"/></g></g><g class="bead-s"><circle r="7.4" class="b-set"/><circle r="5.2" class="b-sun"/></g>';
 class DayLine { // the line and what rides on it, in any shape. path: its outline as SVG, point: where a part of the way lies
   constructor(host, cls = '') { this.n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.n.setAttribute('class', 'dline ' + cls); this.n.setAttribute('aria-hidden', 'true'); this.n.innerHTML = `<g class="d-ln"><path class="d-past" pathLength="1000"/><path class="d-left" pathLength="1000"/></g>${BEAD}`; host.append(this.n); [this.g, this.m, this.s] = this.n.children; [this.p, this.l] = this.g.children; }
   draw(st, path, point, rest, k = 1) { // rest: where the moon stands when the line is off
     if (this._d !== path) { this._d = path; this.p.setAttribute('d', path); this.l.setAttribute('d', path); } const f = Math.min(1, Math.max(0, st.f)), q = f * 1000, m = SKY.face, on = SKY.line;
-    if (m && this._m !== m) { this._m = m; const [, off, lit, sea] = this.m.children; lit.setAttribute('d', Sun.lit(m, 6.5)); lit.setAttribute('transform', `rotate(${m.turn.toFixed(1)})`); sea.setAttribute('transform', `rotate(${m.lean.toFixed(1)})`); this.m.classList.toggle('new', m.dark); }
-    this.g.style.display = on ? '' : 'none'; this.l.style.strokeDasharray = `0 ${q.toFixed(1)} ${(1000 - q).toFixed(1)} 1001`; const put = (g, [a, b], o) => { g.setAttribute('transform', `translate(${a.toFixed(2)},${b.toFixed(2)}) scale(${k})`); g.style.opacity = o.toFixed(2); };
-    put(this.s, point(st.sun ? f : 1), on ? st.oSun : 0); put(this.m, on ? point(st.sun ? (st.oMoon ? 1 : 0) : f) : rest, st.oMoon); // on the line, the sun leaves at the right end and the moon comes in at the left
+    if (m && this._m !== m) { this._m = m; const [, off, lit, sea] = this.m.children; lit.setAttribute('d', Sun.lit(m, 8.5)); lit.setAttribute('transform', `rotate(${m.turn.toFixed(1)})`); sea.setAttribute('transform', `rotate(${m.lean.toFixed(1)})`); this.m.classList.toggle('new', m.dark); }
+    this.g.style.display = on ? '' : 'none'; this.l.style.strokeDasharray = `0 ${q.toFixed(1)} ${(1000 - q).toFixed(1)} 1001`; const put = (g, [a, b], o, z = 1) => { g.setAttribute('transform', `translate(${a.toFixed(2)},${b.toFixed(2)}) scale(${(k * z).toFixed(3)})`); g.style.opacity = o.toFixed(2); };
+    put(this.s, point(st.sun ? f : 1), on ? st.oSun : 0); put(this.m, on ? point(st.sun ? (st.oMoon ? 1 : 0) : f) : rest, st.oMoon, on ? .78 : 1); // on the line, the sun leaves at the right end and the moon comes in at the left
   }
 }
 const topEdge = (w, r) => `M1 ${r}A${r - 1} ${r - 1} 0 0 1 ${r} 1H${w - r}A${r - 1} ${r - 1} 0 0 1 ${w - 1} ${r}`; // just inside the shape, so it is seen on any app
@@ -43,7 +43,7 @@ stars.style.background = [[4, 20], [13, 78], [22, 8], [34, 62], [42, 4], [57, 70
 const arc = 9;
 function skyDraw() {
   const st = SKY.st; if (!st) return; const w = $('.head').clientWidth - 36 || 324, y = f => 16 - 4 * arc * f * (1 - f);
-  if (SKY.on) topLine.draw(st, `M0 16Q${w / 2} ${16 - 2 * arc} ${w} 16`, f => [f * w, y(f)], [w - 8, 11], .96);
+  if (SKY.on) topLine.draw(st, `M0 16Q${w / 2} ${16 - 2 * arc} ${w} 16`, f => [f * w, y(f)], [w - 8, 10], 1);
   skyIsle(); if (page) $('#day') ? skyPage($('#day'), SKY.at, dayFrom()) : skyWeek();
 }
 /* the bubble: pale by day and dark by night, with the light of the hour coming in from the right, under the words. The line, when it's on, is its own upper

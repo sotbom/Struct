@@ -92,7 +92,7 @@ const MOONLIGHT = lab([.7, .085, 272]);
 /* what glows in from the right: its color, how strong (0 to 1) and how far down it stands (0 is the top). At night it's moonlight: as strong as the moon's
    face is lit, and only while the moon really is above the horizon. moonlight() gives that share */
 function glow(a, lit = 0) {
-  return a <= -7 ? { c: rgb(MOONLIGHT), o: .14 * lit * cut((-7 - a) / 4), y: .3, air: between(AIR, a) } : { c: between(RAY, a), o: cut((a + 7) / 7), y: .9 - .75 * cut(a / 50), air: between(AIR, a) };
+  return a <= -7 ? { c: rgb(MOONLIGHT), o: .125 * lit * cut((-7 - a) / 4), y: .3, air: between(AIR, a) } : { c: between(RAY, a), o: cut((a + 7) / 7), y: .9 - .75 * cut(a / 50), air: between(AIR, a) };
 }
 
 /* ---------- the moon's real face ---------- */
@@ -116,6 +116,6 @@ function moon(night, P, tz) {
 const moonlight = (n, h, P, tz) => { const m = moonAt(2461405.5 + n + (h - tz) / 24, P); return m.k * cut(m.alt / 8); };
 const nightOf = (n, h, P, tz) => h < day(n, P, tz).noon ? n - 1 : h - 24 >= day(n + 1, P, tz).noon ? n + 1 : n;
 /* the lit part as a path, with its light on the right. R: the moon's radius. A thin crescent never gets thinner than fine, so it can still be seen */
-function lit(m, R, fine = .95) { if (m.dark) return ''; if (m.full) return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${R} ${R} 0 0 1 0 ${-R}Z`; const k = Math.max(m.k, fine / 2 / R); return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(R * Math.abs(1 - 2 * k)).toFixed(3)} ${R} 0 0 ${k < .5 ? 0 : 1} 0 ${-R}Z`; }
+function lit(m, R, fine = 1.25) { if (m.dark) return ''; if (m.full) return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${R} ${R} 0 0 1 0 ${-R}Z`; const k = Math.max(m.k, fine / 2 / R); return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(R * Math.abs(1 - 2 * k)).toFixed(3)} ${R} 0 0 ${k < .5 ? 0 : 1} 0 ${-R}Z`; }
 return { place, day, at, light, rgb, hex, way, corner, high, glow, moon, moonAt, moonlight, nightOf, lit, LOOK, KEYS };
 })();
