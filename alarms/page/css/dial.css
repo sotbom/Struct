@@ -2,5 +2,5 @@
 .dial{position:relative;width:min(100%,212px);aspect-ratio:1;margin:0 auto;touch-action:none;cursor:grab;user-select:none;color:inherit;border-radius:50%}.dial.held{cursor:grabbing}
 .dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:2.2}
 .dial line{opacity:.26;transition:opacity .14s,stroke-width .14s}.dial line.b{stroke-width:2.8}
-.dial .kn circle{fill:currentColor;stroke:none;transition:r .24s var(--pop)}.dial .kn .i{fill:var(--dk,var(--bg))}.dial.held .kn circle:first-child{r:16px}
+.dial .knob{transform-origin:0 0}.dial .knob circle{fill:currentColor;stroke:none;transition:r .24s var(--pop)}.dial .knob .i{fill:var(--dk,var(--bg))}.dial.held .knob circle:first-child{r:16px}
 .dial .mid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;line-height:1.1}.dial .mid b{font-size:50px;font-weight:400;letter-spacing:-.03em;line-height:1}.dial .mid span{font-size:15px;font-weight:500;opacity:.85}.dial .mid small{margin-top:7px;font-size:15px;font-weight:600;color:inherit}
