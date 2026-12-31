@@ -1,0 +1,543 @@
+diff --git a/prototype/css/alarms.css b/prototype/css/alarms.css
+new file mode 100644
+index 0000000..b4bf8c9
+--- /dev/null
++++ b/prototype/css/alarms.css
+@@ -0,0 +1,37 @@
++/* ---------- alarms ---------- */
++#subs button{padding:0}
++/* the line you type in shows what it understood */
++#alsee{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin-top:8px;padding:8px 10px 8px 14px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line);line-height:1.25}#alsee span{flex:1}#alsee b,#alsee small{display:block}#alsee b{font-weight:600}#alsee i{flex:none;display:grid;color:var(--mute)}
++.idea{margin-top:12px;gap:8px;padding-bottom:2px}#pane .idea .pill{min-height:44px;font-size:14px}
++.alr{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px}.alr+.alr{border-top:1px solid var(--line);border-radius:0}.alb{flex:1;display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 0;line-height:1.3;transition:opacity .2s}.alb>span{flex:1}.alb>span>b{display:block;font-weight:600;overflow-wrap:anywhere}.alb small{display:block}.alt{flex:none;width:66px;font-size:25px;font-weight:400;letter-spacing:-.02em;line-height:1.1}.alt small{font-size:13px;letter-spacing:0;font-weight:500}.alr.off .alb{opacity:.55}.alb .awhy{color:var(--ink);font-weight:500}
++.als{flex:none;height:72px;display:grid;place-items:center;padding:0 0 0 8px}
++.adt{display:flex;gap:5px;margin-top:7px}.adt u{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--mute);transition:background-color .2s}.adt u.on{background:var(--ink);box-shadow:none}
++/* the sheet */
++.aln{font-size:18px;font-weight:600;height:54px}
++.ks{--i:0;position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0 12px;border-radius:16px;background:var(--soft);padding:4px}.ks::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:13px;background:var(--pick);box-shadow:0 1px 3px rgb(0 0 0/.12);transform:translateX(calc(var(--i)*100%));transition:transform .42s var(--move)}.ks button{position:relative;display:grid;justify-items:center;gap:3px;padding:8px 0 7px;font-size:13px;font-weight:600;color:var(--mute);transition:color .2s}.ks [aria-pressed=true]{color:var(--ink)}
++.hw{margin-bottom:8px}.hw .pill,.alts .pill{padding:0;text-align:center;min-height:44px;font-size:14px}.hw{gap:6px}.hw .pill{flex:1 1 auto;padding:0 8px}.hw .pill:last-child:nth-child(4){letter-spacing:-.01em}.alts{margin-bottom:4px}
++#alh{display:flex;align-items:center;gap:14px;min-height:66px}#alh .big{font-size:50px;min-width:132px}#alh span{flex:1;font-weight:600;line-height:1.25}#alh small{display:block;font-weight:400;margin-top:2px;line-height:1.3}
++.alrib{position:relative;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 22px calc(100% - 22px),transparent);mask:linear-gradient(90deg,transparent,#000 22px calc(100% - 22px),transparent);height:118px}.ars{position:absolute;inset:0;overflow:auto hidden;scrollbar-width:none;touch-action:pan-x;cursor:grab;overscroll-behavior:contain;outline-offset:-3px}.ars::-webkit-scrollbar{display:none}.ri{position:relative;height:118px;margin:0 50%;box-sizing:content-box}
++.rsky{position:absolute;left:0;right:0;top:34px;height:52px;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px light-dark(rgb(0 0 0/.06),rgb(255 255 255/.12))}.rsky .bx{position:absolute;bottom:6px;height:24px;border-radius:7px;font:600 12px/24px Figtree,sans-serif;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rsky .bx.shallow,.rsky .bx.none{background:var(--raise)}.rsky .bx.rest{background:color-mix(in srgb,var(--raise) 82%,transparent);color:var(--ink)}
++.ri>b{position:absolute;top:92px;width:50px;margin-left:-25px;text-align:center;font-size:12px;line-height:16px;font-weight:500;color:var(--mute)}
++.amk{position:absolute;top:0;height:60px;width:0;display:block}.amk span{position:absolute;left:0;top:10px;transform:translateX(-50%);font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;padding:0 3px}.amk i{position:absolute;left:-1px;top:30px;width:2px;height:20px;border-radius:1px;background:var(--ink);opacity:.75}.amk.low2 span{top:-4px}.amk.low2 i{top:14px;height:36px;opacity:.45}
++.arn{position:absolute;left:50%;top:28px;width:3px;height:64px;margin-left:-1.5px;border-radius:2px;background:var(--now);box-shadow:0 0 0 2px var(--raise);pointer-events:none}
++.fold_{display:grid;grid-template-rows:1fr;transition:grid-template-rows .34s var(--move),opacity .2s}.fold_>div{overflow:hidden}.fold_.shut{grid-template-rows:0fr;opacity:0}.fold_ .row{padding:6px 0}
++.ady{display:flex;align-items:center;gap:2px;margin:10px 0 10px}.ady [data-a=day]{flex:none;width:33px;height:44px;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--mute);position:relative;z-index:0;transition:color .16s}.ady [data-a=day]::before{content:"";position:absolute;inset:5px 1px;border-radius:17px;background:var(--soft);z-index:-1;transition:background-color .16s}.ady [aria-pressed=true][data-a=day]{color:var(--bg)}.ady [aria-pressed=true]::before{background:var(--ink)}.ady .link{flex:1;text-align:right;font-size:15px;padding:0 0 0 4px;color:var(--ink);line-height:1.2}
++.fxs{margin-top:10px}.fx{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 0;line-height:1.3;font-size:15px}.fx svg{flex:none;color:var(--mute)}.fx span{flex:1}
++.hist{margin-top:12px;padding:14px 16px;border-radius:16px;background:var(--soft)}.hg{display:grid;grid-template-columns:repeat(7,1fr);gap:7px 0;justify-items:center;margin-top:8px}.hg small{font-size:12px;font-weight:600}.hg i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle closest-side,var(--ink) calc(var(--p)*100% - 1px),transparent calc(var(--p)*100%));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mute) 55%,transparent)}.hg i.to,.hg i[data-no]{opacity:.35}.hg i.now{box-shadow:inset 0 0 0 2px var(--ink)}.hist .s{margin-top:10px}
++.tr{margin:0;padding:0 0 0 22px;display:grid;gap:7px}
++/* waking up */
++#rise{z-index:70;color:var(--in);background:linear-gradient(var(--b),var(--a));overflow:hidden;justify-content:space-between;text-align:center;user-select:none;-webkit-user-select:none}#rise.night{background:linear-gradient(#070a16,#0d1428 45%,var(--a))}
++#rise .veil{position:absolute;inset:0;background:#000;animation:lift 14s ease-out both;pointer-events:none}@keyframes lift{from{opacity:.55}to{opacity:0}}
++#rise .hz{position:absolute;left:-30%;right:-30%;bottom:-34%;height:78%;border-radius:50%;opacity:0;background:radial-gradient(closest-side,#f3b98a,#d9849a 34%,#7a5aa0 62%,transparent);filter:blur(14px)}#rise.dawn .hz{animation:dawn_ 34s ease-out both}@keyframes dawn_{from{opacity:0;transform:translateY(38%)}to{opacity:.8;transform:none}}#rise.dawn.morn .hz{animation:none;opacity:1;transform:scale(1.2);transition:transform 1.6s var(--settle),opacity 1.6s}.calm #rise .hz,.calm #rise .veil{animation:none;opacity:.5}.calm #rise .veil{opacity:0}
++#rise .amoon{position:absolute;left:50%;top:clamp(2px,4vh,26px);width:190px;margin-left:-95px;filter:drop-shadow(0 0 28px rgb(150 168 224/.35));opacity:.5}#rise .awt{position:relative;padding:clamp(18px,7vh,58px) 24px 0}#rise .awt>small{display:block;color:var(--mu);font-size:16px;font-weight:500}#rise .awt>b{display:block;font-size:clamp(68px,12vh,92px);line-height:1;font-weight:300;letter-spacing:-.04em;margin:4px 0 10px}#rise .awt h2{font-size:28px}#rise .awt p{color:var(--mu);font-size:17px;line-height:1.4;margin-top:8px;text-wrap:balance}#rise .awt ul{display:inline-grid;gap:9px;margin-top:18px;text-align:left;font-size:17px}#rise .awt li b{display:inline-block;width:62px;font-weight:600}
++#rise .awb{position:relative;padding:0 18px max(26px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px}#rise .awb .row{width:100%}#rise .awb .s{color:var(--mu);font-size:14px;margin-bottom:8px}#rise .lt{flex:1;height:54px;border-radius:20px;background:color-mix(in srgb,var(--in) 15%,transparent);font-weight:600;font-size:15px;text-align:center}#rise .lt.go{width:100%;min-width:260px;background:var(--ds);color:var(--di)}
++#rise .upb{position:relative;width:clamp(104px,17vh,132px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:600;font-size:18px;line-height:1.2;touch-action:none;background:var(--ds);color:var(--di);transition:scale .3s var(--move);-webkit-touch-callout:none}#rise .upb.held{scale:1.08}#rise .upb svg{position:absolute;inset:-9px;fill:none;stroke:color-mix(in srgb,var(--in) 26%,transparent);stroke-width:4;transform:rotate(-90deg)}#rise .upb .prg{stroke:var(--in);stroke-width:5;stroke-dasharray:100;stroke-dashoffset:100}#rise .upb:focus-visible{outline-offset:12px}
++/* in the bubble */
++#isle.alarm .mk{border-radius:50%;box-shadow:none;background:color-mix(in srgb,var(--c) 42%,white)}#isle.alarm .pass{background:color-mix(in srgb,var(--c) 60%,transparent)}#isle.alarm .nm{font-size:22px}
++#isle .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
++#isle .an .arw{display:grid;max-height:264px;overflow:auto;margin:-4px 0 4px}#isle .an .arw button,#isle .rde button{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 8px;background:none;border-radius:12px;text-align:left;font-weight:500;font-size:16px;color:inherit}#isle .an .arw button{background:none!important;box-shadow:none!important}.arw button+button{border-top:1px solid color-mix(in srgb,currentColor 16%,transparent)!important;border-radius:0!important}
++.ar{flex:none;width:25px;height:25px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;display:grid;place-items:center;transition:background-color .2s}.ar svg{fill:none;stroke:var(--on,#16211f)}.ar path{stroke-dasharray:15;stroke-dashoffset:15;transition:stroke-dashoffset .3s .06s}.ar.on{background:currentColor}.ar.on path{stroke-dashoffset:0}.arw [aria-pressed=true] span,.rde [aria-pressed=true] span{opacity:.7}
++#isle .rde{margin:10px -8px -6px;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);padding-top:4px}#isle:is(.big,.ask) .rde{pointer-events:auto}#isle .dial{--dk:var(--k);margin:4px auto 12px}#isle.okd .mk{background:currentColor}.sky[data-look=light] #isle.alarm .pass{background:color-mix(in oklab,var(--c) 17%,var(--raise))}.sky[data-look=light] #isle.alarm .mk{background:var(--c);box-shadow:none}
++#sheet .body{overflow-x:clip}
+diff --git a/prototype/index.html b/prototype/index.html
+index 6707698..a3d682c 100644
+--- a/prototype/index.html
++++ b/prototype/index.html
+@@ -30,6 +30,7 @@
+ <link rel="stylesheet" href="css/late.css">
+ <link rel="stylesheet" href="css/dial.css">
+ <link rel="stylesheet" href="css/ticks.css">
++<link rel="stylesheet" href="css/alarms.css">
+ <link rel="stylesheet" href="css/sky.css">
+ <script>/* the light it had a moment ago, so that opening the app never flashes white at night */ try { const [t, l, c] = JSON.parse(localStorage.getItem('dw-sky-last')), r = document.documentElement; if (Date.now() - t < 18e5) { r.classList.add('sky'); r.dataset.look = l; for (const k in c) r.style.setProperty(k, c[k]); } } catch {}</script>
+ </head>
+@@ -62,6 +63,7 @@
+ <script src="js/routine.js"></script>
+ <script src="js/zones.js"></script>
+ <script src="js/sun.js"></script>
++<script src="js/alarms.js"></script>
+ <script src="js/base.js"></script>
+ <script src="js/clock.js"></script>
+ <script src="js/sample.js"></script>
+@@ -86,6 +88,8 @@
+ <script src="js/guide.js"></script>
+ <script src="js/dial.js"></script>
+ <script src="js/ticks.js"></script>
++<script src="js/alarmsui.js"></script>
++<script src="js/alarmsring.js"></script>
+ <script src="js/menu.js"></script>
+ <script src="js/sky.js"></script>
+ </body>
+diff --git a/prototype/js/alarms.js b/prototype/js/alarms.js
+new file mode 100644
+index 0000000..de7a00f
+--- /dev/null
++++ b/prototype/js/alarms.js
+@@ -0,0 +1,119 @@
++/* ---------- alarms: the rules, without any drawing ----------
++   A phone's alarm knows one thing, its time. These know four more: what they are for, what they hang on, when it is too late, and whether it's done already.
++
++   An alarm: { id, n, k, on, at: [spot], days: [0..6] or [], date, loud, list: [words], did: { day: [which] }, off: { day: 1 }, put: { i, day, t } }
++     k      what it's for: wake (get up), ready (get ready for something), do (an errand), habit
++     at     when. One spot, or several for a habit
++     days   Monday is 0. Empty means once, on the day `date`
++     loud   an errand or a habit that may ring in deep work too
++   A spot: { a, t, d, n, e }
++     a      clock (t: minutes after midnight), F Z A M I (when that Salah begins), J (the congregation of Jumu'ah), rise, set, third (the last third of the night),
++            up (when your day begins), bed (when you go to sleep), box (n: its name, e: 1 for its end), free (your next break after minute t)
++     d      minutes before (-) or after (+)      e with a Salah: once its time set aside is over
++
++   Every time here is one number: minutes from the midnight that begins day 0. Days are the app's own. Everything it needs to know about the day comes from a
++   context C: { salah, times(n), jumuah(n), sun(n), boxes(n), sleep(n) }, so the phone can work it out alone, with the app closed */
++const Alarms = (() => {
++const DAY = 1440, wd_ = n => ((n + 3) % 7 + 7) % 7, KEYS = ['F', 'Z', 'A', 'M', 'I'], NAMES = { F: 'Fajr', Z: 'Zuhr', A: 'Asr', M: 'Maghrib', I: 'Isha' };
++const up1 = m => Math.ceil(m - 1e-6);
++
++/* ---------- when ---------- */
++/* one spot on day n, as a moment. null when that day doesn't have it: no Jumu'ah on a Monday, no box with that name */
++function place(s, n, C) {
++  const T = C.salah ? C.times(n) : null, d = s.d || 0, o = n * DAY; let m = null;
++  if (s.a === 'clock') m = s.t; else if (KEYS.includes(s.a)) { const b = s.e && C.boxes(n).find(b => b.key === s.a); m = b ? b.e - o : T && up1(T[s.a]) + (s.e ? 20 : 0); } else if (s.a === 'J') m = C.salah && wd_(n) === 4 ? C.jumuah(n) : null; else if (s.a === 'rise' || s.a === 'set') m = up1(C.sun(n)[s.a]);
++  else if (s.a === 'third') { const S = C.sun(n - 1), e = C.salah ? T.F : C.sun(n).rise - 90, b = S.set - DAY; m = up1(e - (e - b) / 3); } // the night runs from sunset to Fajr
++  else if (s.a === 'up' || s.a === 'bed') m = C.sleep(n)[s.a]; else if (s.a === 'box') { const b = C.boxes(n).find(b => b.n === s.n); m = b ? (s.e ? b.e : b.s) - o : null; }
++  else if (s.a === 'free') { const b = C.boxes(n).find(b => b.rest && b.e - o > s.t + 5 && b.k !== 'pray'); m = b ? Math.max(b.s - o, s.t) : null; }
++  return m === null || m === undefined ? null : o + Math.round(m) + d;
++}
++const daily = a => a.days.length === 7, onDay = (a, n) => a.days.length ? a.days.includes(wd_(n)) : a.date === n;
++/* a habit that goes with a Salah doesn't ring. It stands in the bubble that comes at the adhaan anyway */
++const rides = (a, s, C) => a.k === 'habit' && C.salah && KEYS.includes(s.a) && !s.d && !s.e;
++
++/* ---------- too late ----------
++   Everything has a last useful minute. Later is only offered up to it, and nothing rings after it */
++function limit(a, i, n, C) {
++  const s = a.at[i], t = place(s, n, C), T = C.salah && C.times(n), o = n * DAY, Z = C.sleep(n); let e = null;
++  if (a.k === 'wake') {
++    if (s.a === 'third' || C.salah && t < o + T.F) e = o + T.F; else if (C.salah && t < o + T.S - 10) e = o + T.S - 10; // for tahajjud until Fajr. For Fajr, ten minutes before sunrise: time for wudu and to pray
++    else { const b = C.boxes(n).find(b => b.s > t && b.k !== 'pray'); e = b && b.s - t < 180 ? b.s : t + 60; }
++  } else if (a.k === 'ready') { const f = goal(a, i, n, C); e = f ? f.t : t + 60; }
++  else if (a.k === 'habit') { const l = a.at.map(q => place(q, n, C)).filter(q => q !== null && q > t); e = Math.min(...l, o + Z.bed + 30); if (e < t) e = t + 60; if (rides(a, s, C)) { const b = C.boxes(n).find(b => b.key === s.a); if (b) e = b.e; } }
++  else e = Math.max(o + Z.bed, t + 60); return Math.floor(e);
++}
++/* what you get ready for: the congregation, the box, or the moment the alarm counts back from */
++function goal(a, i, n, C) {
++  const s = a.at[i], o = n * DAY, back = (s.d || 0) < 0, t = place({ ...s, d: 0 }, n, C); if (t === null) return null; if (s.a === 'J') return { n: 'the congregation', t };
++  if (/jum/i.test(a.n) && C.salah && wd_(n) === 4) return { n: 'the congregation', t: o + C.jumuah(n) }; if (!back) return null;
++  if (KEYS.includes(s.a)) return { n: NAMES[s.a], t }; if (s.a === 'rise' || s.a === 'set') return { n: s.a === 'rise' ? 'sunrise' : 'sunset', t }; if (s.a === 'box') return { n: s.n, t }; return s.a === 'clock' ? { n: a.n.replace(/ prep$/i, ''), t } : null;
++}
++
++/* ---------- the right moment ----------
++   A wake-up and getting ready ring at their time, whatever runs. An errand and a habit wait for the end of deep work. Salah is never interrupted, by anything.
++   When waiting would make it too late, it comes just before instead. One that you set to ring anyway only waits for Salah */
++function moment(a, i, n, C) {
++  const t0 = place(a.at[i], n, C); if (t0 === null) return null; const end = limit(a, i, n, C), hard = a.k === 'wake' || a.k === 'ready' || a.loud; let t = t0, why = null;
++  if (rides(a, a.at[i], C)) { const b = C.boxes(n).find(b => b.key === a.at[i].a && b.k === 'pray'); return { t: b ? b.s : t0, t0, end, ride: a.at[i].a, why: null }; }
++  if (a.k !== 'wake') { const all = [...C.boxes(n), ...C.boxes(n + 1)].filter(b => b.k === 'pray' || !hard && b.k === 'deep').sort((x, y) => x.s - y.s);
++    for (let z = 0; z < 6; z++) { const b = all.find(b => b.s <= t && b.e > t); if (!b) break; if (b.e <= end - 5) { t = b.e; why = { how: 'after', n: b.n, pray: b.k === 'pray' }; continue; } if (z === 0 || b.s > t0 - 180) { t = Math.min(t0, b.s - 5); why = { how: 'before', n: b.n, pray: b.k === 'pray' }; } break; } }
++  return { t, t0, end, ride: null, why };
++}
++/* everything that comes from now on, each alarm at its next moment. What is done, or switched off, isn't there */
++const isDone = (a, n, i) => !!a.did?.[n]?.some(q => q[0] === i);
++function next(a, now, C, days = 8) {
++  if (!a.on) return null; let best = null; const n0 = Math.floor(now / DAY);
++  if (a.put && a.put.t >= now) best = { a, i: a.put.i, n: a.put.n, t: a.put.t, t0: a.put.t, end: limit(a, a.put.i, a.put.n, C), why: null, put: 1 };
++  for (const n of a.days.length ? Array.from({ length: days + 2 }, (_, i) => n0 - 1 + i) : [a.date]) {
++    if (!onDay(a, n) || a.off?.[n]) continue; a.at.forEach((_, i) => { if (isDone(a, n, i) || a.put?.n === n && a.put.i === i) return; const m = moment(a, i, n, C); if (m && m.t >= now && (!best || m.t < best.t)) best = { a, i, n, ...m }; }); if (best && best.t < (n + 1) * DAY) break;
++  }
++  return best;
++}
++const coming = (l, now, C) => l.map(a => next(a, now, C)).filter(Boolean).sort((x, y) => x.t - y.t);
++
++/* ---------- how it calls ---------- */
++/* full: over the whole screen. bubble: in Struct's own bubble. sound: which one. again: minutes until it calls once more when nobody answers, and how often */
++const CALL = { wake: { full: 1, sound: 'wake', again: 5, times: 99 }, ready: { sound: 'ready', again: 3, times: 1 }, do: { sound: 'errand', again: 10, times: 1 }, habit: { sound: 'habit', again: 0, times: 0 } };
++/* later, only as far as it still makes sense. A wake-up leaves the time it is for, so it offers short ones */
++const later = (a, now, end) => (a.k === 'wake' ? [5, 10, 15] : [5, 10, 15, 20, 30]).filter(m => now + m <= end - (a.k === 'wake' ? 5 : 0)), most = (now, end) => Math.max(0, Math.min(180, Math.floor(end - now)));
++
++/* ---------- seen over time ----------
++   A number that only grows, and the last five weeks. No run of days that can break */
++const times = a => Object.values(a.did || {}).reduce((t, l) => t + l.length, 0);
++/* done before it called, on the last seven days it was due: it may go quiet. A missed day only starts the count again */
++function knows(a, n) { let k = 0; for (let d = n; d > n - 40 && k < 7; d--) { if (!onDay(a, d)) continue; const l = a.did?.[d]; if (!l?.length) { if (d === n) continue; return false; } if (l.some(q => q[2] !== 1)) return false; k++; } return k >= 7; }
++
++/* ---------- typed in one line ----------
++   A fixed list of words, no guessing beyond it. What it doesn't know stays part of the name */
++const SAL = 'fajr|fajar|zuhr|dhuhr|zohar|zuhur|asr|asar|maghrib|magrib|isha|esha', KEY = w => ({ f: 'F', z: 'Z', d: 'Z', a: 'A', m: 'M', i: 'I', e: 'I' }[w[0].toLowerCase()]), JUM = 'jum+[uae]?[’\'‘]?a?h?', TAH = 'tah+[aj]+u?d', DN_ = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
++const HABIT = /\b(brush|teeth|miswak|siwak|water|walk|read|quran|qur’an|dhikr|zikr|stretch|exercise|gym|vitamins?|floss|journal|breathe|posture)\b/i, READY = /\b(get ready|prep|prepare|leave|pack|ghusl)\b/i, WAKE = /\b(wake|get up|wake-up)\b/i;
++function read(text, n, now) { // n: today, now: minutes after midnight
++  let s = ' ' + text.replace(/\s+/g, ' ').trim() + ' ', list = []; const a = { n: '', k: null, on: true, at: [], days: [], date: n, list }, take = (re, f) => { const m = s.match(re); if (!m) return null; if (f(m) === false) return null; s = s.replace(m[0], ' '); return m; };
++  const wake = WAKE.test(s), readying = READY.test(s), colon = s.match(/:\s+(?=\D)/); if (colon) s = s.replace(colon[0], ' ‖ '); // what stands after a colon is a list
++  let set = false, off = null; const amt = (q, u) => (q === 'half an' ? 30 : /^an?$/i.test(q) ? (/^h/.test(u) ? 60 : 1) : +q * (/^h/.test(u) ? 60 : 1));
++  take(/\b(\d+|an?|half an) ?(min(?:ute)?s?|m|hours?|hrs?|h) (before|after)\b/i, m => { off = amt(m[1].toLowerCase(), m[2].toLowerCase()) * (/b/i.test(m[3][0]) ? -1 : 1); });
++  take(/\b(?:every ?day|daily|each day|roz)\b/i, () => { a.days = [0, 1, 2, 3, 4, 5, 6]; }); take(/\b(?:on )?(?:every )?week ?days\b/i, () => { a.days = [0, 1, 2, 3, 4]; }); take(/\b(?:on )?(?:every |the )?weekends?\b/i, () => { a.days = [5, 6]; });
++  let every = false; const D_ = new RegExp(`\\b(?:on )?(every |each )?(${DN_.join('|')})(?:day|sday|nesday|rsday|urday)?(s)?\\b(?:,| and)?`, 'i'); for (let z = 0; z < 7; z++) if (!take(D_, m => { const d = DN_.indexOf(m[2].toLowerCase()); if (m[1] || m[3]) every = true; if (!a.days.includes(d)) a.days.push(d); })) break;
++  if (a.days.length && a.days.length < 5 && !every) { if (a.days.length === 1) { a.date = n + ((a.days[0] - wd_(n)) + 7) % 7; a.days = []; } } a.days.sort((x, y) => x - y);
++  let tomorrow = false; take(/\b(?:tomorrow|kal)\b/i, () => { a.date = n + 1; tomorrow = true; }); take(/\b(?:today|aaj)\b/i, () => { a.date = n; }); take(/\btonight\b/i, () => { a.date = n; });
++  take(/\b(?:with|at|before|after|for) (?:every|each|all) (?:salah|salat|namaz|prayers?)\b|\bevery (?:salah|salat|namaz|prayer)\b|\b(?:with|before|after) (?:the )?(?:5|five) (?:prayers|namaz|salah)\b/i, m => { a.at = KEYS.map(k => ({ a: k, d: off || 0 })); set = true; if (!a.days.length) a.days = [0, 1, 2, 3, 4, 5, 6]; });
++  const count = (re, l) => take(re, () => { if (!set) a.at = l; set = true; if (!a.days.length) a.days = [0, 1, 2, 3, 4, 5, 6]; }); count(/\b(?:twice|two times|2 times|2x)(?: a day| daily)?\b/i, [{ a: 'up', d: 0 }, { a: 'bed', d: -15 }]); count(/\b(?:thrice|three times|3 times|3x)(?: a day| daily)?\b/i, [{ a: 'up', d: 0 }, { a: 'clock', t: 840 }, { a: 'bed', d: -15 }]);
++  if (!set) take(/\bin (\d+|an?|half an) ?(min(?:ute)?s?|hours?|hrs?)\b/i, m => { const t = now + amt(m[1].toLowerCase(), m[2].toLowerCase()); a.at = [{ a: 'clock', t: t % DAY }]; a.date = n + Math.floor(t / DAY); set = true; });
++  const clock_ = l => { for (const re of [/\b(?:at |@ ?|by )?(\d{1,2})[:.](\d\d) ?(am|pm)?\b/i, /\b(?:at |@ ?|by )?(\d{1,2}) ?()(am|pm)\b/i, /\b(?:at|@|by) ?(\d{1,2})()()\b(?! ?min)/i]) if (take(re, m => { let h = +m[1]; const q = +(m[2] || 0), p = (m[3] || '').toLowerCase(); if (h > 24 || q > 59) return false; if (p === 'pm' && h < 12) h += 12; if (p === 'am' && h === 12) h = 0; if (!p && !m[2] && h < 7 && !wake) h += 12; l.push({ a: 'clock', t: (h * 60 + q) % DAY }); })) return true; return false; };
++  if (!set) { const l = []; while (l.length < 6 && clock_(l)) take(/^\s*(?:and|,)\b/i, () => {}); if (l.length) { a.at = l.sort((x, y) => x.t - y.t); set = true; if (l.length > 1 && !a.days.length) a.days = [0, 1, 2, 3, 4, 5, 6]; } }
++  let name = ''; const word = (re, f) => { if (set) return; const m = s.match(re); if (!m) return; f(m); set = true; };
++  word(new RegExp(`\\b(?:for |at )?${TAH}\\b`, 'i'), m => { a.at = [{ a: 'third', d: off || 0 }]; a.k = 'wake'; name = 'Tahajjud'; if (!a.days.length && a.date === n) a.date = tomorrow ? n + 1 : n; s = s.replace(m[0], ' '); });
++  word(new RegExp(`\\b(before |after |for |at |with )?(?:the )?${JUM}\\b`, 'i'), m => { const w = (m[1] || '').trim().toLowerCase(); a.at = [{ a: 'J', d: off ?? (w === 'after' ? 45 : -75) }]; if (!a.days.length) a.days = [4]; if (/after/.test(w)) s = s.replace(m[0], ' '); else { a.k = 'ready'; name = /prep|ghusl|ready/i.test(s) || !s.replace(m[0], '').trim() ? 'Jumu’ah prep' : ''; s = s.replace(new RegExp(`\\b(?:for )?${JUM}\\b`, 'ig'), ' '); if (/^\s*leave\s*$/i.test(s)) name = 'Leave for Jumu’ah'; } });
++  word(new RegExp(`\\b(before |after |for |at |with |when )?(${SAL})( begins| starts| time)?\\b`, 'i'), m => { const w = (m[1] || '').trim().toLowerCase(), k = KEY(m[2]); a.at = [{ a: k, d: off ?? (w === 'before' ? -15 : 0), ...(w === 'after' && off === null ? { e: 1 } : {}) }]; s = s.replace(m[0], ' '); if (wake || !s.replace(/\b(alarm|reminder|remind me|of|for|to)\b/ig, '').trim()) name = NAMES[k]; });
++  word(/\b(before |after |at |around )?(?:the )?(sunrise|sunset|dawn)\b/i, m => { const w = (m[1] || '').trim().toLowerCase(); a.at = [{ a: /rise|dawn/i.test(m[2]) ? 'rise' : 'set', d: off ?? (w === 'before' ? -15 : w === 'after' ? 15 : 0) }]; s = s.replace(m[0], ' '); });
++  word(/\b(?:before|at|by) (?:bed(?: ?time)?|sleep(?:ing)?)\b/i, m => { a.at = [{ a: 'bed', d: off ?? -30 }]; s = s.replace(m[0], ' '); }); word(/\b(?:in|at) (?:my |the )?next (?:break|free (?:time|moment))\b|\bwhen (?:i[’']?m )?free\b/i, m => { a.at = [{ a: 'free', t: now }]; s = s.replace(m[0], ' '); });
++  { const [head, tail] = s.split('‖'); if (tail) { list.push(...tail.replace(/\b(?:at|on|by|every)\s*$/i, '').split(/,|\band\b/).map(q => q.replace(/\s+/g, ' ').trim()).filter(Boolean)); s = head; } }
++  if (off && a.at.length === 1 && a.at[0].a === 'clock') a.at[0].d = off;
++  a.k ??= wake ? 'wake' : readying ? 'ready' : a.at.length > 1 || HABIT.test(s) && a.days.length !== 0 || /\b(teeth|miswak|siwak)\b/i.test(s) ? 'habit' : 'do'; if (a.k === 'habit' && !a.days.length) a.days = [0, 1, 2, 3, 4, 5, 6];
++  if (a.k === 'wake' && !a.days.length && a.date === n && !tomorrow && /\bevery\b/i.test(text)) a.days = [0, 1, 2, 3, 4, 5, 6];
++  s = s.replace(/\b(?:remind me (?:to|of|about)?|wake me(?: up)?(?: for)?|wake ?-?up(?: for)?|get up(?: for)?|set an? alarm(?: for)?|alarm(?: for)?|reminder(?: for| to)?|don[’']?t forget (?:to)?)\b/ig, ' ').replace(/^[\s,.-]*(?:for|at|to|and|on|every)\b/i, ' ').replace(/\b(?:for|at|to|and|on|with|every|by|the)\s*$/i, ' ').replace(/\s+/g, ' ').replace(/^[\s,.;-]+|[\s,.;-]+$/g, '');
++  a.n = name || (s ? s[0].toUpperCase() + s.slice(1) : a.k === 'wake' ? 'Wake up' : ''); a.set = set; return a;
++}
++return { DAY, KEYS, NAMES, CALL, place, limit, goal, moment, next, coming, onDay, daily, isDone, rides, later, most, times, knows, read, wd: wd_ };
++})();
++if (typeof module === 'object') module.exports = Alarms;
+diff --git a/prototype/js/alarmsring.js b/prototype/js/alarmsring.js
+new file mode 100644
+index 0000000..b013be6
+--- /dev/null
++++ b/prototype/js/alarmsring.js
+@@ -0,0 +1,103 @@
++/* ---------- alarms: how they call ----------
++   A wake-up fills the screen. Everything else comes in the one bubble, with its own answers. In the installed app Kotlin does both, by the same rules */
++const AR = { on: null, wait: [], T: 0, stop: null, sound: true, vol: 1 };
++
++/* ---------- the sound: files made of dry wood ---------- */
++const AS = { ctx: null, buf: {}, src: null };
++const asCtx = () => { AS.ctx ??= new (globalThis.AudioContext || webkitAudioContext)(); if (AS.ctx.state === 'suspended') AS.ctx.resume?.(); return AS.ctx; };
++async function asLoad(k) { if (AS.buf[k]) return AS.buf[k]; const b = await (await fetch(`sound/${k}.mp3`)).arrayBuffer(); return AS.buf[k] = await asCtx().decodeAudioData(b); }
++function asPlay(k, loop) { asStop(); if (!AR.sound) return; const me = AS.me = {}; asLoad(k).then(b => { if (AS.me !== me) return; const c = asCtx(), s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = !!loop; s.connect(g).connect(c.destination); s.start(); AS.src = [s, g]; }).catch(() => {}); }
++function asStop(slow = .25) { AS.me = null; const q = AS.src; AS.src = null; if (!q) return; const c = AS.ctx, [s, g] = q; try { g.gain.setValueAtTime(1, c.currentTime); g.gain.linearRampToValueAtTime(0, c.currentTime + slow); s.stop(c.currentTime + slow + .02); } catch {} }
++app.addEventListener('pointerdown', () => { try { asCtx(); } catch {} }, true);
++
++/* ---------- waking up ----------
++   The sky of that very minute, tonight's real moon while it's dark, and the light of dawn that comes up slowly from below. The time, what it is for, and how long
++   there is. Up is a press that you hold, so a sleeping thumb can't do it */
++const riseEl = el('<section class="full" id="rise" aria-label="Alarm"></section>'); $('#welcome').before(riseEl); riseEl.inert = true;
++const wakeSub = (q, now) => { const a = q.a, T = AC.salah && AC.times(q.n), left = q.end - now, o = q.n * AD; if (a.at[q.i].a === 'third') return `Fajr begins at ${alClock(T ? o + Math.ceil(T.F) : q.end)}. You have ${alLen(left)}.`; if (T && now < o + T.S && now >= o + T.F - 1) return `The sun rises at ${alClock(o + Math.ceil(T.S))}. You have ${alLen(o + T.S - now)} for Fajr.`; if (T && now < o + T.F) return `Fajr begins at ${alClock(o + Math.ceil(T.F))}, in ${alLen(o + Math.ceil(T.F) - now)}.`; const b = AC.boxes(q.n).find(b => b.s >= now && b.k !== 'pray'); return b ? `${b.n} begins at ${alClock(b.s)}.` : ''; };
++function moonSvg(n) { const m = Sun.moon(n, alPlace(), zone(n)); return `<svg class="amoon" viewBox="-54 -54 108 108" aria-hidden="true"><defs><filter id="mof" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".8"/></filter><clipPath id="moc"><path d="${Sun.lit(m, 50, 4)}" transform="rotate(${m.turn.toFixed(1)})"/></clipPath></defs><circle r="50" fill="#131a3b" stroke="#8f9ac4" stroke-opacity=".4"/>${m.dark ? '' : `<path d="${Sun.lit(m, 50, 4)}" transform="rotate(${m.turn.toFixed(1)})" fill="#dfe4f4" filter="url(#mof)"/><g clip-path="url(#moc)" fill="#1b2145" opacity=".17"><g transform="rotate(${m.lean.toFixed(1)})"><ellipse cx="-14" cy="-20" rx="15" ry="12"/><ellipse cx="13" cy="-14" rx="11" ry="9"/><ellipse cx="21" cy="1" rx="10" ry="8"/><ellipse cx="-22" cy="8" rx="11" ry="14"/><circle cx="27" cy="-6" r="6"/></g></g>`}</svg>`; }
++function ringWake(q, o = {}) {
++  const now = q.t, n = alDay(now), P = alPlace(), z = zone(n), h = (now - n * AD) / 60, high = Sun.high(n, h, P, z), night = high < -.8, L = Sun.light(n, h, P, z), c = k => Sun.hex(L.c[k]), done = o.done || (() => {}), me = AR.on = { q };
++  const l = Alarms.later(q.a, now, q.end), dawn = night && high > -20 && h < 12; riseEl.style.cssText = `--a:${night ? c('sky') : c('sky')};--b:${night ? '#0b1020' : c('sky2')};--in:${night ? '#fff' : c('ink')};--mu:${night ? '#ced6ec' : c('mute')};--ds:${night ? '#fff' : c('ink')};--di:${night ? '#111733' : c('sky2')}`; riseEl.className = `full on${night ? ' night' : ''}${dawn ? ' dawn' : ''}`; riseEl.inert = false;
++  riseEl.innerHTML = `<i class="hz"></i><i class="veil"></i>${night && (q.a.at[q.i].a === 'third' || !dawn || Sun.moonUp(n, h, P, z) > .3) ? moonSvg(h < 12 ? n - 1 : n) : ''}<div class="awt"><small>${FULL[wd(n)]}</small><b class="num">${alClock(now)}</b><h2>${esc(q.a.n)}</h2><p>${esc(wakeSub(q, now))}</p></div>
++    <div class="awb">${l.length ? `<div class="row">${l.map(m => `<button class="lt" data-w="${m}">${m} more min</button>`).join('')}</div><p class="s">The last one is at ${alClock(q.end - 5)}.</p>` : `<p class="s">There’s no time left for later.</p>`}<button class="upb" data-own aria-label="Hold to say that you’re up"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/><circle class="prg" cx="60" cy="60" r="55" pathLength="100"/></svg><span>Hold<br>I’m up</span></button></div>`;
++  slide(riseEl, {}, { from: { o: 0 } }); mv($('.awt', riseEl), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 700, '--settle', 120); asPlay('wake', true); hum([20, 400, 20]);
++  const close = r => { if (AR.on !== me) return; AR.on = null; asStop(.5); riseEl.inert = true; done(r); };
++  const gone = () => slide(riseEl, { o: 0 }).then(ok => { if (ok && riseEl.inert) riseEl.classList.remove('on'); });
++  $$('.lt', riseEl).forEach(b => b.onclick = () => { hum(12); const m = +b.dataset.w, t = now + m; $('.awt b', riseEl).textContent = alClock(t); roll($('.awt b', riseEl)); $('.awt p', riseEl).textContent = `It knocks again at ${alClock(t)}.`; roll($('.awt p', riseEl)); mv($('.awb', riseEl), [{ opacity: 1 }, { opacity: 0 }], 200, null); $('.awb', riseEl).style.opacity = 0; close({ how: 'later', m }); setTimeout(gone, 1500); });
++  const up = $('.upb', riseEl), pr = $('.prg', up); let an = null, t0 = 0; const HOLD = calm() ? 900 : 1100;
++  const start = e => { if (an || riseEl.inert) return; e?.preventDefault?.(); up.classList.add('held'); try { up.setPointerCapture(e.pointerId); } catch {} hum(10); t0 = performance.now(); an = pr.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: HOLD, fill: 'both' }); an.onfinish = () => { an = null; up.classList.remove('held'); hum([20, 40, 30]); morning(); }; };
++  const end = () => { if (!an) return; const p = Math.min(1, (performance.now() - t0) / HOLD); an.cancel(); an = null; up.classList.remove('held'); mv(pr, [{ strokeDashoffset: 100 - p * 100 }, { strokeDashoffset: 100 }], 300, '--settle'); const s = $('span', up); s.innerHTML = 'Keep<br>holding'; roll(s); setTimeout(() => { if (s.isConnected && !an) { s.innerHTML = 'Hold<br>I’m up'; roll(s); } }, 1400); };
++  up.onpointerdown = start; up.onpointerup = up.onpointercancel = end; up.oncontextmenu = e => e.preventDefault(); up.onkeydown = e => { if (['Enter', ' '].includes(e.key) && !e.repeat) start(e); }; up.onkeyup = end;
++  function morning() { // up: the light is there, and what comes first
++    const l = AC.boxes(n).filter(b => b.e > now + 5).slice(0, 3); riseEl.classList.add('morn'); close({ how: 'done' }); const w = $('.awt', riseEl), b = $('.awb', riseEl);
++    turn(w, () => { w.innerHTML = `<small>${FULL[wd(n)]}</small><b class="num">${alClock(now)}</b><h2>${q.a.at[q.i].a === 'third' ? 'The night is yours' : 'Good morning'}</h2><ul>${l.map(b => `<li><b class="num">${alClock(Math.max(b.s, now))}</b>${esc(b.n)}</li>`).join('')}</ul>`; }); mv(b, [{ opacity: 1 }, { opacity: 0 }], 200, null).then(() => { b.innerHTML = '<button class="lt go">Done</button>'; $('button', b).onclick = gone; mv(b, [{ opacity: 0 }, { opacity: 1 }], 300, null); riseEl.inert = false; });
++  }
++  return me;
++}
++
++/* ---------- in the bubble ---------- */
++const ring_ = on => `<i class="ar${on ? ' on' : ''}">${TICK}</i>`, B_ = (f, t, c = '', v = '') => `<button data-f="al-${f}" data-v="${v}" class="${c}">${t}</button>`;
++/* what the bubble says. More than one that waited for the same moment come together, as one short list */
++function alFace(l, now) {
++  const q = l[0], a = q.a, many = l.length > 1, g = a.k === 'ready' ? Alarms.goal(a, q.i, q.n, AC) : null, own_ = a.list?.length ? a.list : null, st = AR.on?.did || {}, W = q.why?.how === 'after' ? `Waited until ${q.why.n} was over` : q.why ? `Early, because ${q.why.n} comes next` : '';
++  const rows = many ? l.map((x, i) => [x.a.n, st[i]]) : own_ ? own_.map((t, i) => [t, st['l' + i]]) : [], z = S.now + (q.end - now) / 60;
++  return { al: l, b: { id: 'al', n: ' ', c: KW[a.k][1] }, k: 'alarm', name: many ? `${l.length} things waited` : a.n, over: many ? `${q.why?.n || 'Deep work'} is over` : W || (a.k === 'habit' ? 'A habit of yours' : `Set for ${alClock(q.t0)}`), about: g ? `${g.n[0].toUpperCase() + g.n.slice(1)} at ${alClock(g.t)}.` : a.k === 'habit' && !many ? (Alarms.times(a) ? `${Alarms.times(a)} times so far.` : 'The first time.') : '', then: '', from: S.now, until: g ? S.now + (g.t - now) / 60 : z, still: !g, tm: alClock(q.t),
++    an: (rows.length ? `<div class="arw w">${rows.map(([t, on], i) => `<button data-f="al-row" data-v="${i}" aria-pressed="${!!on}">${ring_(on)}<span>${esc(t)}</span></button>`).join('')}</div>` : '') + (many ? B_('later', 'Later', 'w') : B_('done', a.k === 'ready' ? 'I’m on it' : 'Done', 'on1') + B_('later', 'Later')) };
++}
++const laterAn = (q, now) => { const l = Alarms.later(q.a, now, q.end); return `<div class="g3 w">${l.map(m => B_('m', `${m} min`, '', m)).join('')}${Alarms.most(now, q.end) > 5 ? B_('dial', 'Other') : ''}</div>` + B_('back', 'Back') + B_('skip', q.a.k === 'habit' || q.a.days.length ? 'Not this time' : 'Not today'); };
++{ const say = isleSay, to = isleTo, away = isleAway, sync = isleSync, now_ = isleNow;
++  isleSay = (f, q) => { say(f, q); $('.rde', isle)?.remove(); if (f.ride?.length) $('.wd', isle).append(el(`<div class="rde">${f.ride.map((x, i) => `<button data-f="al-ride" data-v="${i}" aria-pressed="${!!x.on}">${ring_(x.on)}<span>${esc(x.a.n)}</span></button>`).join('')}</div>`)); };
++  isleTo = s => { to(s); if (I.f?.al) { clearTimeout(I.z); if (s !== 'small') I.z = setTimeout(() => { if (I.f?.al && I.size === s && !$('.dial', isle)) isleTo('small'); }, 25000); } };
++  isleSync = how => { if (I.f?.al && I.size || I.f?.try_) return; sync(how); }; // an alarm keeps the front until it's answered
++  isleNow = () => { const f = now_(); if (f && f.k === 'pray' && f.b === blockNow()) f.ride = alRides(f.b); return f; };
++  isleAway = () => { const me = I.f?.al && AR.on; if (!me?.l) return away(); const q = me.l[0], m = Alarms.CALL[q.a.k].again; asStop(); AR.on = null; I.size = ''; clearTimeout(I.z); I.y.go(isleTop()); I.x.go(0); isleRun(); me.done(m && me.now + m < q.end && !q.put ? { how: 'later', m, self: 1 } : { how: 'miss' }); }; // swiped away is no answer: an errand comes once more, a habit just goes
++  for (const k of ['row', 'done', 'back', 'skip', 'later', 'm', 'dial', 'set', 'ride', 'shut', 'hold']) ISLE['al-' + k] = b => alSaid(k, b.dataset.v, b); }
++/* the habits that go with this Salah. A tick here is kept like any other, and a second tap takes it back */
++const alRides = p => own && live ? S.alarms.filter(a => a.on && Alarms.onDay(a, TODAY)).flatMap(a => a.at.map((s, i) => ({ a, i, s }))).filter(q => q.s.a === p.key && Alarms.rides(q.a, q.s, AC)).map(q => ({ a: q.a, on: Alarms.isDone(q.a, TODAY, q.i), said: on => { on ? alMark(q.a, TODAY, q.i) : q.a.did[TODAY] = q.a.did[TODAY].filter(x => x[0] !== q.i); alKeep(); } })) : [];
++const anSay = html => { const n = $('.an', isle); n._h = html; n.innerHTML = html; mv(n, [{ opacity: 0 }, { opacity: 1 }], 240, null); isleTo('ask'); };
++function ringBubble(l, o = {}) {
++  const me = AR.on = { l, now: l[0].t, did: {}, done: o.done || (() => {}) }, K = Alarms.CALL[l[0].a.k]; other.classList.remove('ask'); isleIn(alFace(l, me.now), 'ask'); const go_ = () => { asPlay(l.length > 1 ? 'errand' : K.sound); hum(l[0].a.k === 'ready' ? [30, 80, 30, 80, 60] : [30, 90, 30]); }; setTimeout(() => AR.on === me && go_(), 420); return me;
++}
++function alSaid(f, v, b) {
++  const me = AR.on; if (f === 'hold') return; if (f === 'shut') return I.f.shut?.(); if (f === 'ride') { const x = I.f.ride[v]; x.on = !x.on; b.setAttribute('aria-pressed', x.on); $('.ar', b).classList.toggle('on', x.on); hum(x.on ? 14 : 6); x.said?.(x.on); return; } if (!me?.l) return; const l = me.l, q = l[0];
++  const end = r => { AR.on = null; asStop(); me.done(r); };
++  if (f === 'row') { const many = l.length > 1, k = many ? +v : 'l' + v, on = me.did[k] = !me.did[k]; b.setAttribute('aria-pressed', on); $('.ar', b).classList.toggle('on', on); const all = many ? l.length : q.a.list.length; if (Object.values(me.did).filter(Boolean).length === all) { const nm = $('.nm', isle); setTimeout(() => { if (AR.on === me && Object.values(me.did).filter(Boolean).length === all) alDone(me, end, nm); }, 620); } return; }
++  if (f === 'done') return alDone(me, end); if (f === 'back') return anSay(I.f.an); if (f === 'skip') return end({ how: 'skip' });
++  if (f === 'later') { asStop(); return anSay(laterAn(q, me.now)); } if (f === 'm') return end({ how: 'later', m: +v });
++  if (f === 'dial') { const max = Alarms.most(me.now, q.end); anSay(`<div class="dial w" data-f="al-hold"></div>${B_('later', 'Back')}${B_('set', 'Remind me', 'on1')}`); me.dial = new Dial($('.dial', isle), { value: Math.min(25, max), min: 1, max, at: m => `at ${alClock(me.now + m)}` }); return isleTo('ask'); } if (f === 'set') return end({ how: 'later', m: me.dial.value });
++}
++function alDone(me, end) { const a = me.l[0].a, h = a.k === 'habit'; asStop(); I.f = { ...I.f, an: '' }; $('.an', isle)._h = null; const t = Alarms.times(a) + 1, w = $('.ab', isle), o = $('.ov', isle); o.textContent = 'Done'; roll(o); w.textContent = h ? `${t} time${t > 1 ? 's' : ''} so far.` : a.k === 'ready' ? w.textContent : 'Off your mind.'; roll(w); isle.classList.add('okd'); isleTo('big'); AR.on = null; setTimeout(() => { isle.classList.remove('okd'); end({ how: 'done' }); }, calm() ? 700 : 1500); }
++
++/* ---------- called for real, while the page is open, or tried from its sheet ---------- */
++const alMark = (a, n, i, early) => { a.did ??= {}; (a.did[n] ??= []).push([i, Math.round(alNow() - n * AD), early ? 1 : 0]); }, call_ = q => q.a.k === 'wake' ? 1 : 0;
++function alCall(l, o = {}) { // one or more at the same moment. Waking up comes first and alone
++  quiet_(); const w = l.find(call_); if (w) return ringWake(w, o); const me = ++run; openOther(); setTimeout(() => me === run && ringBubble(l, o), calm() ? 100 : 520);
++}
++const quiet_ = () => { closeSheet(); AR.on = null; asStop(); };
++function alLeave() { AR.on = null; asStop(); ++run; other.inert = true; isleOut(); return sink(other); }
++function alTry(a, e) { // from the sheet: exactly as it will come, without changing anything
++  const t = e ? e.t : alNow(), q = { a, i: e?.i ?? 0, n: e?.n ?? TODAY, t, t0: e?.t0 ?? t, end: e?.end ?? t + 60, why: e?.why || null, ride: e?.ride }; if (q.ride) return rideTry(q);
++  alCall([q], { done: r => { const say = r.how === 'done' ? 'That’s how it comes.' : r.how === 'later' ? `It would come again at ${alClock(t + r.m)}.` : 'Then it leaves you alone until the next one.'; if (a.k === 'wake') { if (r.how === 'later') setTimeout(() => toast(say), 1700); return; } alLeave().then(() => toast(say)); } });
++}
++function rideTry(q) { // the adhaan's own bubble, with the habit in it
++  const p = (S.plan[q.n] || []).find(b => b.k === 'pray' && b.key === q.ride); if (!p) return; quiet_(); const s = S.now, keep = live, me = ++run; openOther(); setTimeout(() => { if (me !== run) return; live = false; S.now = p.s; const f = isleSalah(p); f.try_ = 1; f.an = B_('shut', 'Close', 'w'); f.shut = () => back(); f.ride = [{ a: q.a, on: false, said: on => { if (on) setTimeout(() => me === run && back(), 1500); } }]; isleIn(f); clearTimeout(I.z); I.z = setTimeout(() => {}, 0); hum([60, 120, 60]); }, 520);
++  const back = () => { S.now = s; live = keep; alLeave().then(() => { toast('It stands in the adhaan’s bubble, without a sound.'); q.after?.(); }); };
++}
++/* What the app needs to ring alone, with this page closed: every moment of the next 120 days, worked out by the same rules. n, i: which day and which spot, for
++   the answer. t, t0, end, g: minutes after midnight of day d, and g is what you get ready for */
++function alHand(days = 120) {
++  const out = [], now = alNow(), iso = n => { const [d, m, y] = dm(n); return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
++  for (const a of S.alarms) { if (!a.on) continue; if (a.put && a.put.t >= now) out.push({ id: a.id, n: a.put.n, i: a.put.i, d: iso(a.put.n), t: a.put.t - a.put.n * AD, t0: a.put.t - a.put.n * AD, end: Alarms.limit(a, a.put.i, a.put.n, AC) - a.put.n * AD, put: 1 });
++    for (const n of a.days.length ? Array.from({ length: days }, (_, k) => TODAY + k) : [a.date]) { if (!Alarms.onDay(a, n) || a.off?.[n]) continue; a.at.forEach((s, i) => { if (Alarms.isDone(a, n, i) || a.put?.n === n && a.put.i === i) return; const m = Alarms.moment(a, i, n, AC); if (!m || m.t < now) return; const g = a.k === 'ready' && Alarms.goal(a, i, n, AC), o = n * AD; out.push({ id: a.id, n, i, d: iso(n), t: m.t - o, t0: m.t0 - o, end: m.end - o, ...(m.ride ? { ride: m.ride } : {}), ...(m.why ? { why: [m.why.how, m.why.n] } : {}), ...(g ? { g: [g.n, g.t - o] } : {}), ...(a.k === 'wake' ? { say: wakeSub({ a, i, n, t: m.t, end: m.end }, m.t) } : {}) }); }); } }
++  return { alarms: S.alarms.filter(a => a.on).map(a => ({ id: a.id, n: a.n, k: a.k, list: a.list || [], loud: !!a.loud, times: Alarms.times(a) })), moments: out.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.t - y.t) };
++}
++/* what was answered in the app while this page was closed: { id, n, i, how: done | later | skip | miss, at, t }. at: minutes after midnight of day n, t: when it comes again */
++function alTake(l) { for (const q of l) { const a = S.alarms.find(x => x.id === q.id); if (!a) continue; a.put = null; a.did ??= {}; if (q.how === 'done') { if (!Alarms.isDone(a, q.n, q.i)) (a.did[q.n] ??= []).push([q.i, q.at, q.early ? 1 : 0]); } else if (q.how === 'later') a.put = { i: q.i, n: q.n, t: q.n * AD + q.t }; else if (q.how === 'skip') a.off = { ...a.off, [q.n]: 1 }; } alSweep(); alKeep(); if (S.tab === 'today' && S.sub.today === 'alarms' && !inHand()) again(); }
++/* the plan, the routine or the city can change after an alarm was set. Then the moments are worked out again */
++const alKey = () => { let k = TODAY + JSON.stringify([S.who, S.alarms]); for (let n = TODAY - 1; n < TODAY + 9; n++) for (const b of S.plan[n] || []) k += `${b.s},${b.e},${b.t},${b.n},${b.k};`; return k; };
++setInterval(() => { if (!document.hidden && follows() && own && alKey() !== AR.key) alPlan(); }, 5000);
++function alPlan() { // one timer, for the next moment. In the app the phone rings, and this page only tells it when
++  clearTimeout(AR.T); if (!follows() || !own) return; AR.key = alKey(); if (globalThis.Shell?.alarms) return Shell.alarms(JSON.stringify(alHand())); const now = alNow(), l = Alarms.coming(S.alarms, now, AC).filter(q => !q.ride); if (!l.length) return; const sec = device(), ms = (l[0].t - now) * 6e4 - sec.getSeconds() * 1000 - sec.getMilliseconds(); AR.T = setTimeout(() => { if (ms > 2e7) return alPlan(); const t = l[0].t, due = l.filter(q => q.t === t); if (AR.on || S.tour >= 0) return setTimeout(alPlan, 30000); alCall(due, { done: r => alAnswer(due, t, r) }); }, Math.max(0, Math.min(2.1e7, ms)));
++}
++function alAnswer(l, t, r) { for (const q of l) { const a = S.alarms.find(x => x.id === q.a.id); if (!a) continue; a.put = null; if (r.how === 'done') alMark(a, q.n, q.i); else if (r.how === 'later') a.put = { i: q.i, n: q.n, t: t + r.m }; else if (r.how === 'skip') a.off = { ...a.off, [q.n]: 1 }; } if (own && live) store('dw-alarms', JSON.stringify(S.alarms)); setTimeout(alPlan, 61000 - (Date.now() % 60000)); if (l[0].a.k !== 'wake') alLeave().then(() => { if (S.sub.today === 'alarms' && S.tab === 'today') again(); }); }
+diff --git a/prototype/js/alarmsui.js b/prototype/js/alarmsui.js
+new file mode 100644
+index 0000000..1d0ced0
+--- /dev/null
++++ b/prototype/js/alarmsui.js
+@@ -0,0 +1,182 @@
++/* ---------- alarms: the screen, the sheet and how they call. The rules are in alarms.js ----------
++   S.alarms holds them. They are kept on the phone, because an alarm that is forgotten is no alarm */
++HELP['today.alarms'] = ['Alarms that know what they’re for', ['Type one the way you’d say it, like <b>groceries at 18:00</b> or <b>brush teeth with every Salah</b>, and tap <b>Add</b>.', 'An alarm can hang on a Salah, on sunrise or sunset, or on a box in your day. Then it moves along by itself.', '<b>Waking up</b> fills the screen and goes on until you’re up. <b>Getting ready</b> counts down. <b>Errands</b> and <b>habits</b> call once, and wait for the end of deep work.', 'Nothing calls during Salah, and nothing calls once it’s done or too late.', 'Tap an alarm to change it, or to hear it.']];
++/* An app that can't ring yet doesn't show them: the pages may reach the phone before the app that rings does */
++const alRings = !globalThis.Shell || typeof Shell.alarms === 'function'; if (alRings) NAV.today[1] = { plan: 'Plan', now: 'Now', todo: 'To-dos', alarms: 'Alarms', journal: 'Journal' };
++S.alarms = [];
++const AD = Alarms.DAY, alId = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), alNow = () => { onTime(); return TODAY * AD + S.now * 60; }, alClock = t => clock((Math.round(t) % AD + AD) % AD / 60), alDay = t => Math.floor(t / AD), alLen = m => dur(Math.max(0, m) / 60);
++
++/* ---------- what the rules may know about the day ---------- */
++const alPlace = () => Sun.place(praying(S.who) ? S.who.city : null, (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })(), zone(TODAY)), alSleeps = new Map();
++const AC = {
++  get salah() { return praying(S.who); }, times: n => Routine.times(n, S.who.city, S.who.asr), jumuah: n => Routine.prayers(n, S.who).Z.at,
++  sun: n => { const d = Sun.day(n, alPlace(), zone(n)); return { rise: d.rise * 60, set: d.set * 60 }; },
++  boxes: n => (S.plan[n] || []).map(b => ({ s: Math.round(n * AD + b.s * 60), e: Math.round(n * AD + b.e * 60), n: nameOf(b), k: kind(b), rest: kind(b) === 'rest', key: b.key })),
++  sleep: n => { const w = S.who, k = n + JSON.stringify(w || 0); if (alSleeps.has(k)) return alSleeps.get(k); let bed = 1380, up = 480; if (w?.w) { const q = Routine.build(n, w), y = Routine.build(n - 1, w); if (q.sleep) bed = q.sleep[0]; if (y.sleep) up = y.sleep[1] - AD; } if (praying(w)) up = Math.max(up, Routine.prayers(n, w).F.b); if (alSleeps.size > 90) alSleeps.clear(); const r = { bed: Math.round(bed), up: Math.round(up) }; alSleeps.set(k, r); return r; }
++};
++const alNext = a => Alarms.next(a, alNow(), AC), KW = { wake: ['Wake up', 'indigo'], ready: ['Get ready', 'ochre'], do: ['Errand', 'teal'], habit: ['Habit', 'green'] };
++/* kept on the phone. The sample has alarms of its own, and they are never kept */
++const alKeep = () => { if (own && live) store('dw-alarms', JSON.stringify(S.alarms)); alPlan(); };
++const alIn = new Set(); function readAlarms() { S.alarms = []; alIn.clear(); if (!own || !live) return; try { const l = JSON.parse(store('dw-alarms') || 'null'); if (Array.isArray(l)) S.alarms = l.filter(a => a?.at?.length); } catch {} if (alSweep()) store('dw-alarms', JSON.stringify(S.alarms)); alPlan(); }
++addEventListener('visibilitychange', () => { if (document.hidden && alSweep()) alKeep(); });
++const someAlarms = () => [['Wake up', 'wake', [{ a: 'clock', t: 420, d: 0 }]], ['Brush teeth', 'habit', [{ a: 'up', d: 0 }, { a: 'bed', d: -15 }]]].map(([n, k, at], i) => ({ id: 'ex' + i, n, k, on: true, at, days: [0, 1, 2, 3, 4, 5, 6], date: TODAY, list: [], did: {} }));
++/* An errand that wasn't done by bedtime stands in the to-dos. It stays here as well, because the to-dos aren't kept when the app closes. Ticked there, it's done here */
++function alSweep() {
++  const now = alNow(); let m = false; for (const a of S.alarms) { if (a.k !== 'do' || a.days.length || Alarms.isDone(a, a.date, 0)) continue; const t = S.todos.find(t => t.al === a.id); if (t && t.done != null) { (a.did ??= {})[a.date] = [[0, 0, 0]]; m = true; continue; } if (!a.on || a.off?.[a.date] || a.put?.t > now || Alarms.limit(a, 0, a.date, AC) > now) continue; if (t) continue; if (alIn.has(a.id)) { a.off = { ...a.off, [a.date]: 1 }; m = true; continue; } alIn.add(a.id); S.todos.push({ ...td(a.n, 1, 10), al: a.id }); m = true; } return m; // taken out of the to-dos: then it's gone here too
++}
++/* One habit, wherever you tick it: on a reminder or in Close the day */
++const alHabit = n => S.alarms.find(a => a.k === 'habit' && a.n === n), habitDone = n => { const a = alHabit(n); return !!a?.did?.[TODAY]?.length; };
++function habitTick(n, on) { const a = alHabit(n); if (!a) return; a.did ??= {}; if (on) { if (a.did[TODAY]?.length) return; a.did[TODAY] = [[0, Math.round(alNow() - TODAY * AD), 0]]; } else delete a.did[TODAY]; alKeep(); }
++
++/* ---------- in words ---------- */
++const AN = Alarms.NAMES, SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], and_ = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0] || '';
++function spotWords(s) {
++  const d = s.d || 0, m = Math.abs(d), way = d < 0 ? `${alLen(m)} before ` : d > 0 ? `${alLen(m)} after ` : '';
++  if (s.a === 'clock') return d ? way + alClock(s.t) : alClock(s.t); if (AN[s.a]) return s.e ? `After ${AN[s.a]}` : way ? way + AN[s.a] : `When ${AN[s.a]} begins`; if (s.a === 'J') return way ? way + 'the congregation' : 'At the congregation';
++  if (s.a === 'rise') return way ? way + 'sunrise' : 'At sunrise'; if (s.a === 'set') return way ? way + 'sunset' : 'At sunset'; if (s.a === 'third') return (way ? way + 'the ' : '') + 'Last third of the night'.replace(/^L/, way ? 'l' : 'L');
++  if (s.a === 'up') return 'When your day begins'; if (s.a === 'bed') return way ? way + 'sleep' : 'When you go to sleep'; if (s.a === 'box') return `When ${s.n} ${s.e ? 'ends' : 'begins'}`; return 'In your next break';
++}
++function daysWords(a) { const l = a.days; if (!l.length) return a.date === TODAY ? 'Today' : a.date === TODAY + 1 ? 'Tomorrow' : dname(a.date); if (l.length === 7) return 'Every day'; const k = l.join(''); return k === '01234' ? 'Weekdays' : k === '56' ? 'Weekends' : l.length === 1 ? FULL[l[0]] + 's' : and_(l.map(i => SHORT[i])); }
++const allFive = a => a.at.length === 5 && Alarms.KEYS.every((k, i) => a.at[i].a === k);
++const atWords = a => allFive(a) ? 'With every Salah' : a.at.length > 1 ? `${['', '', 'Twice', 'Three times', 'Four times'][a.at.length] || a.at.length + ' times'} a day` : a.at[0]?.a === 'clock' && !a.at[0].d ? '' : spotWords(a.at[0]);
++const low = t => t ? t[0].toLowerCase() + t.slice(1) : t, alWhen = a => { const w = atWords(a), d = daysWords(a); return a.at.length > 1 && a.days.length === 7 ? w : w ? `${w}, ${low(d).replace(/^(mon|tue|wed|thu|fri|sat|sun)/, m => m[0].toUpperCase() + m.slice(1))}` : d; };
++const whyWords = w => !w ? '' : w.how === 'after' ? `Waits until ${w.n} is over` : `Comes before ${w.n}`;
++const inWords = m => m < 1 ? 'now' : m < 60 ? `in ${Math.round(m)} min` : m < AD ? `in ${alLen(m >= 180 ? Math.round(m / 5) * 5 : m)}` : `in ${Math.round(m / AD)} day${m / AD < 1.5 ? '' : 's'}`;
++
++/* one small drawing for each kind */
++const icon_ = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
++const AI = { wake: icon_('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M4.6 9.6l2 2M19.4 9.6l-2 2"/>'), ready: icon_('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'), do: icon_('<path d="M5 8h14l-1 12H6zM9 8V6.5a3 3 0 0 1 6 0V8"/>'), habit: icon_('<path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.8 3.5v3.9h-3.9"/>'),
++  sound: icon_('<path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'), wait: icon_('<path d="M9 5v14M15 5v14"/>'), end: icon_('<path d="M5 12h12M13 7l5 5-5 5M21 5v14"/>'), moon: icon_('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'), sky: icon_('<path d="M2 16c3.5 0 4.500-8 10-8s6.500 8 10 8"/>') };
++
++/* ---------- the screen ---------- */
++const alBar = el(`<form data-e="add" id="aladd"><div class="tbar">${PLUS}<input class="in" id="alnew" placeholder="Add an alarm" aria-label="Add an alarm, in your own words" autocomplete="off" enterkeyhint="done"><button class="btn go">Add</button></div><div class="tmore"><div><button type="button" id="alsee"><i></i><span><b></b><small></small></span>${CHEV}</button></div></div></form>`);
++let alDraft = null;
++const IDEAS = () => { const t = AC.salah, l = [...(t ? [['Wake for Fajr', 'wake me for fajr every day'], ['Tahajjud', 'tahajjud tomorrow'], ['Jumu’ah prep', 'jumuah prep'], ['Teeth with every Salah', 'brush teeth with every salah']] : [['Wake up at 7:00', 'wake up at 7:00 every day'], ['Teeth twice a day', 'brush teeth twice a day']]), ['Groceries', 'groceries at 18:00'], ['Walk before sunset', 'walk 45 min before sunset daily'], ...(S.habits || []).map(h => [h, h + ' every day at 17:00'])]; const have = new Set(S.alarms.map(a => a.n.toLowerCase())); return l.filter(([, q]) => !have.has(Alarms.read(q, TODAY, 0).n.toLowerCase())).slice(0, 7); };
++function alRead(text) { // the line you type, understood. Without a time it proposes the next full hour
++  const now = alNow(), a = Alarms.read(text, TODAY, Math.round(now - TODAY * AD)); if (!AC.salah && a.at.some(s => AN[s.a] || s.a === 'J')) { a.at = [{ a: 'clock', t: 480 }]; a.guess = 1; } if (!a.at.length) { a.at = [{ a: 'clock', t: Math.min(1380, Math.ceil((now - TODAY * AD) / 60 + .3) * 60) }]; a.guess = 1; } return alFit(a);
++}
++function alFit(a) { if (!a.days.length) for (let z = 0; z < 2; z++) { const t = Alarms.place(a.at[0], a.date, AC); if (t !== null && t < alNow() && a.date <= TODAY + 1) a.date++; } return a; } // a time that has passed today means tomorrow
++function alSync() {
++  const v = $('#alnew', alBar).value, on = !!v.trim(); alDraft = on ? alRead(v) : null; alBar.classList.toggle('on', on); if (!on) return; const a = alDraft, n = Alarms.next({ ...a, id: 0 }, alNow(), AC), x = $('#alsee', alBar), h = [a.k, a.n || KW[a.k][0], `${a.guess ? 'At ' : ''}${alHead(a, n)}${a.list.length ? `, ${a.list.length} on the list` : ''}${n?.why && !n.ride ? `. ${whyWords(n.why)}` : ''}`], k = h.join('|'); if (x._k === k) return; const was = x._k?.split('|'); x._k = k;
++  if (was?.[0] !== h[0]) { $('i', x).innerHTML = AI[h[0]]; if (was) mv($('i', x), [{ scale: .6, opacity: 0 }, { scale: 1, opacity: 1 }], 300, '--pop'); } $('b', x).textContent = h[1]; const s = $('small', x); if (s.textContent !== h[2]) { s.textContent = h[2]; if (was) roll(s); }
++}
++const alHead = (a, n) => { const w = alWhen(a); return a.at.length > 1 ? w : `${n ? alClock(n.t0) : '--'}, ${low(w).replace(/fajr|zuhr|asr|maghrib|isha|salah|(mon|tues|wednes|thurs|fri|satur|sun)days?/g, m => m[0].toUpperCase() + m.slice(1))}`; };
++$('#alnew', alBar).oninput = alSync; alBar.onmousedown = e => { if (e.target.closest('button')) e.preventDefault(); };
++alBar.onsubmit = e => { e.preventDefault(); if (alDraft) alAdd(alDraft); else $('#alnew', alBar).focus(); };
++$('#alsee', alBar).onclick = () => { if (alDraft) { const a = alDraft; alClear(); alarmSheet(a, true); } };
++const alClear = () => { $('#alnew', alBar).value = ''; alSync(); };
++function alAdd(a) {
++  const { set, guess, ...q } = a; q.id = alId(); q.n ||= KW[q.k][0]; q.did = {}; S.alarms.push(q); if (q.k === 'habit' && S.habits && !S.habits.includes(q.n)) S.habits.push(q.n); alClear(); alKeep(); again(); const n = alNext(q); hum(14);
++  toast(n ? `${q.n}, ${n.ride ? `with ${AN[n.ride]}` : alClock(n.t)}, ${inWords(n.t - alNow())}.` : `${q.n} is added.`, () => { S.alarms = S.alarms.filter(x => x !== q); alKeep(); again(); }); const r = $(`[data-al="${q.id}"]`, pane); if (r) mv(r, [{ backgroundColor: css('--soft') }, { backgroundColor: 'transparent' }], 1100, null);
++}
++const alDots = (a, n) => { const d = a.did?.[n] || []; return a.k === 'habit' && a.at.length > 1 ? `<i class="adt" aria-hidden="true">${a.at.map((_, i) => `<u class="${d.some(q => q[0] === i) ? 'on' : ''}"></u>`).join('')}</i>` : ''; };
++function alRow(a, n) {
++  const t = n ? alClock(n.t) : alClock(Alarms.place(a.at[0], TODAY, AC) ?? Alarms.place(a.at[0], TODAY + (4 - wd(TODAY) + 7) % 7, AC) ?? 0), why = n?.why && !n.ride ? whyWords(n.why) : n?.put ? 'You asked for later' : !n && S.todos.some(t => t.al === a.id && t.done == null) ? 'It’s in your to-dos' : '';
++  return `<div class="alr${a.on ? '' : ' off'}" data-e="${a.id}" data-al="${a.id}"><button class="alb" data-o="${a.id}"><b class="num alt">${t}</b><span><b>${esc(a.n)}</b><small>${esc(alWhen(a))}</small>${why ? `<small class="awhy">${esc(why)}${n.why?.how === 'after' ? `. Set for ${alClock(n.t0)}` : ''}</small>` : ''}${alDots(a, TODAY)}</span></button><button class="als" role="switch" data-sw="${a.id}" aria-checked="${!!a.on}" aria-label="${esc(a.n)}"><i class="swt"></i></button></div>`;
++}
++V['today.alarms'] = () => {
++  if (alSweep()) alKeep();
++  const now = alNow(), L = [alBar], l = S.alarms.map(a => ({ a, n: alNext(a) })), on = l.filter(q => q.n).sort((x, y) => x.n.t - y.n.t), off = l.filter(q => !q.n), ideas = IDEAS(); alSync();
++  if (ideas.length) L.push(`<div class="row rowx idea" data-e="ideas">${ideas.map(([t, q]) => `<button class="pill" data-q="${esc(q)}">${esc(t)}</button>`).join('')}</div>`);
++  if (!l.length) L.push('<div class="tnone" data-e="none"><h2>No alarms yet</h2><p class="s">Say what it’s for, and it works out how to call you. Nothing here calls unless you set it.</p></div>');
++  for (const [h, f] of [['Today', d => d <= TODAY], ['Tomorrow', d => d === TODAY + 1], ['Later', d => d > TODAY + 1]]) { const g = on.filter(q => f(alDay(q.n.t))); if (g.length) L.push(`<h3 class="gh" data-e="g${h}"><b>${h}</b><small>${h === 'Later' ? '' : g[0] === on[0] ? `The next one ${inWords(g[0].n.t - now)}` : ''}</small></h3>`, ...g.map(q => h === 'Later' ? alRow(q.a, q.n).replace('</b><span>', `<small>${SHORT[wd(alDay(q.n.t))]}</small></b><span>`) : alRow(q.a, q.n))); }
++  if (off.length) L.push(`<h3 class="gh" data-e="goff"><b>Not coming up</b></h3>`, ...off.map(q => alRow(q.a, null)));
++  if (l.length) L.push(`<button class="wh" data-e="trust" data-trust><span><b>Will it ring?</b><small>What your phone needs, above all for waking up</small></span>${CHEV}</button>`);
++  fill(L);
++  pane.onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset; if (s.q) alAdd(alRead(s.q)); if (s.o) alarmSheet(S.alarms.find(a => a.id === s.o)); if ('trust' in s) trustSheet(); if (s.sw) { const a = S.alarms.find(x => x.id === s.sw); a.on = !a.on; if (a.on && !a.days.length) alFit(a), a.date = Math.max(a.date, TODAY), alFit(a); b.setAttribute('aria-checked', a.on); hum(a.on ? 14 : 6); alKeep(); clearTimeout(alT); alT = setTimeout(() => { if (S.sub.today === 'alarms' && !inHand()) again(); }, 420); } };
++};
++let alT = 0;
++
++/* ---------- a day to turn through ----------
++   The day lies there as it is: its real sky, the Salah, sunrise and sunset, and your boxes. Pull it along under the line. It rests on every 5 minutes and
++   holds on to anything the day has a name for, and then the alarm hangs on that thing, not on the clock */
++const PX = 1.2;
++class Ribbon {
++  constructor(node, o) { Object.assign(this, { onturn: () => {} }, o); this.node = node; node.dataset.own = ''; node.classList.add('alrib'); this.build(); }
++  marks() { // everything the day has a name for. A Salah comes before the sun, and the sun before a box
++    const n = this.n, o = n * AD, l = [], add = (s, t, p) => { const m = Alarms.place(s, n, AC); if (m !== null && m >= o && m < o + AD && !l.some(q => Math.abs(q.m - m + o) < 2)) l.push({ s, m: m - o, t, p }); }, fri = wd(n) === 4;
++    if (AC.salah) { for (const k of Alarms.KEYS) add({ a: k, d: 0 }, k === 'Z' && fri ? 'Adhaan' : AN[k], k); if (fri) add({ a: 'J', d: 0 }, 'Jumu’ah', 'J'); } add({ a: 'rise', d: 0 }, 'Sunrise', 'S'); add({ a: 'set', d: 0 }, 'Sunset', 'S'); add({ a: 'third', d: 0 }, 'Last third', 'N');
++    for (const b of AC.boxes(n)) if (b.k !== 'pray') { add({ a: 'box', n: b.n }, '', 'b'); add({ a: 'box', n: b.n, e: 1 }, '', 'b'); } return l.sort((a, b) => a.m - b.m);
++  }
++  build() {
++    const n = this.n, P = alPlace(), z = zone(n), M = this.M = this.marks(), sky = Array.from({ length: 49 }, (_, i) => { const c = Sun.light(n, i / 2, P, z).c; return `${Sun.hex(c.sky)} ${(i / 48 * 100).toFixed(2)}%`; }).join(), W = AD * PX, D = Sun.day(n, P, z), low_ = []; let end = -99;
++    const lab = M.filter(m => m.t).map(m => { const x = m.m * PX, w = m.t.length * 7.4, up = x - w / 2 < end + 4; end = up ? end : x + w / 2; return `<button class="amk${up ? ' low2' : ''}" data-m="${m.m}" style="left:${x.toFixed(1)}px" tabindex="-1"><i></i><span>${m.t}</span></button>`; }).join('');
++    this.node.innerHTML = `<div class="ars" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0" aria-valuemax="1439"><div class="ri" style="width:${W}px"><div class="rsky" style="background:linear-gradient(90deg,${sky})">${AC.boxes(n).filter(b => b.k !== 'pray').map(b => { const q = S.plan[n].find(x => nameOf(x) === b.n), s = Math.max(0, b.s - n * AD), e = Math.min(AD, b.e - n * AD); return e - s < 6 ? '' : `<em class="bx ${b.k}" style="--c:${tone(q)};left:${(s * PX + 1).toFixed(1)}px;width:${((e - s) * PX - 2).toFixed(1)}px">${esc(b.n)}</em>`; }).join('')}</div>${lab}${Array.from({ length: 25 }, (_, i) => `<b class="num" style="left:${i * 60 * PX}px">${i % 24}:00</b>`).join('')}</div></div><i class="arn"></i>`;
++    this.sc = $('.ars', this.node); this.bind(); this.to(this.m ?? 720, true); void low_; void D;
++  }
++  at(m) { const r = this.M.filter(q => Math.abs(q.m - m) <= (q.p === 'b' ? 2.5 : 4)).sort((a, b) => Math.abs(a.m - m) - Math.abs(b.m - m) + (a.p === 'b' ? 3 : 0) - (b.p === 'b' ? 3 : 0))[0]; return r || { m: Math.max(0, Math.min(AD - 5, Math.round(m / 5) * 5)), s: null }; }
++  to(m, now) { this.m = m; const x = m * PX; this.aim = x; if (now || calm()) { this.sc.scrollLeft = x; this.quiet = performance.now() + 120; } else this.sc.scrollTo({ left: x, behavior: 'smooth' }); this.say(); }
++  say() { const s = this.sc; s.setAttribute('aria-valuenow', Math.round(this.m)); s.setAttribute('aria-valuetext', alClock(this.m)); }
++  bind() {
++    const s = this.sc; let T = 0, d = null, hour = Math.floor((this.m ?? 720) / 60), last = null;
++    const rest = () => { if (this.hold) return; const q = this.at(s.scrollLeft / PX); if (Math.abs(q.m * PX - s.scrollLeft) > .8) { this.aim = q.m * PX; s.scrollTo({ left: this.aim, behavior: calm() ? 'auto' : 'smooth' }); } if (q.m !== this.m || q !== last) { last = q; this.m = q.m; this.say(); this.onturn(q, true); } };
++    s.addEventListener('scroll', () => { clearTimeout(T); T = setTimeout(rest, 130); if (performance.now() < (this.quiet || 0)) return; const q = this.at(s.scrollLeft / PX); if (q.m === this.m && q === last) return; const h = Math.floor(q.m / 60), named = q.s && last !== q; if (named) hum(12); else if (h !== hour) hum(4); hour = h; last = q; this.m = q.m; this.say(); this.onturn(q); }, { passive: true });
++    s.addEventListener('touchstart', () => { this.hold = true; }, { passive: true }); for (const e of ['touchend', 'touchcancel']) s.addEventListener(e, () => { this.hold = false; clearTimeout(T); T = setTimeout(rest, 130); });
++    s.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; d = { x: e.clientX, l: s.scrollLeft }; this.hold = true; try { s.setPointerCapture(e.pointerId); } catch {} }); s.addEventListener('pointermove', e => { if (d) { d.on ||= Math.abs(e.clientX - d.x) > 4; s.scrollLeft = d.l - e.clientX + d.x; } });
++    const up = e => { if (!d) return; const q = d; d = null; this.hold = false; if (!q.on) tapAt(e); rest(); }; s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
++    const tapAt = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.amk'), r = s.getBoundingClientRect(), m = b ? +b.dataset.m : (s.scrollLeft + e.clientX - r.left - r.width / 2) / PX; this.go(this.at(m)); }; s.addEventListener('click', e => { if (e.pointerType !== 'mouse') tapAt(e); e.stopPropagation(); });
++    s.addEventListener('keydown', e => { const k = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 60, PageDown: -60 }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); this.go({ m: Math.max(0, Math.min(AD - 5, Math.round((this.m + k) / 5) * 5)), s: null }); });
++  }
++  go(q) { hum(q.s ? 12 : 5); this.to(q.m); this.onturn(q, true); }
++}
++
++/* ---------- one alarm ---------- */
++function alarmSheet(a0, fresh) {
++  const d = JSON.parse(JSON.stringify(a0)); d.at.forEach(s => { s.d ||= 0; }); let pick = 0, rib = null; const fixed = {}, view = () => { const n = Alarms.next({ ...d, on: true, did: {}, put: null }, alNow(), AC); return n || null; };
++  const dayOf = () => { const e = view(); if (e) return e.n; if (!d.days.length) return d.date; for (let n = TODAY; n < TODAY + 7; n++) if (d.days.includes(wd(n))) return n; return TODAY; }, sp = () => d.at[pick], mOf = (s = sp()) => { const n = dayOf(), t = Alarms.place(s, n, AC); return t === null ? 720 : ((t - n * AD) % AD + AD) % AD; };
++  const free = () => sp().a === 'free', hung = () => !['clock', 'free'].includes(sp().a);
++  /* the time, and what it hangs on */
++  const headHtml = () => allFive(d) ? `<b class="big num">${alClock(view()?.t ?? mOf())}</b><span>With every Salah<small>In the bubble that comes at the adhaan</small></span>` : `<b class="big num">${alClock(mOf())}</b><span>${esc(spotWords(sp()).replace(/^\d+:\d\d$/, 'By the clock'))}<small>${esc(hung() ? movesWords(sp()) : daysWords(d))}</small></span>`;
++  const head = roll_ => { const n = $('#alh', sheet); if (!n) return; const h = headHtml(); if (n._h === h) return; n._h = h; const w = el(`<div>${h}</div>`); [...w.children].forEach((x, i) => { const o = n.children[i]; if (!o || o.innerHTML === x.innerHTML) return; o.innerHTML = x.innerHTML; o.className = x.className; if (roll_) roll(o); }); };
++  const shift = () => { const s = sp(), on = hung() && !allFive(d), b = $('#alshift', sheet); if (!b) return; b.classList.toggle('shut', !on); b.firstElementChild.inert = !on; if (!on) return; const t = !s.d ? 'On time' : `${alLen(Math.abs(s.d))} ${s.d < 0 ? 'before' : 'after'}`, v = $('#vsh', b); if (v.textContent !== t) { v.textContent = t; roll(v); } };
++  const facts = () => { const n = $('#alf', sheet); if (!n) return; const h = alFacts(d, view()).map(([i, t, a, on]) => a ? `<button class="fx" role="switch" data-a="${a}" aria-checked="${!!on}">${AI[i]}<span>${esc(t)}</span><i class="swt"></i></button>` : `<div class="fx">${AI[i]}<span>${esc(t)}</span></div>`); h.forEach((x, i) => { const o = n.children[i]; if (o?._h === x) return; const w = el(x); w._h = x; if (o) { o.replaceWith(w); mv($('span', w), [{ opacity: 0 }, { opacity: 1 }], 220, null); } else { n.append(w); mv(w, [{ opacity: 0 }, { opacity: 1 }], 220, null); } }); while (n.children.length > h.length) n.lastChild.remove(); };
++  const all = r => { head(r); shift(); facts(); };
++  const set = (q, end) => { const s = q.s ? { ...q.s } : { a: 'clock', t: q.m, d: 0 }; if (s.a === 'box') { fixed.box = s; d.at[pick] = { a: 'clock', t: q.m, d: 0 }; } else { fixed.box = null; d.at[pick] = s; } chips(); all(false); boxAsk(); if (end && !d.days.length) { alFit(d); } };
++  const boxAsk = () => { const n = $('#albox', sheet), s = sp(), b = fixed.box || (s.a === 'box' ? s : null); if (!n) return; n.classList.toggle('shut', !b); n.firstElementChild.inert = !b; if (b) { const x = $('button', n); $('span', x).textContent = `Move along with ${b.n}`; x.setAttribute('aria-checked', s.a === 'box'); } };
++  const chips = () => { const n = $('#alts', sheet); if (n) $$('[data-a=pick]', n).forEach((x, i) => { x.firstChild.textContent = alClock(mOf(d.at[i])); x.setAttribute('aria-pressed', i === pick); }); };
++  const PRE = { 1: () => [{ a: 'clock', t: 1080, d: 0 }], 2: () => [{ a: 'up', d: 0 }, { a: 'bed', d: -15 }], 3: () => [{ a: 'up', d: 0 }, { a: 'clock', t: 840, d: 0 }, { a: 'bed', d: -15 }], 5: () => Alarms.KEYS.map(k => ({ a: k, d: 0 })) };
++  const body = () => { const five = allFive(d), five_ = d.k === 'habit', e = !five && !free();
++    return top_(fresh ? 'New alarm' : KW[d.k][0], '', 'Cancel') + `<input class="in aln" id="aln" value="${esc(d.n)}" placeholder="What’s it for?" aria-label="What’s it for?" autocomplete="off" enterkeyhint="done"><div class="ks" role="group" aria-label="Kind" style="--i:${Object.keys(KW).indexOf(d.k)}">${Object.entries(KW).map(([k, [t]]) => `<button data-a="kind" data-v="${k}" aria-pressed="${k === d.k}">${AI[k]}<span>${t}</span></button>`).join('')}</div>
++      ${five_ ? `<div class="row hw">${[[1, 'Once'], [2, 'Twice'], [3, '3 times'], ...(AC.salah ? [[5, 'Every Salah']] : [])].map(([v, t]) => `<button class="pill f" data-a="many" data-v="${v}" aria-pressed="${five ? v === 5 : v === d.at.length}">${t}</button>`).join('')}</div>` : ''}${five_ && !five && d.at.length > 1 ? `<div class="row alts" id="alts">${d.at.map((s, i) => `<button class="pill f num" data-a="pick" data-i="${i}" aria-pressed="${i === pick}">${alClock(mOf(s))}</button>`).join('')}</div>` : ''}
++      <div id="alh">${headHtml()}</div>${e ? '<div id="alr"></div>' : ''}
++      <div class="fold_ ${hung() && !five ? '' : 'shut'}" id="alshift"><div><div class="row sp"><span>Earlier or later</span><div class="step"><button data-a="sh" data-v="-5" aria-label="5 minutes earlier">−</button><b class="num" id="vsh">${sp().d ? `${alLen(Math.abs(sp().d))} ${sp().d < 0 ? 'before' : 'after'}` : 'On time'}</b><button data-a="sh" data-v="5" aria-label="5 minutes later">+</button></div></div></div></div>
++      <div class="fold_ shut" id="albox"><div><button class="fx" role="switch" data-a="along" aria-checked="false">${AI.wait}<span></span><i class="swt"></i></button></div></div>
++      <div class="ady" role="group" aria-label="Days">${SHORT.map((t, i) => `<button data-a="day" data-i="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${FULL[i]}">${t[0]}</button>`).join('')}<button class="link" data-a="every" id="aldw">${esc(daysWords(d))}</button></div>
++      ${d.k === 'do' || d.k === 'ready' ? `<input class="in" id="all" value="${esc(d.list.join(', '))}" placeholder="${d.k === 'do' ? 'A list, like milk, eggs, bread' : 'Steps, like shower, iron clothes'}" aria-label="List, with commas" autocomplete="off">` : ''}
++      <div class="fxs" id="alf"></div>${!fresh && d.k === 'habit' ? alHistory(a0) : ''}
++      <div class="row foot">${fresh ? '' : '<button class="btn" data-a="rm">Remove</button>'}<button class="btn f" data-a="try">Try it</button><button class="btn go f" data-a="ok">${fresh ? 'Add' : 'Save'}</button></div>`; };
++  const hold = () => { const n = $('#aln', sheet), l = $('#all', sheet); if (n) d.n = n.value.trim(); if (l) d.list = l.value.split(',').map(q => q.trim()).filter(Boolean); };
++  const draw = () => { openSheet(body(), acts, null); if ($('#alr', sheet)) rib = new Ribbon($('#alr', sheet), { n: dayOf(), m: mOf(), onturn: set }); $('#alh', sheet)._h = headHtml(); all(); boxAsk(); };
++  const redraw = () => { hold(); const y = $('.body', sheet).scrollTop; draw(); $('.body', sheet).scrollTop = y; };
++  const acts = {
++    kind: x => { if (d.k === x.dataset.v) return; hold(); const was = d.k; d.k = x.dataset.v; hum(8); if (d.k === 'habit' && !d.days.length) d.days = [0, 1, 2, 3, 4, 5, 6]; if (was === 'habit' && d.at.length > 1) { d.at = [d.at[0]]; pick = 0; } redraw(); },
++    many: x => { const v = +x.dataset.v; if (v === (allFive(d) ? 5 : d.at.length)) return; d.at = PRE[v](); pick = 0; hum(8); redraw(); }, pick: x => { pick = +x.dataset.i; rib?.to(mOf()); chips(); all(true); },
++    sh: x => { const s = sp(); s.d = Math.max(-180, Math.min(180, (s.d || 0) + +x.dataset.v)); delete s.e; hum(5); rib?.to(mOf()); chips(); all(true); }, along: () => { const s = sp(); if (s.a === 'box') { fixed.box = s; d.at[pick] = { a: 'clock', t: mOf(), d: 0 }; } else if (fixed.box) d.at[pick] = { ...fixed.box, d: 0 }; hum(8); boxAsk(); all(true); },
++    day: x => { const i = +x.dataset.i; d.days = d.days.includes(i) ? d.days.filter(q => q !== i) : [...d.days, i].sort((p, q) => p - q); dayCh(); }, every: () => { d.days = d.days.length === 7 ? [] : [0, 1, 2, 3, 4, 5, 6]; dayCh(); }, loud: x => { d.loud = !d.loud; x.setAttribute('aria-checked', !!d.loud); hum(8); setTimeout(facts, 260); }, save: () => {},
++    rm: () => { closeSheet(); const i = S.alarms.indexOf(a0); S.alarms.splice(i, 1); alKeep(); again(); toast(`${a0.n} is removed.`, () => { S.alarms.splice(i, 0, a0); alKeep(); again(); }); },
++    try: () => { hold(); const e = view(); alTry({ ...d, n: d.n || KW[d.k][0], did: a0.did || {} }, e); },
++    ok: () => { hold(); if (!d.n) d.n = KW[d.k][0]; if (!d.days.length && d.date < TODAY) d.date = TODAY; alFit(d); d.put = null; closeSheet(); if (fresh) return alAdd(d); Object.assign(a0, d, { on: true }); alKeep(); again(); const n = alNext(a0); if (n) toast(`${a0.n} ${n.ride ? `comes with ${AN[n.ride]}` : `at ${alClock(n.t)}`}, ${inWords(n.t - alNow())}.`); }
++  };
++  const dayCh = () => { hum(6); if (!d.days.length) { d.date = Math.max(TODAY, fresh || d.date >= TODAY ? d.date : TODAY); alFit(d); } $$('[data-a=day]', sheet).forEach((b, i) => b.setAttribute('aria-pressed', d.days.includes(i))); const w = $('#aldw', sheet), t = daysWords(d); if (w.textContent !== t) { w.textContent = t; roll(w); } const n = dayOf(); if (rib && rib.n !== n) { rib.n = n; rib.m = mOf(); rib.build(); } all(true); };
++  draw(); $('#aln', sheet).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
++}
++/* how a time that hangs on the sky moves through the year */
++const yearOf = s => { const l = []; for (let i = 0; i < 53; i++) { const n = TODAY + i * 7, f = s.a === 'J' ? n + (4 - wd(n) + 7) % 7 : n, t = Alarms.place(s, f, AC); if (t !== null) l.push([f, t - f * AD]); } return l; };
++function movesWords(s) { if (s.a === 'box' || s.a === 'up' || s.a === 'bed') return 'Moves along with your day'; if (s.a === 'J') return 'On Fridays'; const l = yearOf(s).map(q => q[1]); return l.length ? `Moves with the sun, ${alClock(Math.min(...l))} to ${alClock(Math.max(...l))} over the year` : ''; }
++/* what this alarm knows, in two or three plain lines */
++function alFacts(d, e) {
++  const waits = () => e?.why?.pray ? ['wait', `${whyWords(e.why)}, ${alClock(e.t)}`] : ['wait', d.loud ? 'Calls in deep work too' : e?.why ? `${whyWords(e.why)}, ${alClock(e.t)}` : 'Waits for deep work to end', 'loud', !d.loud], l = [], n = e?.n ?? TODAY, end = e ? alClock(e.end) : '', T = AC.salah && AC.times(n), noon = e && T && e.t < n * AD + T.S;
++  if (d.k === 'wake') { l.push(['sound', 'Knocks softly from far away, then closer, until you hold “I’m up”']); if (e) l.push(['end', d.at[0].a === 'third' && T ? `You can put it off until Fajr, ${end}` : noon ? `You can put it off until ${end}. After that there’s no time left for Fajr` : `You can put it off until ${end}`]); const b = AC.sleep(n - 1).bed - AD, up = e ? e.t - n * AD : 0; if (e && up < 720) { const s = up - b; l.push(['moon', s < 420 ? `${alLen(s)} of sleep after ${alClock(b)}. For 7 hours, sleep at ${alClock(up - 420)}` : `${alLen(s)} of sleep if you’re asleep at ${alClock(b)}`]); } }
++  if (d.k === 'ready') { const g = Alarms.goal(d, 0, n, AC); l.push(['sound', 'Quick steps and a knock, also in the middle of deep work'], ['end', g ? `Then it counts down to ${g.n}, ${alClock(g.t)}` : `It stays in the bubble until ${end}`]); }
++  if (d.k === 'do') { l.push(['sound', 'Two knocks, and once more after 10 minutes'], waits(), ['end', 'Not done by bedtime? It joins your to-dos']); }
++  if (d.k === 'habit') { if (e?.ride || allFive(d)) l.push(['sound', 'No sound of its own. The adhaan already calls you']); else l.push(['sound', 'One soft tap'], waits()); l.push(['end', 'Missed one? It just goes, and the next one comes']); }
++  return l;
++}
++/* the last five weeks, like a calendar, and a number that only grows */
++function alHistory(a) {
++  const w0 = weekOf(TODAY) - 28, t = Alarms.times(a), k = Alarms.knows(a, TODAY); if (!t) return ''; return `<div class="hist"><p><b>${t} time${t > 1 ? 's' : ''}</b> so far</p><div class="hg" role="img" aria-label="The last five weeks">${SHORT.map(x => `<small>${x[0]}</small>`).join('')}${Array.from({ length: 35 }, (_, i) => { const n = w0 + i, l = a.did?.[n]?.length || 0, due = Alarms.onDay(a, n); return `<i class="${n > TODAY ? 'to' : n === TODAY ? 'now' : ''}" style="--p:${Math.min(1, l / a.at.length).toFixed(2)}"${due ? '' : ' data-no'}></i>`; }).join('')}</div>${k ? '<p class="s">You did it before the reminder on each of the last seven days. You could switch the sound off.</p>' : ''}</div>`;
++}
++function trustSheet() {
++  if (globalThis.shellTrust) return shellTrust(); // in the app: a button for each, a real check, and a test on a locked phone
++  openSheet(top_('Will it ring?', '', 'Close') + `<p style="margin-bottom:6px">Android rings a set alarm to the minute, also while the phone sleeps. Xiaomi phones close other apps to save power, so Struct needs these four:</p><ol class="tr"><li><b>Autostart</b> on</li><li><b>Battery saver</b> on No restrictions</li><li><b>Show on lock screen</b> allowed</li><li><b>Open new windows in the background</b> allowed</li></ol><p style="margin:12px 0">In Struct, each one gets a button and a check here. This page can only ring while it’s open.</p><p class="s" style="margin-bottom:16px">For Fajr, also keep one alarm in your phone’s own Clock, a little later. It isn’t closed by the phone, and on some Xiaomi phones it rings even when the phone is off.</p><button class="btn go wide" data-a="x">Okay</button>`, {}, null);
++}
+diff --git a/prototype/js/ask.js b/prototype/js/ask.js
+index 7b0d0c1..ebc4d05 100644
+--- a/prototype/js/ask.js
++++ b/prototype/js/ask.js
+@@ -28,13 +28,13 @@ function boxEnd(b, early) {
+   });
+ }
+ function shutdown() {
+-  const gap = S.acts.find(a => !a.t && !a.n), Q = [], fx = {}, eve = [], done_ = new Set(), h = S.hold, tom = TODAY + 1, day = S.plan[tom], dn = FULL[wd(tom)], habit = t => `<button class="mile" data-q="h" aria-pressed="${done_.has(t)}"><span class="tick">${TICK}</span>${esc(t)}</button>`, settle_ = () => { for (const k in fx) if (fx[k]) fx[k](); };
++  const gap = S.acts.find(a => !a.t && !a.n), Q = [], fx = {}, eve = [], done_ = new Set(S.habits.filter(habitDone)), h = S.hold, tom = TODAY + 1, day = S.plan[tom], dn = FULL[wd(tom)], habit = t => `<button class="mile" data-q="h" aria-pressed="${done_.has(t)}"><span class="tick">${TICK}</span>${esc(t)}</button>`, settle_ = () => { for (const k in fx) if (fx[k]) fx[k](); };
+   if (gap) Q.push({ h: `${clock(gap.s)} to ${clock(gap.e)} has no record`, p: 'Guessing isn’t needed. Empty is fine.', b: () => opts([['same', 'Same as the plan'], ['no', 'Leave it empty']]), on: (x, q) => { fx.gap = q === 'same' && (() => { const b = S.boxes.find(z => z.s <= gap.s && z.e > gap.s); if (b) { gap.t = b.t; gap.n = b.n || null; gap.deep = b.deep; } }); } });
+   S.notes.forEach((n, i) => Q.push({ h: `“${esc(n)}”`, p: 'You caught this thought today. Where does it go?', b: () => opts([['p', 'A project'], ['s', 'My to-dos'], ['d', 'A date'], ['x2', 'Delete it']]), on: (x, q) => { fx['n' + i] = () => { S.notes = S.notes.filter(m => m !== n); if (q === 's') S.todos.push(td(n, 1, 10)); }; } }));
+   if (h) { const g = day && gapFor(h.left, 9, tom); Q.push({ h: `${dur(h.left)} of ${esc(name_(h))} is waiting`, p: 'Give it a place, so you can stop thinking about it.', b: () => opts([...(g != null ? [['a', 'Tomorrow', clock(g)]] : []), ['c', 'Keep it waiting'], ['d', 'Drop it']]), on: (x, q) => { fx.hold = q !== 'c' && (() => { if (q === 'a') day.push(restOf(h, g, h.left)); S.hold = null; }); } }); }
+   else if (!own) Q.push({ h: 'Invoices: two are left', p: 'Give the rest a place, so you can stop thinking about it.', b: () => opts([['a', 'Tomorrow'], ['b', 'Another day'], ['c', 'Holding list'], ['d', 'Drop it']]) });
+   const deep_ = day ? dayDeep(tom) : 0;
+-  Q.push({ h: 'Your daily habits', p: S.habits.length ? 'Tick what you did today.' : 'Is there something small you want to do every day? Add it here, or go on.', b: () => S.habits.map(habit).join('') + `<div class="row" style="margin-top:10px"><input class="in f" id="qh" placeholder="Like a short walk" aria-label="A new habit" autocomplete="off" enterkeyhint="done"><button class="btn" data-q="ha">Add</button></div>` + nextB(), on: (x, q) => { if (q === 'ha') { const i = $('#qh'), t = i.value.trim(); if (!t || S.habits.includes(t)) { i.focus(); return false; } S.habits.push(t); done_.add(t); i.value = ''; const n = el(habit(t)); i.parentNode.before(n); mv(n, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300, '--settle'); return false; } if (q === 'h') { const t = x.textContent, o = !done_.has(t); o ? done_.add(t) : done_.delete(t); x.setAttribute('aria-pressed', o); hum(o ? 14 : 6); mv($('.tick', x), [{ transform: 'scale(.7)' }, { transform: 'none' }], 420, '--pop'); return false; } } },
++  Q.push({ h: 'Your daily habits', p: S.habits.length ? 'Tick what you did today.' : 'Is there something small you want to do every day? Add it here, or go on.', b: () => S.habits.map(habit).join('') + `<div class="row" style="margin-top:10px"><input class="in f" id="qh" placeholder="Like a short walk" aria-label="A new habit" autocomplete="off" enterkeyhint="done"><button class="btn" data-q="ha">Add</button></div>` + nextB(), on: (x, q) => { if (q === 'ha') { const i = $('#qh'), t = i.value.trim(); if (!t || S.habits.includes(t)) { i.focus(); return false; } S.habits.push(t); done_.add(t); habitTick(t, true); i.value = ''; const n = el(habit(t)); i.parentNode.before(n); mv(n, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300, '--settle'); return false; } if (q === 'h') { const t = x.textContent, o = !done_.has(t); o ? done_.add(t) : done_.delete(t); habitTick(t, o); x.setAttribute('aria-pressed', o); hum(o ? 14 : 6); mv($('.tick', x), [{ transform: 'scale(.7)' }, { transform: 'none' }], 420, '--pop'); return false; } } },
+     ...(day ? [{ h: 'Tomorrow', p: deep_ ? `${dn} has ${dur(deep_)} of deep work planned.` : `${dn} has no deep work planned yet.`, b: () => opts([['f', 'Fill my day'], ['l', 'Plan it in the morning']]), on: (x, q) => { fx.tom = q === 'f' && (() => { for (const n of fillPlan(tom)) if (!day.some(b => n.s < b.e - 1e-6 && n.e > b.s + 1e-6)) day.push(n); day.sort((a, b) => a.s - b.s); }); } }] : []),
+     { h: 'And this evening?', p: 'Pick one or two. They have no times.', b: () => `<div class="row w">${['Walk', 'Read a novel', 'Cook', 'Call family', own ? 'An early night' : 'Football'].map(t => `<button class="pill" data-q="e" aria-pressed="${eve.includes(t)}">${t}</button>`).join('')}</div>` + nextB('Shutdown complete'), on: (x, q) => { if (q !== 'e') return; const t = x.textContent; eve.includes(t) ? eve.splice(eve.indexOf(t), 1) : eve.push(t); if (eve.length > 2) eve.shift(); $$('[data-q=e]', ask).forEach(n => n.setAttribute('aria-pressed', eve.includes(n.textContent))); return false; } });
+   questions(Q, () => { settle_(); return fold(eve); }, settle_);
+diff --git a/prototype/js/checkin.js b/prototype/js/checkin.js
+index 9636c47..c7d4e53 100644
+--- a/prototype/js/checkin.js
++++ b/prototype/js/checkin.js
+@@ -40,7 +40,7 @@ function paintIsle() {
+ }
+ const isleRun = () => { if (I.run) return; I.run = true; flow(dt => { let m = false; for (const k of 'whrxyk') m = I[k].step(dt) || m; paintIsle(); if (!m) { I.run = false; if (I.size === '') isle.style.visibility = 'hidden'; } return m; }); };
+ const wordOf = (size, f = I.f) => { const q = f.two; if (!q) return ''; if (q.t === 'task') return mmss((q.b.e - S.now) * 3600 - (performance.now() - I.t) / 1000); const small = size === 'small'; return q.stage === 'done' ? small ? '' : 'Undo' : q.stage === 'near' ? mmss((endsAt(q.p) - S.now) * 3600 - (performance.now() - I.t) / 1000) : small ? '' : q.stage === 'late' ? `time ended ${clock(endsAt(q.p))}` : S.remind?.key === q.p.key ? `reminder ${clock(S.remind.at)}` : `until ${clock(endsAt(q.p))}`; };
+-const timeOf = (size, f = I.f) => f.ask || f.call && f.until - S.now > 1 || f.step && f.until <= S.now + TE || f.about === 'Ticked.' ? '' : f.k === 'solo' ? size === 'small' ? `until ${clock(f.until)}` : '' : mmss(isleLeft());
++const timeOf = (size, f = I.f) => f.still ? f.tm : f.ask || f.call && f.until - S.now > 1 || f.step && f.until <= S.now + TE || f.about === 'Ticked.' ? '' : f.k === 'solo' ? size === 'small' ? `until ${clock(f.until)}` : '' : mmss(isleLeft());
+ function isleTick() { clearTimeout(I.c); if (!I.f) return; const f = I.f, z = I.size || 'small', t = timeOf(z), ck = $('.ck', isle), sc = $('.sc', isle), w = wordOf(z), re = ck.textContent.length !== t.length || sc.textContent.length !== w.length; ck.textContent = t; if (w) sc.textContent = w;
+   $('.pass', isle).style.width = Math.max(0, Math.min(100, 100 - isleLeft() / 36 / (f.until - f.from || 1))).toFixed(2) + '%'; const p = f.two?.t === 'salah' ? f.two.p : f.k === 'pray' || f.solo ? f.b : null; if (p) $('.q', isle).style.strokeDashoffset = f.two?.stage === 'near' || f.last || f.solo && f.k === 'pray' ? (1 - Math.max(0, Math.min(1, ((endsAt(p) - S.now) - (performance.now() - I.t) / 36e5) / (f.last ? lastOf(p) : NEAR_)))).toFixed(3) : 0;
+   if (re && !I.lay && I.size && I.size !== 'dot') isleLay(I.size); noteDraw(); if (I.size || !note.hidden) I.c = setTimeout(isleTick, 1000); }
+diff --git a/prototype/js/menu.js b/prototype/js/menu.js
+index 5754d6a..fe0106c 100644
+--- a/prototype/js/menu.js
++++ b/prototype/js/menu.js
+@@ -1,9 +1,9 @@
+ /* ---------- menu, help, settings ---------- */
+ /* the sample, laid around the real today. Given an hour, or a day, it is an example that stands still at that time. Without one it goes by the clock */
+-function reset(now, today, long) { const [n, h] = deviceDay(); live = now === undefined; TODAY = today ?? n; now ??= h; S.who = null; S.pray = null; S.ticks = {}; S.later = {}; S.night = null; S.remind = null; S.mine = {}; S.tint = {}; S.now = now; S.day = TODAY; S.week = weekOf(TODAY); S.mon = mi(TODAY); S.whole = false; S.hol = {}; S.log = {}; sampleWork(); S.plan = month(long); S.done = past(long); S.since = sinceOf(long); S.rw = weekOf(TODAY) - 7; S.rm = mi(TODAY); S.cmp = 'week'; S.events = calendar(); S.acts = history(now); S.pray = null; S.lines = { ...LINES }; S.notes = ['Ask about the hosting bill', 'Try a one-page price table']; S.todos = someTodos(); S.show = [1, 0, 0, 0]; S.draft = { n: '', imp: 0, urg: 0 }; S.hold = S.nk = null; S.tby = 'q'; S.tdone = false; go('today', 'plan', true); }
++function reset(now, today, long) { const [n, h] = deviceDay(); live = now === undefined; TODAY = today ?? n; now ??= h; S.who = null; S.pray = null; S.ticks = {}; S.later = {}; S.night = null; S.remind = null; S.mine = {}; S.tint = {}; S.now = now; S.day = TODAY; S.week = weekOf(TODAY); S.mon = mi(TODAY); S.whole = false; S.hol = {}; S.log = {}; sampleWork(); S.plan = month(long); S.done = past(long); S.since = sinceOf(long); S.rw = weekOf(TODAY) - 7; S.rm = mi(TODAY); S.cmp = 'week'; S.events = calendar(); S.acts = history(now); S.pray = null; S.lines = { ...LINES }; S.notes = ['Ask about the hosting bill', 'Try a one-page price table']; S.todos = someTodos(); S.alarms = someAlarms(); S.show = [1, 0, 0, 0]; S.draft = { n: '', imp: 0, urg: 0 }; S.hold = S.nk = null; S.tby = 'q'; S.tdone = false; go('today', 'plan', true); }
+ /* the person's own first day: their routine, or an empty page, and no made-up past */
+ function ownDay(who, whole = false) {
+-  const w = own ? [TASKS, GOALS, ACT, HOLD, S.share, S.habits, S.tint] : stash && [...stash.work, stash.habits, stash.tint]; reset(); own = true; stash = null; S.plan = {}; S.events = []; if (w) [TASKS, GOALS, ACT, HOLD, S.share, S.habits, S.tint] = w; else ownWork(); S.done = {}; S.since = TODAY; S.rw = weekOf(TODAY); S.acts = []; S.lines = {}; S.notes = []; S.todos = []; S.cmp = 'day'; if (who) { useRoutine(who); const [n, h] = realTime(); if (n !== TODAY) { TODAY = S.day = S.since = n; S.week = S.rw = weekOf(n); S.mon = S.rm = mi(n); S.plan = {}; useRoutine(who); } S.now = h; /* after midnight it can still be yesterday, for someone whose day begins later */ } readTicks(); openPage(whole);
++  const w = own ? [TASKS, GOALS, ACT, HOLD, S.share, S.habits, S.tint] : stash && [...stash.work, stash.habits, stash.tint]; reset(); own = true; stash = null; S.plan = {}; S.events = []; if (w) [TASKS, GOALS, ACT, HOLD, S.share, S.habits, S.tint] = w; else ownWork(); S.done = {}; S.since = TODAY; S.rw = weekOf(TODAY); S.acts = []; S.lines = {}; S.notes = []; S.todos = []; S.cmp = 'day'; if (who) { useRoutine(who); const [n, h] = realTime(); if (n !== TODAY) { TODAY = S.day = S.since = n; S.week = S.rw = weekOf(n); S.mon = S.rm = mi(n); S.plan = {}; useRoutine(who); } S.now = h; /* after midnight it can still be yesterday, for someone whose day begins later */ } readTicks(); readAlarms(); openPage(whole);
+ }
+ const TRY = [['See the app after six months of use', () => { reset(14.5, undefined, 1); go('month', 'plan'); toast(`Sample days since ${dname(S.since)}.`); }], ['Analytics in your first week', () => { reset(14.5); S.since = S.rw = weekOf(TODAY); for (const n in S.done) if (n < S.since) delete S.done[n]; go('stats', 'compare'); }], ['A new task begins', () => { reset(9); S.acts = []; S.lines = {}; moment('task'); }], ['From one task to the next', async () => { reset(11.45); moment('task'); const me = run; await wait(3600); if (me !== run) return; S.now = 11.5; isleIn(taskFace(cur())); }], ['A box ends', () => { reset(10.9); S.acts = history(10.5); boxEnd(S.boxes[0]); }], ['Running over', () => { reset(14.5); go('today', 'now'); over(cur()); }], ['Close the day', () => { reset(17); shutdown(); }], ['A break, with to-dos that fit', () => { reset(11); moment('free'); }], ['A fixed stop in the middle of deep work', () => { reset(10.25); moment('stop', 10.75); }]];
+ const pillRow = (label, btn) => `<div class="row sp m-r"><span>${label}</span>${btn}</div>`, swBtn = (a, on) => `<button class="pill" role="switch" data-a="${a}" aria-checked="${on}" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`, swSet = (x, on) => { x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); x.textContent = on ? 'On' : 'Off'; };

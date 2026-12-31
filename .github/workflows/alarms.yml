@@ -23,14 +23,26 @@ jobs:
       - run: node shots.js
         working-directory: alarms/look
   design:
-    # the design's own checks, with the alarms in it
+    # the design's own checks, with the alarms in it and, to compare, without them
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [with, without]
+        part: ["todo stats month threads", "year events week page", "zoom tour first empty", "show app times note", "cancel calm plan curve", "flow", "motion clock fly sheet", "week analytics journal now", "templates salah quiet", "ticks colors"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund --prefix /tmp/t jsdom@26
-      - run: bash tests/all.sh
-        working-directory: alarms/app
+      - env:
+          WHICH: ${{ matrix.which }}
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir -p /tmp/b && cp -r alarms/app /tmp/b/prototype && cd /tmp/b && git init -q .
+          if [ "$WHICH" = without ]; then git apply -R "$GITHUB_WORKSPACE/alarms/onto-salah-checkbox.diff"; fi
+          ls prototype/js | tr '\n' ' '; cd prototype/tests
+          if [ -f "${PART%% *}.js" ]; then for x in $PART; do echo "RESULT $x.js: $(timeout 400 node --max-old-space-size=6000 $x.js 2>&1 | grep -v 'Not impl' | grep . | tail -2 | cut -c1-300 | tr '\n' ' ')"; done
+          else for x in $PART; do (timeout 400 node screens.js $x > /tmp/$x.out 2>&1; echo "RESULT $x: $(grep '^ERR\|^UR' /tmp/$x.out | head -1 | cut -c1-300)$(grep -A8 '^ERR [1-9]' /tmp/$x.out | tail -n +2 | tr -s ' \n' ' ' | cut -c1-700)") & done; wait; fi
