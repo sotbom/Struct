@@ -1,0 +1,11 @@
+/* the page around the app. Its controls are dark, so they never look like a part of the app */
+body{background:var(--soft);grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+#stage{position:relative;min-height:0;overflow:clip;isolation:isolate}#stage #app{height:100%}
+#dock{position:relative;z-index:5;color-scheme:dark;background:#141c1e;color:#eef3f2;padding:10px 16px max(10px,env(safe-area-inset-bottom));display:grid;gap:8px;--mut:#a9b8b6}#dock button{color:inherit}
+#dock .t{display:flex;align-items:center;gap:12px;min-height:44px}#cap{flex:1;font-size:15px;line-height:1.35}.rb{height:44px;padding:0 14px;border-radius:22px;background:#273235;font-weight:600;font-size:15px}
+#moves{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;position:relative}#moves::-webkit-scrollbar{display:none}#moves button{flex:none;height:44px;padding:0 14px;border-radius:14px;background:#222c2f;font-weight:600;font-size:15px;color:#d3dddb}#moves button[aria-pressed=true]{background:#eef3f2;color:#141c1e}
+#opts{display:none}.open #opts{display:grid}#opts .o{display:flex;align-items:center;gap:8px;min-height:52px;border-top:1px solid #ffffff17}#opts .o>span{flex:1;font-size:15px}#opts .o>div{display:flex;gap:4px}#opts .o button{height:44px;padding:0 13px;border-radius:12px;background:#222c2f;font-weight:600;font-size:15px;color:var(--mut)}#opts .o button[aria-pressed=true]{background:#eef3f2;color:#141c1e}
+@media(min-width:860px){
+  body{grid-template:minmax(0,1fr)/minmax(16px,1fr) 392px 40px 400px minmax(16px,1fr);align-items:center}
+  #stage{grid-column:2;height:min(100% - 32px,800px);border-radius:44px;box-shadow:0 0 0 9px #141c1e,0 24px 60px -18px rgb(0 0 0/.5)}#dock{grid-column:4;border-radius:28px;padding:22px;gap:14px}#opts{display:grid}#more{display:none}#moves{flex-wrap:wrap;margin:0;padding:0}
+}
