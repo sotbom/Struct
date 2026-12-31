@@ -1,9 +1,14 @@
 """Makes every sound of Struct: a duff, dry wood, the sea, wind and a fountain, worked out from how such things vibrate.
-Nothing is sampled or copied, and nothing rings or plays a tune.   python3 make.py [out]   needs numpy and ffmpeg. Same input, same files."""
+Nothing is sampled or copied, and nothing rings or plays a tune.   Same input, same files. Needs numpy and ffmpeg.
+   python3 make.py wood 5       the final files of one set at one pitch, into sounds/wood
+   python3 make.py steps DIR    every set at every pitch, for the listening page
+Pitch is a number from 1 to 12, one and a half semitones apart. 10 is where the second round stood. A lower number means larger wood, a larger drum and larger
+bubbles, worked out anew: the rhythm stays as it is."""
 import sys, os, subprocess, wave
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-SR = 48000
+SR = 48000; STEPS = range(1, 13); START = 5
+def ratio(n): return 2 ** ((n - 10) * 1.5 / 12)
 def t(d): return np.arange(int(d * SR)) / SR
 def filt(x, h):                                    # h: gain over frequency
     n = len(x) * 2; return np.fft.irfft(np.fft.rfft(x, n) * h(np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)), n)[:len(x)]
@@ -24,34 +29,38 @@ def skin(top=27.):                                 # every way the skin can swin
     return out
 SKIN = skin()
 def pulse(ms): n = max(2, int(ms * SR / 1000)); w = np.sin(np.pi * np.arange(n) / n) ** 2; return w / w.sum()      # a finger or a stick touches for this long: longer = darker
-def duff(g, stroke, v=1., f0=168.):
-    """dum: the open low stroke. tak: fingertips on the rim. mute: a hand that stays on the skin"""
+from functools import lru_cache
+@lru_cache(None)
+def Jc(m, r): return J(m, r)[0]
+def duff(g, stroke, v=1., p=1.):
+    """p: pitch. dum: the open low stroke. tak: fingertips on the rim. mute: a hand that stays on the skin"""
     r, ms, d, hold = dict(dum=(.52, 1.9, .9, 1), tak=(.93, .34, .3, .42), mute=(.25, .9, .2, .13))[stroke]
-    r *= 1 + g.normal(0, .03); ms *= (1.25 - .25 * v) * (1 + g.normal(0, .05)); x = t(d); o = np.zeros(len(x)); bend = 1 + .045 * v * np.exp(-x / .028)   # a hit stretches the skin, so the note falls a little
+    r *= 1 + g.normal(0, .03); ms *= (1.25 - .25 * v) * (1 + g.normal(0, .05)); f0 = 168. * p; x = t(d); o = np.zeros(len(x)); bend = 1 + .045 * v * np.exp(-x / .028)   # a hit stretches the skin, so the note falls a little
     ph = 2 * np.pi * np.cumsum(bend) / SR
     for m, j in SKIN:
         f = f0 * j / 2.405 * (1 - .13 * np.exp(-(j - 2.405) / 1.6))   # the air on the skin slows the lowest ones
+        z = g.normal(size=4)                       # drawn before anything is left out, so every pitch gets the same hand
         if f > 7000: continue
-        a = J(m, j * r)[0] / abs(J(m + 1, j)[0]) * (1 if m == 0 else 1.41) / (1 + (f / 2600) ** 2) ** .25
+        a = J(m, j * r)[0] / abs(Jc(m + 1, j)) * (1 if m == 0 else 1.41) / (1 + (f / 2600) ** 2) ** .25
         tau = hold / (3.6 + .0125 * f) * (.62 if (m, round(j, 1)) == (0, 2.4) else 1)
-        for s in ((1,) if m == 0 else (1 - .007, 1 + .007)):          # a real skin is never tight evenly, so each one splits in two
-            o += a * (1 if m == 0 else .7) * g.normal(1, .12) * np.sin(ph * f * s * g.normal(1, .002)) * np.exp(-x / tau)
+        for q, s in enumerate((1,) if m == 0 else (1 - .007, 1 + .007)):          # a real skin is never tight evenly, so each one splits in two
+            o += a * (1 if m == 0 else .7) * (1 + .12 * z[q]) * np.sin(ph * f * s * (1 + .002 * z[q + 2])) * np.exp(-x / tau)
     o = np.convolve(o, pulse(ms))[:len(x)]
     n = g.standard_normal(len(x)); hiss = {'dum': (500, 1500, .009, .10), 'tak': (1100, 3600, .006, .30), 'mute': (500, 1800, .011, .5)}[stroke]
-    n = filt(n, both(high(hiss[0]), low(hiss[1]))) * np.exp(-x / hiss[2]); o = o / np.abs(o).max() + hiss[3] * n / np.abs(n).max()
-    if stroke != 'dum': o += (.22 if stroke == 'tak' else .1) * wood(g, 1150, v, .012, body=0, d=d)                    # the frame answers
+    n = filt(n, both(high(hiss[0] * p ** .5), low(hiss[1] * p ** .5))) * np.exp(-x / hiss[2]); o = o / np.abs(o).max() + hiss[3] * n / np.abs(n).max()
+    if stroke != 'dum': o += (.22 if stroke == 'tak' else .1) * wood(g, 1150 * p, v, .012, body=0, d=d)                    # the frame answers
     return v * o / np.abs(o).max()
 
 # ---------- dry wood: two pieces meet, each swings like a free bar, and dies at once
 def wood(g, f1, v=1., q=None, body=.0, d=.35, ms=None):
     """f1: how large the piece is. body: how hollow. q as a time = fixed decay"""
-    x = t(d); o = np.zeros(len(x)); ms = ms or np.clip(620 / f1, .3, 1.3)
+    x = t(d); o = np.zeros(len(x)); ms = ms or np.clip(620 / f1, .3, 1.9); p = min(1., f1 / 900) ** .5
     for piece, amp in ((1, 1), (g.normal(1.17, .015), .6)):
         for k, a, s in ((1, 1, 1), (1.83, .38, .8), (2.70, .55, .8), (3.6, .2, .7), (5.15, .3, .7), (8.1, .16, .6)):      # bending 1, 2.76, 5.40, 8.93, a little lower because wood gives, and twisting between them
-            f = f1 * piece * k * g.normal(1, .006)
-            if f < 9500: o += amp * a * g.normal(1, .15) * np.sin(2 * np.pi * f * x) * np.exp(-x / ((q or 70 * s / (np.pi * f1 * piece)) / k ** .8))
+            f = f1 * piece * k * g.normal(1, .006); z = g.normal(1, .15)
+            if f < 9500: o += amp * a * z * np.sin(2 * np.pi * f * x) * np.exp(-x / ((q or 70 * s / (np.pi * f1 * piece)) / k ** .8))
     o = np.convolve(o, pulse(ms * (1.2 - .2 * v)))[:len(x)]
-    n = filt(g.standard_normal(len(x)), both(high(900), low(4200))) * np.exp(-x / .0028); o = o / np.abs(o).max() + .16 * n / np.abs(n).max()
+    n = filt(g.standard_normal(len(x)), both(high(900 * p), low(4200 * p))) * np.exp(-x / .0028); o = o / np.abs(o).max() + .16 * min(1, f1 / 800) * n / np.abs(n).max()
     if body:                                       # the air inside a hollow log: a low, short "tok"
         for f, a, qa in ((f1 * .74, 1, 11), (f1 * 1.52, .45, 12)): o += body * a * np.convolve(np.sin(2 * np.pi * f * x) * np.exp(-x * np.pi * f / qa), pulse(1.1))[:len(x)]
     return v * o / np.abs(o).max()
@@ -63,8 +72,8 @@ def bubbles(g, rate, d, lo, hi, tilt=1.):          # rate: how many a second, ov
         f = lo * (hi / lo) ** (g.random() ** tilt); R = 3 / f; dmp = .13 / R + .0072 * R ** -1.5; x = np.arange(int(min(5 / dmp, .16) * SR)) / SR
         y = np.sin(2 * np.pi * f * (x + g.random() * .14 * dmp * x * x)) * np.exp(-dmp * x) * g.random() ** 1.6 * (f / lo) ** -.2; n = min(40, len(y)); y[:n] *= np.arange(n) / n; o[i:i + len(y)] += y
     return o[:int(d * SR)]
-def fountain(g, d, shape, rate=95):
-    a = bubbles(g, rate, d, 640, 4600, 1.0); x = t(d); s = filt(g.standard_normal(len(x)), both(high(900), low(4200, 1)))
+def fountain(g, d, shape, p=1., rate=95):
+    a = bubbles(g, rate, d, 640 * p, 4600 * p, 1.0); x = t(d); s = filt(g.standard_normal(len(x)), both(high(900 * p), low(4200 * p, 1)))
     grain = filt(np.abs(filt(g.standard_normal(len(x)), low(45))), low(45)); s *= grain / grain.max(); o = a / np.abs(a).max() + .10 * s / np.abs(s).max(); return o * smooth(shape, d)
 def moving(g, d, centre, wide):                    # noise through a window that moves: 20 pictures a second, faded into one another
     n = int(d * SR); h = SR // 20; w = np.hanning(2 * h); o = np.zeros(n + 4 * h); z = g.standard_normal(n + 4 * h); f = np.maximum(np.fft.rfftfreq(4 * h, 1 / SR), 1)
@@ -72,16 +81,16 @@ def moving(g, d, centre, wide):                    # noise through a window that
         c, b = centre(i / SR), wide(i / SR); s = z[i:i + 2 * h] * np.sqrt(w[:len(z[i:i + 2 * h])]); y = np.fft.irfft(np.fft.rfft(s, 4 * h) * np.exp(-.5 * (np.log2(f / c) / b) ** 2) * (300 / np.maximum(f, 300)) ** .5, 4 * h)[:2 * h] * np.sqrt(w); o[i:i + 2 * h] += y[:len(o[i:i + 2 * h])]
     return o[h:h + n]
 def curve(*p): a, v = zip(*p); return lambda x: float(np.interp(x, a, v))
-def sea(g, d, crest, big=1.):                      # rolls in dark, breaks, and draws back over the sand
-    roll = moving(g, d, curve((0, 420), (crest * .7, 700), (crest, 2100), (crest + .5, 1700), (d, 1000)), curve((0, .7), (crest, 1.6), (d, 1.1)))
+def sea(g, d, crest, p=1., big=1.):                      # rolls in dark, breaks, and draws back over the sand
+    roll = moving(g, d, curve((0, 420 * p), (crest * .7, 700 * p), (crest, 2100 * p), (crest + .5, 1700 * p), (d, 1000 * p)), curve((0, .7), (crest, 1.6), (d, 1.1)))
     slow = 1 + .5 * filt(g.standard_normal(len(roll)), low(7)) / .017 * .5; roll *= np.clip(slow, .35, 1.8)
     roll *= smooth([(0, 0), (crest * .55, .22), (crest * .88, .62), (crest, 1), (crest + .3, .62), (crest + .9, .25), (d, 0)], d); roll /= np.abs(roll).max()
-    foam = bubbles(g, lambda q: smooth([(0, 0), (crest * .8, 60), (crest, 1500 * big), (crest + .5, 900 * big), (crest + 1.2, 260), (d, 20)], q), d, 520, 5200, 1.1)
+    foam = bubbles(g, lambda q: smooth([(0, 0), (crest * .8, 60), (crest, 1500 * big), (crest + .5, 900 * big), (crest + 1.2, 260), (d, 20)], q), d, 520 * p, 5200 * p, 1.1)
     foam = foam / np.abs(foam).max() * smooth([(0, 1), (crest + .5, 1), (d, 0)], d); return roll + .75 * foam
-def ebb(g, d):                                     # a little water runs back over the sand
-    x = bubbles(g, lambda q: smooth([(0, 200), (q * .2, 1100), (q, 40)], q), d, 600, 4600, 1.1); return x / np.abs(x).max() * smooth([(0, 0), (d * .2, 1), (d, 0)], d)
-def wind(g, d, shape, f=680):                      # a gust: the air finds two hollows, and both rise and fall with it
-    s = lambda k: curve(*[(a, f * k * (.72 + .5 * v)) for a, v in shape]); o = moving(g, d, s(1), lambda x: .24) + .45 * moving(g, d, s(1.9), lambda x: .2) + .25 * moving(g, d, s(.9), lambda x: .9)
+def ebb(g, d, p=1.):                                     # a little water runs back over the sand
+    x = bubbles(g, lambda q: smooth([(0, 200), (q * .2, 1100), (q, 40)], q), d, 600 * p, 4600 * p, 1.1); return x / np.abs(x).max() * smooth([(0, 0), (d * .2, 1), (d, 0)], d)
+def wind(g, d, shape, p=1.):                      # a gust: the air finds two hollows, and both rise and fall with it
+    s = lambda k: curve(*[(a, 680 * p * k * (.72 + .5 * v)) for a, v in shape]); o = moving(g, d, s(1), lambda x: .24) + .45 * moving(g, d, s(1.9), lambda x: .2) + .25 * moving(g, d, s(.9), lambda x: .9)
     return o / np.abs(o).max() * smooth(shape, d) ** 1.4
 
 # ---------- the room: a few early echoes from near walls, and a short dark tail. far = 0 beside you, 1 at the other end of the yard
@@ -121,13 +130,13 @@ SETS = {
     **{'break': seq((0, ('sea', 3.0, .75), 1, .1))},                                                                  # a wave rolls in, and draws back
     salah=seq((0, D, .95, 0), (.30, MID, .9, 0), (.46, MID, 1, 0), (1.30, D, 1, 0), (1.60, MID, .95, 0), (1.76, MID, 1.05, 0), (.55, ('ebb', .9), .15, .1))),
 }
-def one(g, what, v):
-    if isinstance(what, str): return duff(g, what, min(v, 1.1))
-    k = what[0]
-    if k == 'wood': return wood(g, what[1], min(v, 1.1), body=what[2])
-    x = {'fountain': lambda: fountain(g, what[1], what[2]), 'wind': lambda: wind(g, what[1], what[2]), 'sea': lambda: sea(g, what[1], what[2]), 'ebb': lambda: ebb(g, what[1])}[k](); return v * x / np.abs(x).max()
-def dry(g, notes):
-    parts = [(max(0, at + g.normal(0, .003)) if at else 0, room(one(g, w, v), g, far)) for at, w, v, far in notes]      # no hand is a machine
+def one(g, what, v, p=1.):
+    if isinstance(what, str): return duff(g, what, min(v, 1.1), p)
+    k = what[0]                                    # the large logs move less than the small pieces, or a phone's speaker would lose them first
+    if k == 'wood': return wood(g, what[1] * p ** (1 if what[1] >= 700 else .75 if what[1] >= 480 else .55), min(v, 1.1), body=what[2])
+    x = {'fountain': lambda: fountain(g, what[1], what[2], p), 'wind': lambda: wind(g, what[1], what[2], p), 'sea': lambda: sea(g, what[1], what[2], p), 'ebb': lambda: ebb(g, what[1], p)}[k](); return v * x / np.abs(x).max()
+def dry(g, notes, p=1.):
+    parts = [(max(0, at + g.normal(0, .003)) if at else 0, room(one(g, w, v, p), g, far)) for at, w, v, far in notes]      # no hand is a machine
     o = np.zeros(int(max(at * SR + len(x) for at, x in parts) + 10))
     for at, x in parts: add(o, x, at)
     return filt(o, both(high(70), low(8500)))
@@ -142,10 +151,11 @@ def warm(x, k): return np.tanh(x * k) / k         # rounds the highest peaks the
 LOUD = dict(end=-18, deep=-17.5, shallow=-18, salah=-15.5); LOUD['break'] = -19.5
 def finish(x):
     e = np.abs(x); k = np.nonzero(e > e.max() * 10 ** (-50 / 20))[0][-1] + 1; x = x[:k].copy(); n = min(k, int(.09 * SR)); x[-n:] *= .5 + .5 * np.cos(np.pi * np.arange(n) / n); x[:24] *= np.arange(24) / 24; return x
-def build(s):
+ORDER = ['courtyard', 'duff', 'wood', 'shore']      # the seeds hang on this order
+def build(s, n=10):
     S = SETS[s]; o = {}
     for i, w in enumerate(('end', 'deep', 'shallow', 'break', 'salah')): 
-        x = dry(np.random.default_rng([11, list(SETS).index(s), i]), S[w])
+        x = dry(np.random.default_rng([11, ORDER.index(s), i]), S[w], ratio(n))
         for _ in range(4): x = warm(x * 10 ** ((LOUD[w] - heard(x)) / 20), 1.15) if _ else x * 10 ** ((LOUD[w] - heard(x)) / 20)
         o[w] = x
     for w in ('deep', 'shallow', 'break'): y = np.zeros(max(len(o['end']), int(S['gap'] * SR) + len(o[w]))); add(y, o['end'], 0); add(y, o[w], S['gap']); o['end_' + w] = y
@@ -154,11 +164,12 @@ def save(d, name, x):
     os.makedirs(d, exist_ok=True); p = f'{d}/{name}.wav'; q = np.clip(np.round(x * 32767 + np.random.default_rng(1).triangular(-1, 0, 1, len(x))), -32768, 32767).astype('<i2')
     with wave.open(p, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(q.tobytes())
     return p
+def write(job):
+    s, n, d = job; os.makedirs(d, exist_ok=True)
+    for w, x in build(s, n).items():
+        p = save(f'/tmp/struct-wav/{s}-{n}', w, finish(x))
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-c:a', 'libvorbis', '-q:a', '5', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-serial_offset', '1', f'{d}/struct_{w}.ogg'], check=True)
 if __name__ == '__main__':
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sounds')
-    with ProcessPoolExecutor() as ex: all_ = dict(zip(SETS, ex.map(build, SETS)))
-    top = max(np.abs(x).max() for o in all_.values() for x in o.values()); k = 10 ** (-1.8 / 20) / top; print('all sets moved by %.1f dB' % (20 * np.log10(k)))      # one step for all, so the sets stay equally loud
-    for s, o in all_.items():
-        for w, x in o.items():
-            p = save(f'/tmp/struct-wav/{s}', w, finish(x * k)); os.makedirs(f'{out}/{s}', exist_ok=True)
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-c:a', 'libvorbis', '-q:a', '5', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-serial_offset', '1', f'{out}/{s}/struct_{w}.ogg'], check=True)
+    a = sys.argv[1:]; H = os.path.dirname(os.path.abspath(__file__))
+    jobs = [(s, n, f'{a[1]}/{s}-{n}') for s in SETS for n in STEPS] if a[0] == 'steps' else [(a[0], float(a[1]), f'{H}/sounds/{a[0]}')]
+    with ProcessPoolExecutor() as ex: list(ex.map(write, jobs))

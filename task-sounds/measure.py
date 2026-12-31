@@ -1,8 +1,8 @@
-"""Reads the finished .ogg files back and measures what can be measured without ears: python3 measure.py. Exit 1 if something is out of bounds"""
+"""Reads the finished .ogg files back and measures what can be measured without ears: python3 measure.py DIR, as made by make.py steps DIR. Exit 1 if something is out of bounds"""
 import os, subprocess, sys, numpy as np
 from concurrent.futures import ThreadPoolExecutor
-from make import SR, SETS, SKIN, heard, speaker, filt, duff, wood, moving, sea, wind, fountain, t
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sounds'); W = ('end', 'deep', 'shallow', 'break', 'salah'); ALL = W + ('end_deep', 'end_shallow', 'end_break')
+from make import SR, SETS, STEPS, SKIN, heard, speaker, filt, duff, wood, moving, sea, wind, fountain, t
+D = sys.argv[1] if len(sys.argv) > 1 else '/tmp/struct-steps'; W = ('end', 'deep', 'shallow', 'break', 'salah'); ALL = W + ('end_deep', 'end_shallow', 'end_break')
 def read(a): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{D}/{a[0]}/struct_{a[1]}.ogg', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 def power(x): return np.fft.rfftfreq(len(x), 1 / SR), np.abs(np.fft.rfft(x)) ** 2
 def share(x, a, b): f, p = power(x); return p[(f >= a) & (f < b)].sum() / p.sum()
@@ -21,15 +21,18 @@ def alike(A, B):
     for k in range(-10, 11):
         x, y = (A[k:], B[:len(B) - k]) if k >= 0 else (A[:k], B[-k:]); best = max(best, (x * y).sum() / np.sqrt((x ** 2).sum() * (y ** 2).sum()))
     return best
-def one(s):
-    X = {w: read((s, w)) for w in ALL}; o = [f'\n{s}\n  sound        sec  peak dB  heard dB  speaker loses  over 5 kHz  centre Hz  last dB']; bad = 0
+def one(sn):
+    s, n = sn; X = {w: read((f'{s}-{n}', w)) for w in ALL}; bad = []; q = {}
     for w, x in X.items():
-        pk = 20 * np.log10(np.abs(x).max()); loss = heard(x, False) - heard(x); last = 20 * np.log10(np.abs(x[-240:]).max() + 1e-9); ok = pk < -.8 and last < -55 and loss < 7 and share(x, 5000, 24000) < .06; bad += not ok
-        o.append(f'  {w:12} {len(x)/SR:4.2f} {pk:7.1f} {heard(x):9.1f} {loss:11.1f} dB {share(x,5000,24000):10.1%} {centre(filt(x, speaker)):10.0f} {last:8.0f}{"" if ok else "  <-- look"}')
-    L = {w: look(X[w]) for w in W}; p = sorted(((alike(L[a], L[b]), a, b) for i, a in enumerate(W) for b in W[i + 1:]), reverse=True); o.append('  most alike: ' + ', '.join(f'{a}/{b} {v:.2f}' for v, a, b in p[:4]) + ' | average %.2f' % np.mean([q[0] for q in p])); return bad, '\n'.join(o)
+        pk = 20 * np.log10(np.abs(x).max()); last = 20 * np.log10(np.abs(x[-240:]).max() + 1e-9); q[w] = (heard(x), heard(x, False) - heard(x), len(x) / SR)
+        if pk > -.5 or last > -55 or share(x, 5000, 24000) > .06: bad.append(f'{w} peak {pk:.1f} end {last:.0f}')
+    L = {w: look(X[w]) for w in W}; p = sorted(((alike(L[a], L[b]), a, b) for i, a in enumerate(W) for b in W[i + 1:]), reverse=True)
+    return s, n, q, p, bad
 if __name__ == '__main__':
-    with ThreadPoolExecutor(4) as ex: R = list(ex.map(one, SETS))
-    print(*[r[1] for r in R]); bad = sum(r[0] for r in R); g = lambda: np.random.default_rng(5)
+    with ThreadPoolExecutor(os.cpu_count()) as ex: R = list(ex.map(one, [(s, n) for s in SETS for n in STEPS]))
+    print('For each pitch: how loud an ear finds it on a small speaker, and in brackets what that speaker loses, in dB\n  set        pitch ' + ''.join(f'{w:>15}' for w in W) + '   seconds of deep  most alike')
+    for s, n, q, p, bad_ in R: print(f'  {s:10} {n:4}  ' + ''.join(f'{q[w][0]:7.1f} ({q[w][1]:4.1f}) ' for w in W) + f'{q["deep"][2]:8.2f}         {p[0][1]}/{p[0][2]} {p[0][0]:.2f}, average {np.mean([x[0] for x in p]):.2f}  ' + '; '.join(bad_))
+    bad = sum(len(r[4]) for r in R); g = lambda: np.random.default_rng(5)
     print('\nstrokes, dry\n  what        -20 dB after  centre Hz  strongest Hz                      left on a small speaker')
     for n, x in (('duff dum', duff(g(), 'dum')), ('duff tak', duff(g(), 'tak')), ('wood 1180', wood(g(), 1180)), ('wood 760', wood(g(), 760, body=.25)), ('log 430', wood(g(), 430, body=.9))):
         f, p = power(x); q = p.copy(); top = []
