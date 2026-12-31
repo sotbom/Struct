@@ -8,7 +8,7 @@ const praying = who => !!who?.salah && !who.paused;
 /* where a day's page begins: 0 for everyone, unless a night owl or Salah moves it. Times after midnight count on past 24, so 25 is 1:00 */
 const startOf = {};
 function startFor(who, list) {
-  if (!who || !who.salah && !who.owl) return 0; const k = [who.w, who.p, !!who.owl, !!who.salah, who.city, who.asr, who.open, who.trip].join(); startOf[k] ??= Routine.pageStart(who);
+  if (!who || !who.salah && !who.owl) return 0; const k = [who.w, who.p, !!who.owl, !!who.salah, who.city, who.asr, who.open, who.trip, who.self && who.bfm].join(); startOf[k] ??= Routine.pageStart(who);
   return Math.max(0, Math.min(startOf[k], ...list.map(b => Math.floor(b.s + EPS_)))); // a box that was already there earlier stays on its page
 }
 const dayFrom = (n = S.day) => startFor(S.who, S.plan[n] || []);

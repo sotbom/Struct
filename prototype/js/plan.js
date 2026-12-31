@@ -201,7 +201,7 @@ function pageView(wrap) {
     { const b = bell(Math.max(ring.y, Math.min(ring.y + ring.h, fy))); SL.l.set(ring.x - L - b); SL.r.set(ring.x + ring.w - PW()); SL.a.set(ring.y); SL.b.set(ring.y + ring.h); SL.o.set(1); for (const k of ['l', 'r', 'a', 'b']) SL[k].s = SP.move; se = [ring.y, ring.y + ring.h]; ring.o.set(0); sr = [ring.x, ring.y, ring.w, ring.h]; if (open) open.into = true; } // the picked block opens into the box, and the others join it
     pend = { s: q.s }; ui(); roller = new Spring(sc(), SP.soft, .3).go(Math.max(0, Math.min(T - H, idle.pos(q.s) - H * .25))); run_(); fire('start');
   };
-  function commit(s, e) { adopt = { s: tOf(SL.a.x - 1), e: tOf(SL.b.x + 1), x: Math.max(0, bell(fy) + SL.l.x) }; arm(false); if (!free(s, e)) { adopt = null; return; } const n = box(s, e, null, 0); S.boxes.push(n); sync(); fire('made', n); chooseTask(n, true); }
+  function commit(s, e) { adopt = { s: tOf(SL.a.x - 1), e: tOf(SL.b.x + 1), x: Math.max(0, bell(fy) + SL.l.x) }; arm(false); if (!free(s, e)) { adopt = null; return; } const n = box(s, e, null, 0); S.boxes.push(n); sync(); if (fire('made', n) !== true) chooseTask(n, true); }
   function drop() { if (g || st || !armed) return; if (pend) { pend = null; ui(); run_(); tell(H * .5, GONE); } else arm(false); fire('cancel'); }
   function wake(x, cy) { // the double tap: the page goes from scrolling to planning, and nothing else happens
     arm(true); buzz(12, true); tell(cy); const n = $('#wake', wrap); n.style.left = x + 'px'; n.style.top = cy + 'px'; mv(n, [{ transform: 'scale(.2)', opacity: .5 }, { transform: 'scale(16)', opacity: 0 }], 620); fire('awake');

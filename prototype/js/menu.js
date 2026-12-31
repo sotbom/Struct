@@ -15,6 +15,5 @@ look(store('dw-look') || ''); { const c = store('dw-calm'); if (c) calmSet = c =
 [sheet, card, other, ask, $('#fold'), welcome].forEach(x => x.inert = true);
 reset(); hinting = store('dw-hints') === '1'; hinted = (store('dw-seen') || '').split(',').filter(Boolean);
 if (store('dw-who') || store('dw-start')) { let who = null; try { who = JSON.parse(store('dw-who') || 'null'); } catch {} if (who?.cong && store('dw-clock') !== '1') who.typed = TODAY; ownDay(who); } store('dw-clock', '1'); minute(); // whoever has been here before finds a day of their own, with their routine or empty. The sample comes back only when they ask for it
-if (!store('dw-start')) hello();
 addEventListener('pagehide', () => { if (own || stash) store('dw-who', JSON.stringify((stash || S).who)); });
 globalThis.__dw = { S, page: () => page, stats: () => statsView, versus };

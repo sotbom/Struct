@@ -50,7 +50,7 @@ function skyPut() {
 let skyDark = null; const skyKey = () => [TODAY, S.now, SKY.on, S.who?.salah && S.who.city, SKY.city].join();
 function skyPaint(quick = SKY.quick) {
   SKY.key = skyKey();  const P = skyPlace(), z = zone(TODAY); SKY.P = P; SKY.st = Sun.at(TODAY, S.now, P, z); SKY.li = Sun.light(TODAY, S.now, P, z); SKY.face = Sun.moon(Sun.nightOf(TODAY, S.now, P, z) + (SKY.moon || 0), P, z); SKY.high = Sun.high(TODAY, S.now, P, z); SKY.shine = Sun.shine(Sun.moonUp(TODAY + (SKY.moon || 0), S.now, P, z), SKY.face.k); SKY.seen = Sun.seen(SKY.high); SKY.ray = Sun.glow(Sun.high(TODAY, S.now, P, z), Sun.moonlight(TODAY + (SKY.moon || 0), S.now, P, z)); const d = SKY.on ? SKY.li.dark : 'off', turns = skyDark !== null && skyDark !== d; skyDark = d;
-  const soft = turns && !!document.startViewTransition && !document.hidden && !calm() && !SKY.busy; SKY.turn = soft ? quick ? 500 : 3000 : 0;
+  const soft = turns && quick !== 'now' && !!document.startViewTransition && !document.hidden && !calm() && !SKY.busy; SKY.turn = soft ? quick ? 500 : 3000 : 0;
   if (soft) { root.style.setProperty('--turn', quick ? '.5s' : '3s'); SKY.busy = true; const t = document.startViewTransition(() => { skyPut(); skyDraw(); }); t.finished.catch(() => {}).then(() => { SKY.busy = false; skyPut(); skyDraw(); }); t.ready.catch(() => {}); globalThis.shellLight?.(); } else if (!SKY.busy) { skyPut(); skyDraw(); }
 }
 

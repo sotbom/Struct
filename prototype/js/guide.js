@@ -120,5 +120,5 @@ const later_ = fn => setTimeout(fn, calm() ? 30 : 620);
 pane.addEventListener('pointerdown', () => hintBox.classList.add('away')); for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => hintBox.classList.remove('away')); // it never covers what the finger is doing
 /* every lesson, to pick from */
 function lessons() { openSheet(top_('Lessons', 'Short ones, on a sample day') + LESSONS.map(([h, l]) => `<h3 class="g-h">${h}</h3><div class="stack g-l">${l.map(q => `<button class="opt" data-a="le" data-i="${LFLAT.indexOf(q)}">${q[0]}</button>`).join('')}</div>`).join(''), { le: x => { const l = LFLAT[x.dataset.i]; closeSheet(); startLesson(l); } }); }
-const hello = () => Setup.hello();
+const hello = () => FirstDay.hello();
 function lookAround() { store('dw-tour', '1'); store('dw-start', '1'); firstTime(true); own = false; reset(); toast('This is sample data. Double tap any empty line to start a box.'); }

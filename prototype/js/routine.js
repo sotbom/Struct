@@ -92,9 +92,9 @@ function salahHome(n, who, P) { // routine 1 with Salah: everything hangs on the
 /* the other five, and all six without Salah, are filled with the same few moves */
 function build(n, who) {
   const r = kindOf(who), P = who.salah ? prayers(n, who) : null, late = lateOwn(who), wk = wday(n) > 4;
-  const q = wk ? { o: [], sleep: null } : r === 1 ? (P ? salahHome(n, who, P) : plainHome(who)) : late ? owlOwn(n, who, P) : hoursDay(n, who, P, r); let o = q.o;
+  const q = who.self ? { o: [], sleep: selfSleep(who) } : wk ? { o: [], sleep: null } : r === 1 ? (P ? salahHome(n, who, P) : plainHome(who)) : late ? owlOwn(n, who, P) : hoursDay(n, who, P, r); let o = q.o;
   if (P) { // a weekend keeps only the prayers and the dhikr
-    const F = late ? prayers(n + 1, who).F : P.F, d = late ? 1440 : 0; if (wk) o = [{ a: F.b + d, b: F.b + d + 30, n: 'Quran and morning dhikr', k: 'life', role: 'quran' }, { a: P.M.b, b: P.M.b + 15, n: 'Evening dhikr', k: 'life', role: 'dhikr' }];
+    const F = late ? prayers(n + 1, who).F : P.F, d = late ? 1440 : 0; if (wk && !who.self) o = [{ a: F.b + d, b: F.b + d + 30, n: 'Quran and morning dhikr', k: 'life', role: 'quran' }, { a: P.M.b, b: P.M.b + 15, n: 'Evening dhikr', k: 'life', role: 'dhikr' }];
     o = o.concat(['F', 'Z', 'A', 'M', 'I'].map(k => k === 'F' ? { ...F, a: F.a + d, b: F.b + d, at: F.at + d, k: 'pray', role: 'F' } : { ...P[k], k: 'pray', role: k }));
   }
   o = tune(o, who.adj || {}).sort((x, y) => x.a - y.a); const sum = f => o.filter(f).reduce((t, x) => t + x.b - x.a, 0), parts = q.split || (q.sleep ? [q.sleep] : []); if (q.sleep && who.adj && Object.keys(who.adj).length) { const e = Math.max(0, ...o.filter(x => x.k !== 'pray' && x.role !== 'quran').map(x => x.b)) + 15; if (e > q.sleep[0] && e < q.sleep[1] - 60) q.sleep[0] = e; }
@@ -102,6 +102,8 @@ function build(n, who) {
 }
 /* up half an hour before the first box, and in bed eight hours before that, at 23:30 at the latest */
 const plainSleep = o => { const up = Math.min(...o.map(x => x.a)) - 30; return [Math.min(1410, up + 960), up + 1440]; };
+/* a day the person built by hand (who.self): the rules put nothing on it but the prayers. up: half an hour before breakfast */
+const selfSleep = who => { const up = (who.bfm ?? 480) - 30, bed = up + 960; return [who.owl ? bed : Math.min(1410, bed), up + 1440]; };
 function plainHome(who) {
   const D = new Fill(), biz = who.w === 'biz'; D.to(480).put(30, 'Breakfast', 'life', 'bf').put(90, 'Deep session 1', 'deep', 'd1').put(30, 'Break', 'life', 'brk'); if (biz) D.put(120, MSG(who), 'work', 'msg'); else D.put(90, 'Deep session 2', 'deep', 'd2').put(30, MSG(who), 'work', 'msg');
   D.put(45, 'Lunch', 'life', 'lunch').put(90, 'Lighter work', 'work', 'pm').put(15, 'Break', 'life', 'brk2').put(60, 'Lighter work', 'work', 'pm2').put(30, MSG2(who), 'work', 'msg2').put(15, 'Close the workday', 'life', 'close'); return { o: D.o, sleep: plainSleep(D.o) };
@@ -175,7 +177,7 @@ function tune(o, adj, kept = []) {
   return kept.length ? hold.filter(x => !kept.includes(x)) : hold;
 }
 /* the hour a page begins: midnight, the hour a night owl wakes, or the hour of the year's earliest Fajr */
-function pageStart(who) { if (!who) return 0; if (lateOwn(who)) return 10; if (who.salah) { let m = 1e9; for (let n = 1; n < 367; n += 3) m = Math.min(m, times(n, who.city, who.asr).F); return Math.floor(m / 60); } return who.owl ? Math.floor(wakeOf(who) / 60) : 0; }
+function pageStart(who) { if (!who) return 0; if (who.self && !who.salah) return who.owl ? Math.max(4, Math.floor((who.bfm ?? 600) / 60) - 1) : 0; if (lateOwn(who) && !who.self) return 10; if (who.salah) { let m = 1e9; for (let n = 1; n < 367; n += 3) m = Math.min(m, times(n, who.city, who.asr).F); return Math.floor(m / 60); } return who.owl ? Math.floor(wakeOf(who) / 60) : 0; }
 const fresh = () => ({ w: '', p: '', days: [0, 2], open: [540, 1020], trip: 45, owl: null, salah: null, city: 'Lahore', asr: 'h', cong: null, typed: null, walk: 5, jum: true, bf: 'between', lunch: 'after', short: 'auto', adj: {} });
 globalThis.Routine = { times, prayers, build, tune, kindOf, pageStart, fresh, wday, CITY, NAME, TITLE, siteOn };
 })();
