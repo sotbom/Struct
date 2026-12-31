@@ -41,6 +41,9 @@ jobs:
           last=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/updates/latest.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])" || echo 0)
           only=false; if [ "$last" != 0 ] && git diff --quiet "test-0.1.$last" HEAD -- android/app android/*.kts android/gradle android/gradle.properties; then only=true; fi
           echo "last=$last" >> "$GITHUB_OUTPUT"; echo "only_pages=$only" >> "$GITHUB_OUTPUT"; echo "Last version $last, only the design changed: $only"
+      # The bubble works out the sun and the moon by itself, and has to agree with the page
+      - name: Compare the two suns
+        run: kotlinc android/app/src/main/kotlin/com/sotbom/struct/test/Sun.kt android/check/sun/Main.kt -include-runtime -d "$RUNNER_TEMP/sun.jar" 2> /dev/null && java -jar "$RUNNER_TEMP/sun.jar" > "$RUNNER_TEMP/sun.txt" && node android/check/sun.mjs "$RUNNER_TEMP/sun.txt"
       - name: Make the test key
         id: key
         env:
@@ -88,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: pages, path: pages, if-no-files-found: error }
 
-  # Three phones side by side: the design and the updates, new pages, and a whole day with the bubble
+  # Four phones side by side: the design and the updates, new pages, a whole day with the bubble, and the light of the hours
   phone:
     needs: build
     runs-on: ubuntu-24.04
@@ -96,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [design, pages, day]
+        part: [design, pages, day, sky]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -118,6 +121,9 @@ jobs:
       - name: Try the bubble through a day
         if: matrix.part == 'day'
         run: node android/check/bubble.mjs out/*.apk
+      - name: Look at day and night on it
+        if: matrix.part == 'sky'
+        run: node android/check/sky.mjs out/*.apk
       - name: Try its clock, coming from the released version
         if: always() && matrix.part == 'day'
         run: |
@@ -126,6 +132,8 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: "pictures-${{ matrix.part }}", path: pictures }
+      - if: failure()
+        run: tail -20 emulator.log
       # Small copies, so that the pictures can also be read from this log
       - name: Pictures as text
         if: always()

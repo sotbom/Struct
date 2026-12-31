@@ -28,6 +28,8 @@
 <link rel="stylesheet" href="css/questions.css">
 <link rel="stylesheet" href="css/colors.css">
 <link rel="stylesheet" href="css/late.css">
+<link rel="stylesheet" href="css/sky.css">
+<script>/* the light it had a moment ago, so that opening the app never flashes white at night */ try { const [t, l, c] = JSON.parse(localStorage.getItem('dw-sky-last')), r = document.documentElement; if (Date.now() - t < 18e5) { r.classList.add('sky'); r.dataset.look = l; for (const k in c) r.style.setProperty(k, c[k]); } } catch {}</script>
 </head>
 <body>
 <main id="app">
@@ -56,6 +58,8 @@
 <script src="js/motion.js"></script>
 <script src="js/glide.js"></script>
 <script src="js/routine.js"></script>
+<script src="js/zones.js"></script>
+<script src="js/sun.js"></script>
 <script src="js/base.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/sample.js"></script>
@@ -79,5 +83,6 @@
 <script src="js/questions.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/sky.js"></script>
 </body>
 </html>

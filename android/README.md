@@ -14,6 +14,14 @@ Struct hands the next seven days to the bubble each time something changes. That
 - Silence is a Do Not Disturb rule of Struct's own, named Salah. Android gives the sound back as it was when the rule goes off, and it stays on if you switch it on yourself. Alarms still ring.
 - When Struct opens without the boxes it had, the bubble keeps to the earlier plan, and the page says so and lets you choose.
 
+## Day and night
+
+The page tells the bubble only whether it's on and which place the sun is worked out for: the city of your Salah times, one you picked, or the place your time zone is named after. The app never asks where the phone is.
+
+- `Sun.kt` works out the sun, its light and the moon's face, with the same numbers as `js/sun.js` in the prototype. Every build compares the two.
+- `Sky.kt` holds the light of one minute and draws it, for the bubble and the notification alike. `Strips.kt` carries the page's sky on behind the phone's own bars.
+- The bubble looks at the light once a minute and turns from light to dark once in the evening. The notification's picture is drawn anew every 10 minutes while the screen is on, and every 3 around sunrise and sunset.
+
 ## Updates
 
 The app updates itself. It reads one small file, `latest.json`, when you open it and a few times a day. When that names a newer version, the app fetches it, checks its size, checksum and signature, and installs it. Android needs one switch for that, once. Phones that don't allow it without a tap ask for one.

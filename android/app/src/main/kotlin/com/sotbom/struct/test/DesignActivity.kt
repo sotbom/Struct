@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import java.io.File
 import android.os.Looper
@@ -23,6 +24,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
 import org.json.JSONArray
+import org.json.JSONObject
 
 /** The design prototype, full screen. Every file it asks for comes out of the app itself. */
 class DesignActivity : Activity() {
@@ -35,17 +37,17 @@ class DesignActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); me = this; Store(this).moveIn()
         frame = FrameLayout(this)
-        frame.setBackgroundColor(getColor(R.color.bg))
+        frame.background = strips
         // the page stops at the status bar, the navigation bar and the keyboard
         frame.setOnApplyWindowInsetsListener { v, all ->
             val i = all.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
-            v.setPadding(i.left, i.top, i.right, i.bottom)
+            v.setPadding(i.left, i.top, i.right, i.bottom); strips.bar = i.top
             WindowInsets.CONSUMED
         }
         frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> guardEdges() }
         window.setDecorFitsSystemWindows(false)
         setContentView(frame)
-        bars(getColor(R.color.bg))
+        val s = Sky.at(Store(this), System.currentTimeMillis()); bars(getColor(R.color.bg).let { Strips.Look(s?.top ?: it, s?.page ?: it) })
 
         val version = WebView.getCurrentWebViewPackage()?.versionName.orEmpty()
         if ((version.substringBefore('.').toIntOrNull() ?: 0) < OLDEST_WEBVIEW) return tooOld(version)
@@ -63,7 +65,9 @@ class DesignActivity : Activity() {
     }
     override fun onStart() { super.onStart(); Updates.screens++; active = true; inFront = true }
     // a task that began while you were changing the day opens its bubble as you leave
-    override fun onStop() { Updates.screens--; active = false; inFront = false; BubbleService.look(this, BubbleService.EDIT); super.onStop() }
+    /** the phone shows this color while Struct opens the next time, so it doesn't flash white at night */
+    private fun nextSplash() { if (Build.VERSION.SDK_INT >= 31) splashScreen.setSplashScreenTheme(Sky.at(Store(this), System.currentTimeMillis())?.let { if (it.dark) R.style.App_Night else R.style.App_Day } ?: 0) }
+    override fun onStop() { nextSplash(); Updates.screens--; active = false; inFront = false; BubbleService.look(this, BubbleService.EDIT); super.onStop() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.action == "now") tell("shellNow") }
     override fun onRequestPermissionsResult(code: Int, asked: Array<out String>, got: IntArray) { super.onRequestPermissionsResult(code, asked, got); tell("shellSteps"); BubbleService.look(this) }
     /** Calls one of the functions that shell.js gives the page */
@@ -112,10 +116,12 @@ class DesignActivity : Activity() {
 
     private inner class Shell {
         @JavascriptInterface fun buzz(pattern: String) = Buzz.play(this@DesignActivity, pattern)
-        @JavascriptInterface fun look(rgb: String) {
-            val c = Regex("[\\d.]+").findAll(rgb).map { it.value.toFloat().toInt() }.toList()
-            if (c.size >= 3) runOnUiThread { bars(Color.rgb(c[0], c[1], c[2])) }
-        }
+        /** the colors above and below the page, and the light in the sky, which goes on behind the phone's own bar */
+        @JavascriptInterface fun look(json: String) { val l = Strips.read(json) ?: return; runOnUiThread { bars(l) } }
+        @JavascriptInterface fun dim(o: Double, r: Int, g: Int, b: Int) = runOnUiThread { strips.sheet = 0xff000000.toInt() or (r shl 16) or (g shl 8) or b; strips.dim = o.toFloat().coerceIn(0f, 1f) }
+        /** what the hour looks like, so that the page doesn't flash white while it opens at night */
+        @JavascriptInterface fun first(): String = Sky.at(Store(this@DesignActivity), System.currentTimeMillis())?.let { s -> val c = { v: Int -> "#%06x".format(v and 0xffffff) }; JSONArray().put(if (s.dark) "dark" else "light").put(JSONObject().put("--bg", c(s.page)).put("--soft", c(s.soft)).put("--ink", c(s.words)).put("--sky", c(s.top))).toString() } ?: ""
+        @JavascriptInterface fun sky(json: String) = runOnUiThread { val s = Store(this@DesignActivity); if (s.sky != json) { s.sky = json; BubbleService.look(this@DesignActivity, BubbleService.EDIT) } }
         /* the bubble: the page hands over its day, and gets back what you said on the bubble */
         @JavascriptInterface fun day(json: String) = runOnUiThread { val s = Store(this@DesignActivity); if (s.day != json) { s.day = json; BubbleService.look(this@DesignActivity, BubbleService.EDIT) } }
         @JavascriptInterface fun held(): String = Store(this@DesignActivity).day ?: ""
@@ -139,9 +145,9 @@ class DesignActivity : Activity() {
             else listOf(Rect(0, top, edge, top + tall), Rect(frame.width - edge, top, frame.width, top + tall))
     }
 
-    private fun bars(color: Int) {
-        frame.setBackgroundColor(color)
-        val light = if (Color.luminance(color) > .5f) APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS else 0
+    private val strips = Strips()
+    private fun bars(l: Strips.Look) {
+        strips.go(l); val light = (if (Color.luminance(l.top) > .3f) APPEARANCE_LIGHT_STATUS_BARS else 0) or (if (Color.luminance(l.low) > .3f) APPEARANCE_LIGHT_NAVIGATION_BARS else 0)
         window.insetsController?.setSystemBarsAppearance(light, APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS)
     }
 

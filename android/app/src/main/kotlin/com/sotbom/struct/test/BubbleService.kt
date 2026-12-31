@@ -15,12 +15,18 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 
 /**
@@ -124,20 +130,48 @@ class BubbleService : Service(), Island.Acts {
         val then = if (n.phase == Phase.ADHAAN) "Congregation at ${Store.clock(b!!.stand)}" else n.next?.takeIf { n.phase != Phase.DONE && n.phase != Phase.NONE }?.let { "Next: ${it.name} at ${Store.clock(it.start)}" }
         val kind = if (what == "else") (if (said.optInt("d") == 1) "deep" else "shallow") else if (what == "break") "rest" else b?.kind ?: "rest"
         val hue = if (what == "else") store.tasks().firstOrNull { it.name == title }?.color ?: Days.color("slate") else if (n.salah) Island.SKY[b!!.name]?.get(1) ?: 0 else b?.color ?: 0
-        val color = if (hue == 0 || kind == "rest") 0xff7a8a88.toInt() else if (Look(this).isDark) Island.mix(hue, -1, .42f) else hue; val counts = n.phase != Phase.DONE && n.phase != Phase.NONE
+        val color = if (hue == 0) 0xff7a8a88.toInt() else if (Look(this).isDark) Island.mix(hue, -1, .42f) else hue; val counts = n.phase != Phase.DONE && n.phase != Phase.NONE
         fun view(tall: Boolean) = RemoteViews(packageName, R.layout.running).apply {
             setImageViewResource(R.id.mark, if (n.salah || kind == "deep") R.drawable.mark_deep else if (kind == "shallow" || kind == "none") R.drawable.mark_shallow else R.drawable.mark_rest); setInt(R.id.mark, "setColorFilter", color)
-            setTextViewText(R.id.name, title); setTextViewText(R.id.about, about); setTextViewText(R.id.then, then); setViewVisibility(R.id.then, if (tall && then != null) android.view.View.VISIBLE else android.view.View.GONE)
-            setChronometer(R.id.left, SystemClock.elapsedRealtime() + n.until - time(), null, counts); setChronometerCountDown(R.id.left, true); setViewVisibility(R.id.left, if (counts) android.view.View.VISIBLE else android.view.View.GONE)
+            setTextViewText(R.id.name, title); setTextViewText(R.id.about, about); setTextViewText(R.id.then, then); setViewVisibility(R.id.then, if (tall && then != null) View.VISIBLE else View.GONE)
+            setChronometer(R.id.left, SystemClock.elapsedRealtime() + n.until - time(), null, counts); setChronometerCountDown(R.id.left, true); setViewVisibility(R.id.left, if (counts) View.VISIBLE else View.GONE)
         }
+        val sky = Sky.at(store, time()); fun shape(tall: Boolean) = if (sky != null && counts) sky(sky, tall, n, kind, hue, title, about, then) else view(tall)
         val over = android.provider.Settings.canDrawOverlays(this)
         val tap = if (over) send(ASK, 2) else PendingIntent.getActivity(this, 3, Intent(this, DesignActivity::class.java).setAction("now"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun make() = Notification.Builder(this, "task").setSmallIcon(R.drawable.ic_dot).setColor(color).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setCategory(Notification.CATEGORY_PROGRESS)
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
         val pub = make().setContentTitle("A task is running").apply { if (counts) setShowWhen(true).setWhen(n.until).setUsesChronometer(true).setChronometerCountDown(true) }.build()
-        val note = make().setContentTitle(title).setContentText(about).setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(view(false)).setCustomBigContentView(view(true))
+        val note = make().setContentTitle(title).setContentText(about).setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(shape(false)).setCustomBigContentView(shape(true))
             .setContentIntent(tap).setDeleteIntent(send(GONE, 4)).setPublicVersion(pub).apply { if (n.salah) addAction(Notification.Action.Builder(null, "I’m back", send(BACK, 5)).build()) }.build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, note)
+        // the light and the passed part are a picture, so it's drawn anew now and then while the screen is on, more often while the sun rises or sets
+        hand.removeCallbacks(paint); if (sky != null && counts && island.awake) hand.postDelayed(paint, if (sky.soon) 180_000 else 600_000)
+    }
+    private val paint = Runnable { if (me === this) front() }
+
+    /** The bubble again, resting in the panel: the same ground, light and moon, with Android's own countdown on it */
+    private fun sky(s: Sky, tall: Boolean, n: Now, kind: String, hue: Int, title: String, about: String, then: String?) = RemoteViews(packageName, if (tall) R.layout.running_sky_tall else R.layout.running_sky).apply {
+        val h = if (tall) 136f else 41f; val prayer = n.box?.takeIf { n.salah }?.let { Island.SKY[it.name] ?: Island.SKY["Zuhr"]!! }; val day = s.day && prayer == null; val ink = if (day) s.ink else -1; val small = if (day) s.small else 0xffeef3f2.toInt(); val m = resources.displayMetrics
+        val done = ((time() - n.from).toFloat() / (n.until - n.from).coerceAtLeast(1)).coerceIn(0f, 1f)
+        setImageViewBitmap(R.id.ground, Painter.sheet(this@BubbleService, 300f, h) { c, r, d ->
+            if (prayer != null) c.drawRect(r, Paint().apply { shader = LinearGradient(0f, 0f, r.right, r.bottom, prayer, null, Shader.TileMode.CLAMP) }) else ground(c, r, s, 1f)
+            val (gone, end) = if (prayer != null) 0x24ffffff to 0 else s.passed(kind, hue); val x = r.width() * done; c.drawRect(0f, 0f, x, r.bottom, Paint().apply { color = gone }); if (done > 0 && done < 1) edge(c, x, r, r.bottom, end, 1f); if (prayer == null) glow(c, r, s, 1f)
+        })
+        // the countdown gets a fixed width for its digits, so that the moon behind it knows where it is
+        val size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, if (tall) 24f else 18f, m); val wide = Paint().apply { textSize = size; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); fontFeatureSettings = "tnum" }.measureText(left(n.until - time()).map { if (it == ':') ':' else '0' }.joinToString("")) / m.density + 4
+        if (Build.VERSION.SDK_INT >= 31) setViewLayoutWidth(R.id.left, wide, TypedValue.COMPLEX_UNIT_DIP)
+        val mid = 18 + wide / 2; val r = if (tall) 46f else 18.5f; val long = tall && Paint().apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15f, m) }.let { maxOf(it.measureText(about), it.measureText(then ?: "")) } / m.density + 18 > 260 - mid - r
+        if (s.seen > 0) setImageViewBitmap(R.id.moon, Painter.sheet(this@BubbleService, mid + r + 31, h) { c, q, d -> moon(c, q.right - mid * d, if (tall) 53 * d else q.bottom / 2, r * d, s, 1f, if (tall) -.52f else 0f, if (tall) .3f else .36f, long, prayer != null) })
+        else setViewVisibility(R.id.moon, View.GONE)
+        if (day) setInt(R.id.ring, "setColorFilter", s.ring) else setViewVisibility(R.id.ring, View.GONE)
+        if (s.line) { setViewVisibility(R.id.line, View.VISIBLE); setViewPadding(R.id.all, 0, (7 * m.density).toInt(), 0, 0); setImageViewBitmap(R.id.line, Painter.sheet(this@BubbleService, 300f, h) { c, q, d -> line(c, q, (if (tall) 26f else 20.5f) * d, s, 1f, .8f, prayer != null) }) }
+        if (prayer != null) setViewVisibility(R.id.mark, View.GONE) else { setImageViewResource(R.id.mark, if (kind == "deep") R.drawable.mark_deep else if (kind == "shallow" || kind == "none") R.drawable.mark_shallow else R.drawable.mark_rest); setInt(R.id.mark, "setColorFilter", if (hue == 0) small else s.mark(hue)) }
+        setTextViewText(R.id.name, title); setTextColor(R.id.name, ink); setTextColor(R.id.left, ink); setChronometer(R.id.left, SystemClock.elapsedRealtime() + n.until - time(), null, true); setChronometerCountDown(R.id.left, true)
+        if (tall) {
+            setTextViewText(R.id.about, about); setTextColor(R.id.about, ink); setTextViewText(R.id.then, then); setTextColor(R.id.then, small); if (then == null) setViewVisibility(R.id.then, View.GONE)
+            if (s.turnsAt > 0) { setTextViewText(R.id.sun, "${if (s.at.sun) "Daylight" else "Night"} until ${Store.clock(s.turnsAt)}"); setTextColor(R.id.sun, small) } else setViewVisibility(R.id.sun, View.GONE)
+        }
     }
     private fun send(action: String, code: Int) = PendingIntent.getForegroundService(this, code, Intent(this, BubbleService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 

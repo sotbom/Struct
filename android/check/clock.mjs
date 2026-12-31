@@ -1,5 +1,5 @@
 /* The app's date and time against the phone's own, on a running emulator. Usage: node clock.mjs new.apk [the released version before it] */
-import { PKG, adb, sh, wait, check, note, shot, until, screen, attach, js, touch, setTop, errors, part, finish, root } from './lib.mjs';
+import { PKG, adb, sh, wait, check, note, shot, until, screen, attach, js, touch, told, setTop, errors, part, finish, root } from './lib.mjs';
 const [, , now, old] = process.argv, pad = v => String(v).padStart(2, '0');
 
 const set = async (day, time) => { const [y, m, d] = day.split('-'), [h, i, s = '00'] = time.split(':'); sh(`date ${m}${d}${h}${i}${y}.${s}`); await wait(400); };
@@ -7,7 +7,7 @@ const phone = () => { const [d, h, m, z] = sh('date "+%Y-%m-%d %H %M %z"').split
 const app = () => js(`() => { const [d, m, y] = dm(TODAY); return { d: y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), h: S.now, z: -new Date().getTimezoneOffset() / 60, head: document.querySelector('#app .head').innerText.replace(/\\s+/g, ' ').trim(), own }; }`);
 const said = (a, p) => `the phone ${p.d} ${Math.floor(p.h)}:${pad(Math.round(p.h % 1 * 60))}, the app ${a.d} ${Math.floor(a.h)}:${pad(Math.round(a.h % 1 * 60))}, "${a.head}"`;
 const agrees = async what => { let a, p; await until(async () => { a = await app(); p = phone(); return a.d === p.d && Math.abs(a.h - p.h) < .02 && a.z === p.z; }, 5000); check(what, a.d === p.d && Math.abs(a.h - p.h) < .02 && a.z === p.z, said(a, p)); };
-const open = async () => { sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(1500); }, away = async () => { sh('input keyevent HOME'); await wait(1200); }, fresh = async () => { sh(`am force-stop ${PKG}`); await open(); await attach(); await wait(1500); };
+const open = async () => { sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(1500); }, away = async () => { sh('input keyevent HOME'); await wait(1200); }, fresh = async () => { sh(`am force-stop ${PKG}`); await open(); await attach(); await wait(1500); await told(); };
 const place = async () => { const top = await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136; setTop(top); };
 
 await part('clock', async () => {
@@ -18,7 +18,7 @@ await part('clock', async () => {
   adb('install', old ?? now); await open(); await attach(); await place(); await wait(2500); if (old) { note(`version before: "${await js(`() => document.querySelector('#app .head').innerText.replace(/\\s+/g, ' ')`)}"`); }
   await touch('[data-w=setup]'); for (const v of ['free', 'home', 0, 1, 'Lahore', 'h']) { await touch(`#welcome .w-ans [data-v="${v}"]`); await wait(500); } await touch('[data-w=next]'); await wait(900); await touch('[data-w=use]'); await wait(2500); shot('clock-before');
   if (old) { check('it installs over the version before', /Success/.test(adb('install', '-r', now))); await wait(1000); await open(); await attach(); await wait(2000); }
-  await js('() => { window.Shell.seen(); closeSheet(); }'); await wait(600); // the bubble's own sheet, which comes up once
+  await told(); await js('() => closeSheet()'); await wait(600); // the bubble's own sheet, which comes up once
   const a = await app(); check('it opens on the person\'s own day, not the sample', a.own && await js(`() => !document.querySelector('#welcome').classList.contains('on') && document.querySelector('#ex').hidden && S.boxes.length > 8`)); await agrees('the date, the time and the time zone are the phone\'s'); shot('clock-own-day');
   const names = await js('() => TASKS.map(t => t.n)'); check('only general tasks to start with', !names.some(n => /client|website|order form|invoice/i.test(n)), names.join(', '));
 

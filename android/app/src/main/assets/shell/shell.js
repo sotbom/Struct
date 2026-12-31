@@ -44,10 +44,22 @@
   window.shellFree = () => !fine || S.tour >= 0 || inHand() || shown($('#rout')) || hands && performance.now() - hands < 1500 ? 'busy' : first_ === made() ? 'free' : 'yours';
   window.shellNew = () => setTimeout(() => toast('The design is updated.'), 500);
 
+  /* the light of the hour, before the page has drawn anything */
+  try { const f = JSON.parse(Shell.first() || 'null'); f && localStorage.setItem('dw-sky-last', JSON.stringify([Date.now(), ...f])); } catch {}
+  /* The strips behind the phone's own bars go on with the page: the sky and its glow above it, the tabs' color below. A whole screen that lies over the page
+     brings its own color. ms: how long the page itself takes to turn */
+  const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = c => { dot.clearRect(0, 0, 1, 1); dot.fillStyle = c; dot.fillRect(0, 0, 1, 1); return [...dot.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
+  let lit = '', later_ = 0; const light = window.shellLight = () => { cancelAnimationFrame(later_); later_ = requestAnimationFrame(() => {
+    if (typeof SKY === 'undefined' || !SKY.on || !SKY.li) { const c = rgb(getComputedStyle($('#app')).backgroundColor), k = JSON.stringify({ top: c, low: c }); if (k !== lit) Shell.look(lit = k); return; }
+    if (document.documentElement.dataset.look !== (SKY.li.dark ? 'dark' : 'light')) return; // half way into a turn. It comes back once the page has its new colors
+    const over = [...document.querySelectorAll('.full.on:not(.clear),#other.on')].filter(n => !n.inert).at(-1), g = SKY.ray, li = SKY.li, s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n), low = rgb(over ? getComputedStyle(over).backgroundColor : getComputedStyle($('#tabs')).backgroundColor), d = $('#dome');
+    const k = JSON.stringify({ top: over ? low : li.c.sky, low, ...(over ? {} : { g: g.c, gc: rgb(`rgb(${v('--gc')})`), gw: rgb(`rgb(${v('--gw')})`), o: +v('--go'), y: g.y, w: d.clientWidth, h: d.clientHeight }), ms: SKY.busy ? SKY.turn : 240 }); if (k.replace(/"ms".*/, '') === lit.replace(/"ms".*/, '')) return; Shell.look(lit = k); }); };
+
   addEventListener('DOMContentLoaded', () => {
-    const app = $('#app'), look = () => Shell.look(getComputedStyle(app).backgroundColor), plan = () => Shell.planning(!!$('#pane .armed'));
+    const app = $('#app'), look = light, plan = () => Shell.planning(!!$('#pane .armed'));
     look(); plan();
-    new MutationObserver(look).observe(document.documentElement, { attributes: true });
+    const scrim = $('#scrim'), sheet = $('#sheet'); let dim_ = 0; new MutationObserver(() => { const o = +scrim.style.opacity || 0; if (o !== dim_) Shell.dim(dim_ = o, ...rgb(getComputedStyle(sheet).backgroundColor)); }).observe(scrim, { attributes: true, attributeFilter: ['style'] }); // a sheet darkens the page, so the strips go along
+    new MutationObserver(look).observe(document.documentElement, { attributes: true }); for (const n of document.querySelectorAll('.full,#other')) new MutationObserver(look).observe(n, { attributes: true, attributeFilter: ['class', 'inert'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => requestAnimationFrame(look));
     new MutationObserver(plan).observe($('#pane'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   });
@@ -61,11 +73,13 @@
     return { days, tasks: TASKS.filter(t => !t.rest).map(t => ({ id: t.id, n: t.n, c: hue(t), d: +!!t.deep, m: +!!t.mine })) };
   };
   const seen = (c, d) => JSON.stringify((c.days[d] || []).filter(b => d !== iso(TODAY) || b.e > S.now * 60).map(b => [b.s, b.e, b.n, b.k])), differ = (a, b) => Object.keys(a.days).some(d => d >= iso(TODAY) && b.days[d] && seen(a, d) !== seen(b, d));
-  let base = null, held = null, said = '';
+  let base = null, held = null, said = '', sun = '';
   const bar = on => { let n = $('#keep'); if (!on) return n?.remove(); if (n) return; n = document.createElement('div'); n.id = 'keep'; n.setAttribute('role', 'status'); n.innerHTML = '<span>The bubble follows the plan you had before Struct closed.</span><button>Use this page</button>'; $('#ex').after(n); $('button', n).onclick = () => { follow(); toast('The bubble follows this page now.'); }; };
   const follow = () => { held = null; bar(false); Shell.day(JSON.stringify(base = copy())); };
   function feed() {
-    if (typeof S === 'undefined' || !mine()) return; const c = copy();
+    if (typeof S === 'undefined') return;
+    if (typeof SKY === 'object' && SKY.P) { const k = JSON.stringify({ on: SKY.on, line: SKY.line, lat: SKY.P.lat, lng: SKY.P.lng, still: calm() }); if (k !== sun) Shell.sky(sun = k); } // the bubble works out the light by itself, so it needs only the place
+    if (!mine()) return; const c = copy();
     if (!base) { try { held = JSON.parse(Shell.held() || 'null'); } catch { held = null; } if (held && !(JSON.parse(seen(held, iso(TODAY))).length && differ(held, c))) held = null; base = c; } // the first look after the page opened
     if (held && !differ(held, c)) held = null;
     if (held && differ(base, c)) { const was = held; follow(); toast('The bubble follows this page now.', () => { held = was; base = copy(); Shell.day(JSON.stringify(was)); bar(true); }); } // you changed the day here, so this one counts
@@ -90,5 +104,5 @@
   }
   window.bubbleRow = () => { const q = state(), no = q.on && q.steps.some(s => s.on === false); return `<div class="row sp" style="margin-top:8px"><span class="f">Bubble${no ? '<small style="display:block">Something is still to allow</small>' : ''}</span><button class="pill" data-a="bub">${q.on ? 'On' : 'Set up'}</button></div>`; };
   window.bubbleActs = { bub: bubbleSheet };
-  function first() { if (state().asked || S.tab !== 'today' || !S.boxes.some(b => b.k !== 'pray') || sheetOpen() || inHand() || !$('#hint').hidden || !$('#coach').hidden) return; Shell.seen(); bubbleSheet(); }
+  function first() { if (typeof SKY === 'object' && SKY.on && (!SKY.told || performance.now() - (SKY.toldAt ?? -1e6) < 45e3) || state().asked || S.tab !== 'today' || !S.boxes.some(b => b.k !== 'pray') || sheetOpen() || inHand() || !$('#hint').hidden || !$('#coach').hidden) return; Shell.seen(); bubbleSheet(); }
 })();

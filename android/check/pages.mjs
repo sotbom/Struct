@@ -1,7 +1,7 @@
 /* New pages without an install, on the emulator: they arrive by themselves, wrong ones are refused, and broken ones give way to the ones before.
    A small server stands in for GitHub. Usage: node pages.mjs folder-with-the-pages */
 import { createServer } from 'node:http'; import { readFileSync } from 'node:fs';
-import { PKG, adb, sh, wait, check, note, shot, until, find, press, front, attach, js, touch, setTop, screen, part, finish } from './lib.mjs';
+import { PKG, adb, sh, wait, check, note, shot, until, find, press, front, attach, js, told, touch, setTop, screen, part, finish } from './lib.mjs';
 const dir = process.argv[2], seen = []; let now = null, damaged = false;
 createServer((q, r) => {
   seen.push(`${q.method} ${q.url} ${q.headers['user-agent']}`); const send = p => { try { const b = Buffer.from(readFileSync(p)); if (damaged && p.endsWith('.zip')) b[b.length >> 1] ^= 1; r.setHeader('content-length', b.length); r.end(b); } catch { r.statusCode = 404; r.end(); } };
@@ -15,7 +15,7 @@ adb('reverse', 'tcp:8099', 'tcp:8099'); sh('settings put global hide_error_dialo
 
 await part('new pages', async () => {
   try { adb('uninstall', PKG); } catch {} adb('install', `${dir}/90001.apk`); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); await open(); await attach();
-  setTop(await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136); await wait(1500); await touch('[data-w=skip]'); await wait(1500); await js('() => window.Shell.seen()'); await wait(1500);
+  setTop(await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136); await wait(1500); await touch('[data-w=skip]'); await wait(1500); await told(); await wait(1500);
   check('it starts with the pages it came with', await mark() === 'built in');
 
   now = 'stranger'; await cold(); await wait(9000); await attach(); check('pages signed by someone else are refused', await mark() === 'built in' && asked('pages.json') > 0 && !asked('pages-90012'));
@@ -31,7 +31,7 @@ await part('new pages', async () => {
 
   /* pages that don't work. A lower number than the ones in use is refused, so these start on a fresh app */
   now = 'broken'; await cold(); await wait(9000); await attach(); check('older pages are refused', await mark() === '90016' && !asked('pages-90014'));
-  sh(`pm clear ${PKG}`); await open(); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(1200); await js('() => window.Shell.seen()'); await wait(1500);
+  sh(`pm clear ${PKG}`); await open(); await attach(); await wait(1500); await touch('[data-w=skip]'); await wait(1200); await told(); await wait(1500);
   await cold(); await until(() => asked('pages-90014') > 0, 15000); await wait(9000); await attach(); check('pages with a mistake give way to the ones before', await mark() === 'built in' && await js(`() => document.querySelector('#pane').childElementCount > 0`)); shot('pages-broken');
   const before = asked('pages-90014'); await cold(); await wait(8000); check('and are not fetched again', asked('pages-90014') === before);
   now = 'stuck'; await cold(); await until(() => asked('pages-90015') > 0, 15000); await wait(24000); check('pages that hang do too', await comes('built in') && await js(`() => document.querySelector('#pane').childElementCount > 0`)); shot('pages-stuck');

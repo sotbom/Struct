@@ -1,0 +1,5 @@
+<!-- The shape of the running task in the notification panel, while day and night is on. Its own picture lies on it -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="20.5dp" />
+    <solid android:color="#16211F" />
+</shape>

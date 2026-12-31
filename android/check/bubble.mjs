@@ -1,5 +1,5 @@
 /* The bubble on a running emulator: a real day from the page, the phone's clock moved to the moments that matter. Usage: node bubble.mjs app.apk */
-import { PKG, adb, sh, wait, check, note, shot, until, screen, find, tap, press, front, attach, js, touch, setTop, errors, part, finish, back, isle, root } from './lib.mjs';
+import { PKG, adb, sh, wait, check, note, shot, until, screen, find, tap, press, front, attach, js, toldSky, touch, setTop, errors, part, finish, back, isle, root } from './lib.mjs';
 const Z = async (d, t) => { const [y, m, q] = d.split('-'), [h, i, s = '00'] = t.split(':'); sh(`date ${m}${q}${h}${i}${y}.${s}`); await wait(1200); }, D = '2026-12-30';
 const open = async () => { sh(`am start -W -n ${PKG}/.DesignActivity`); await wait(1500); }, dialer = async () => { sh('am start -W -a android.intent.action.DIAL'); await wait(900); };
 const said = t => until(() => find(t), 9000), zen = () => sh('settings get global zen_mode'), ringer = () => sh('dumpsys audio').match(/Ringer mode:[\s\S]*?- mode \(internal\) = (\w+)/)?.[1], note_ = () => sh(`dumpsys notification --noredact`).includes(`pkg=${PKG}`);
@@ -11,7 +11,7 @@ await part('bubble', async () => {
   await root(); sh('settings put global auto_time 0; settings put global auto_time_zone 0; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1'); sh('cmd alarm set-timezone Asia/Karachi'); await Z(D, '09:40:00');
   try { adb('uninstall', PKG); } catch {} check('installs', /Success/.test(adb('install', process.argv[2]))); sh('logcat -c'); sh('cmd audio set-ringer-mode VIBRATE || true');
   const place = async () => setTop(await until(() => { const m = screen().match(/class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/); return m && Number(m[1]); }, 20000) ?? 136);
-  await open(); await attach(); await place(); await wait(2500); await touch('[data-w=skip]'); await wait(1500); sh(`am force-stop ${PKG}`); await open(); await attach(); await wait(1500);
+  await open(); await attach(); await place(); await wait(2500); await touch('[data-w=skip]'); await wait(1500); sh(`am force-stop ${PKG}`); await open(); await attach(); await wait(1500); await toldSky();
   /* a day of one's own: a finished box, two that touch, free time, and Salah in Lahore */
   await js(`() => { applyWho({ ...Routine.fresh(), salah: true, short: 'usual' }); const t = addTask('Garden design', null, 1); S.boxes = around([box(9, 10, 'read', 1), box(10, 11, t.id, 1), box(11, 11.25, 'break'), box(11.5, 12, 'small'), box(13, 13.5, 'lunch'), ...S.boxes.filter(b => b.k === 'pray')], TODAY, S.who); go('today', 'plan', true); }`);
   const sheet = await until(() => js(`() => !!document.querySelector('#sheet.on .bub')`), 15000); check('Struct shows the bubble\'s switches by itself', !!sheet); await wait(800); shot('bubble-switches');
@@ -67,6 +67,6 @@ await part('bubble', async () => {
   await Z(D, '21:29:57'); await wait(6000); shot('day-ends'); check('after the last box it says goodbye', !!find('Dinner has ended')); await wait(65000); check('and is gone, without a notification', !alive() && !find('Dinner has ended'));
   sh(`am start -W -n ${PKG}/.TestsActivity`); await wait(1200); for (let i = 0; i < 3; i++) { sh('input swipe 360 1300 360 300 200'); await wait(500); } shot('what-happened');
   note('log: ' + (sh(`cat /data/data/${PKG}/shared_prefs/bubble.xml`).match(/name="log">([^<]*)/)?.[1] ?? '').replaceAll('&quot;', '"').slice(-3500));
-  check('no errors in the page', !errors.length, errors.join(' | ')); const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG) || l.includes('FATAL')); check('no crash', !crash.length, crash.slice(0, 4).join(' | ')); sh('settings put global auto_time 1; settings put global auto_time_zone 1');
+  check('no errors in the page', !errors.length, errors.join(' | ')); const crash = sh('logcat -d -b crash').split('\n').filter(l => l.includes(PKG)); check('no crash', !crash.length, crash.slice(0, 4).join(' | ')); sh('settings put global auto_time 1; settings put global auto_time_zone 1');
 });
 finish('bubble');

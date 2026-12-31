@@ -32,6 +32,10 @@ export async function attach() {
 }
 export const send = (method, params = {}) => new Promise(r => { if (ws.readyState !== 1) return r({}); waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 export const js = async f => { const r = await send('Runtime.evaluate', { expression: `(${f})()`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result?.value; };
+/** the two sheets that come up by themselves once: day and night, and the bubble's switches */
+export const told = () => js(`() => { window.Shell.seen(); if (typeof SKY === 'object') { SKY.told = true; skyKeep(); if (document.querySelector('#sheet.on [data-a=no]')) closeSheet(); } }`), toldSky = () => js(`() => { SKY.told = true; SKY.toldAt = -1e6; skyKeep(); if (document.querySelector('#sheet.on [data-a=no]')) closeSheet(); }`);
+/** the color of one point of the screen */
+export const dot = (x, y) => { const b = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1 << 28 }), w = b.readUInt32LE(0), i = b.length - w * b.readUInt32LE(4) * 4 + (y * w + x) * 4; return [b[i], b[i + 1], b[i + 2]]; };
 let top = 0; export const setTop = v => { top = v; }; export const at = (x, y) => [Math.round(x * K), Math.round(y * K + top)];
 export const rect = s => js(`() => { const r = document.querySelector(${JSON.stringify(s)})?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height]; }`);
 /* a finger waits until a button has come to rest and nothing lies over it. A build machine is slow, so a fixed wait isn't enough */

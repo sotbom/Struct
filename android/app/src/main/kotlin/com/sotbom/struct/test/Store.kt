@@ -17,6 +17,8 @@ class Store(c: Context) {
     /** the page has shown the bubble's switches once */
     var asked: Boolean get() = p.getBoolean("asked", false); set(v) = p.edit().putBoolean("asked", v).apply()
     var day: String? get() = p.getString("day", null); set(v) = p.edit().putString("day", v).commit().let { }
+    /** day and night, as the page last told it: on or off, the line, and the place that the sun is worked out for */
+    var sky: String? get() = p.getString("sky", null); set(v) = p.edit().putString("sky", v).commit().let { }
     /** the box that the bubble has opened for, and whether you swiped it into the notifications */
     var shown: String get() = p.getString("shown", "")!!; set(v) = p.edit().putString("shown", v).putBoolean("swiped", false).apply()
     var swiped: Boolean get() = p.getBoolean("swiped", false); set(v) = p.edit().putBoolean("swiped", v).apply()

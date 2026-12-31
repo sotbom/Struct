@@ -36,7 +36,7 @@ const leaveAt = p => { const l = p.at - (S.who?.walk ?? 0) / 60; return l > p.s 
   : { b: p, k: 'pray', name: p.n, over: `Congregation at ${clock(p.at)}`, about: `Your phone is silent until ${clock(p.e)}.`, then: nextOf(p), from: leaveAt(p), until: p.e };
 const isleLeft = () => (I.f.until - S.now) * 3600 - (performance.now() - I.t) / 1000;
 function paintIsle() {
-  isle.style.width = I.w.x.toFixed(1) + 'px'; isle.style.height = I.h.x.toFixed(1) + 'px'; isle.style.borderRadius = Math.min(I.r.x, I.h.x / 2).toFixed(1) + 'px'; isle.style.transform = `translate(calc(-50% + ${I.x.x.toFixed(1)}px),${I.y.x.toFixed(1)}px)`;
+  isle.style.width = I.w.x.toFixed(1) + 'px'; isle.style.height = I.h.x.toFixed(1) + 'px'; isle.style.borderRadius = Math.min(I.r.x, I.h.x / 2).toFixed(1) + 'px'; isle.style.transform = `translate(calc(-50% + ${I.x.x.toFixed(1)}px),${I.y.x.toFixed(1)}px)`; globalThis.skyIsle?.();
 }
 const isleRun = () => { if (I.run) return; I.run = true; flow(dt => { let m = false; for (const k of 'whrxy') m = I[k].step(dt) || m; paintIsle(); if (!m) { I.run = false; if (I.size === '') isle.style.visibility = 'hidden'; } return m; }); };
 function isleTick() { clearTimeout(I.c); if (!I.f) return; const t = mmss(isleLeft()), f = I.f; for (const n of [$('.ck', isle), $('.ck', note)]) if (n) n.textContent = t; $('.pass', isle).style.width = Math.max(0, Math.min(100, 100 - isleLeft() / 36 / (f.until - f.from))).toFixed(2) + '%'; if (I.size || !note.hidden) I.c = setTimeout(isleTick, 1000); }
@@ -47,7 +47,7 @@ function isleTo(size) { if (!I.f) return; // every size: where the name and the 
   isleTick(); I.w.go(w); I.h.go(h); I.r.go(size === 'small' ? 22 : 34); $('.an', isle).inert = size !== 'ask'; isle.setAttribute('aria-expanded', size === 'ask'); isleRun(); if (size === 'big') I.z = setTimeout(() => I.size === 'big' && isleTo('small'), 8000);
 }
 function isleSay(f, roll_) {
-  I.f = f; I.t = performance.now(); isle.style.setProperty('--c', f.k === 'pray' || !f.b ? 'var(--mute)' : tone(f.b)); isle.dataset.q = f.k === 'pray' ? f.b.key : ''; for (const [q, t] of [['.nm', f.name], ['.ov', f.over], ['.ab', f.about], ['.isn', f.then]]) { const n = $(q, isle); if (n.textContent !== t) { n.textContent = t; if (roll_) roll(n); } }
+  I.f = f; I.t = performance.now(); isle.style.setProperty('--c', f.k === 'pray' || !f.b ? 'var(--mute)' : tone(f.b)); isle.dataset.q = f.k === 'pray' ? f.b.key : ''; isle.toggleAttribute('data-tint', f.k === 'rest' && !!f.b && hueB(f.b) !== 'transparent'); for (const [q, t] of [['.nm', f.name], ['.ov', f.over], ['.ab', f.about], ['.isn', f.then]]) { const n = $(q, isle); if (n.textContent !== t) { n.textContent = t; if (roll_) roll(n); } }
   isle.setAttribute('aria-label', `${f.name}. ${f.about} ${f.then}`); $('.an', isle).innerHTML = f.k === 'pray' ? '<button data-f="back">I’m back</button>' : '<button data-f="on">On it</button><button data-f="else">Something else</button><button data-f="brk">On a break</button>'; isleTick();
 }
 function isleIn(f, size = 'big') { // out of a dot, or from one task to the next without closing

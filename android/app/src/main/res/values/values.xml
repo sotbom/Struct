@@ -12,4 +12,7 @@
         <!-- the bar under the page takes the page's own color, light or dark -->
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>
+    <!-- how the phone opens the app, by the light outside instead of the phone's own setting -->
+    <style name="App.Day"><item name="android:windowSplashScreenBackground">#FFFFFF</item></style>
+    <style name="App.Night"><item name="android:windowSplashScreenBackground">#101617</item></style>
 </resources>

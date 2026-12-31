@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The running task in the notification panel with the light of the hour, opened. The ground stretches to the panel's width. The moon hangs on the right
+     edge, where the countdown is, so it stays round and in its place. The countdown is Android's own -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/all" android:layout_width="match_parent" android:layout_height="wrap_content">
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="136dp" android:background="@drawable/pill_tall" android:clipToOutline="true">
+        <ImageView android:id="@+id/ground" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitXY" />
+        <ImageView android:id="@+id/moon" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="end" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/pill_ring_tall" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="50dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="18dp" android:paddingTop="6dp">
+            <ImageView android:id="@+id/mark" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/name" style="@android:style/TextAppearance.Material.Notification.Title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textSize="18sp" />
+            <Chronometer android:id="@+id/left" style="@android:style/TextAppearance.Material.Notification.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:countDown="true" android:fontFeatureSettings="tnum" android:gravity="center" android:maxLines="1" android:textSize="24sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="18dp" android:layout_marginEnd="18dp" android:layout_marginTop="46dp" android:orientation="vertical">
+            <TextView android:id="@+id/about" style="@android:style/TextAppearance.Material.Notification" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textSize="15sp" />
+            <TextView android:id="@+id/then" style="@android:style/TextAppearance.Material.Notification" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" />
+            <TextView android:id="@+id/sun" style="@android:style/TextAppearance.Material.Notification" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <ImageView android:id="@+id/line" android:layout_width="match_parent" android:layout_height="136dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:visibility="gone" />
+</FrameLayout>

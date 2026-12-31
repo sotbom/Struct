@@ -8,12 +8,13 @@ Planning a day is one half. How the day really went is the other, and most plann
 - **See what’s on:** when a task begins, a bubble at the top of the screen shows it with a countdown, over any app. Swipe it away and it waits in the notifications. Tap it to say that you’re on it, on something else or on a break. Nothing asks by itself.
 - **Journal:** write one line each time you switch tasks, which is called interstitial journaling. Then see your plan next to what happened.
 - **Routines:** a few first questions give you a ready day. For Muslims who want it, the day can be shaped by the five prayers.
+- **Day and night:** the app, the bubble and the notification take the light that’s outside, from the sun’s own color to the moon’s real face. It has a switch, and needs no location.
 
 There is no AI in the app and no account, and the plan is to keep your schedule on your phone.
 
 ## Where things stand
 
-On 31 December 2026 the plans are written and the design prototype is at version 19. The finished app isn't built yet. A [test app for Android](android) comes first, with the prototype inside and the bubble working over other apps.
+On 31 December 2026 the plans are written and the design prototype is at version 20. The finished app isn't built yet. A [test app for Android](android) comes first, with the prototype inside and the bubble working over other apps.
 
 The prototype is a web page. To try it, download this repo and open `prototype/index.html` in a browser, best at phone size.
 
