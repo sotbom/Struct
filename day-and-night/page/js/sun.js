@@ -75,5 +75,47 @@ function way(f, w, r) {
   const q = r * Math.PI / 2, all = 2 * q + Math.max(0, w - 2 * r), s = f * all;
   if (s < q) { const a = s / r; return [r - r * Math.cos(a), r - r * Math.sin(a)]; } if (s > all - q) { const a = (all - s) / r; return [w - r + r * Math.cos(a), r - r * Math.sin(a)]; } return [r + s - q, 0];
 }
-return { place, day, at, light, rgb, hex, way, LOOK, KEYS };
+const corner = (w, r) => [w - r + r * Math.SQRT1_2, r - r * Math.SQRT1_2]; // where the moon rests when the line is off: half way round the right corner
+
+/* ---------- the sun's own light ---------- */
+/* how high the sun stands, in degrees. Below 0 it has set */
+function high(n, h, P, tz) { const [dec, eq] = where(2461405.5 + n + (h - tz) / 24), la = rad(P.lat), H = rad((h - (12 + tz - P.lng / 15 - eq)) * 15); return deg(Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H))); }
+/* the color of sunlight at that height: a clear sky's air and a little dust take the blue out of it, and the lower the sun, the more air it crosses. Lightness,
+   chroma and hue (OKLCH), from the air's thickness (Kasten and Young) and how it scatters each color (Rayleigh) and nothing added: at noon it really is almost white. Under one degree it stays the orange of one degree, so it never comes near the orange-red of now.
+   After sunset it is the afterglow: rose, then violet, gone at 7 degrees below. Clouds are unknown to it */
+const cut = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const RAY = [[-7, .56, .1, 315], [-4.5, .72, .1, 335], [-2, .77, .125, 5], [-.8, .765, .15, 42], [1, .723, .189, 50], [2, .766, .17, 60], [3, .8, .157, 68], [4, .827, .146, 73], [6, .864, .125, 78], [8, .888, .109, 81], [10, .906, .095, 83], [15, .933, .072, 85], [20, .948, .058, 87], [30, .963, .043, 88], [41, .972, .033, 88], [60, .978, .025, 87], [90, .98, .022, 87]].map(([a, ...c]) => [a, lab(c)]);
+/* the open sky behind it, which the light bubble carries: blue while the sun is up, lilac around sunset and sunrise */
+const AIR = [[-6, .83, .055, 310], [0, .865, .048, 300], [4, .88, .045, 262], [12, .885, .055, 236], [50, .872, .066, 236]].map(([a, ...c]) => [a, lab(c)]);
+const between = (l, a) => { let i = 0; while (i < l.length - 2 && l[i + 1][0] <= a) i++; const [p, x] = l[i], [q, y] = l[i + 1], t = cut((a - p) / (q - p)); return rgb(x.map((v, j) => v + (y[j] - v) * t)); };
+const MOONLIGHT = lab([.7, .085, 272]);
+/* what glows in from the right: its color, how strong (0 to 1) and how far down it stands (0 is the top). At night it's moonlight: as strong as the moon's
+   face is lit, and only while the moon really is above the horizon. moonlight() gives that share */
+function glow(a, lit = 0) {
+  return a <= -7 ? { c: rgb(MOONLIGHT), o: .16 * lit * cut((-7 - a) / 4), y: .3, air: between(AIR, a) } : { c: between(RAY, a), o: cut((a + 7) / 7), y: .9 - .75 * cut(a / 50), air: between(AIR, a) };
+}
+
+/* ---------- the moon's real face ---------- */
+/* Where the moon is, to about a tenth of a degree (the main terms of its path). From it and the sun: how much of the face is lit, whether it grows, and how it
+   leans in the sky of this place. One face for one night: a growing moon as it stands 40 minutes after sunset, a shrinking one 40 minutes before sunrise.
+   night: the day its evening belongs to */
+function moonAt(jd, P) {
+  const d = jd - 2451545, s = x => Math.sin(rad(x)), D = 297.8501921 + 12.19074912 * d, M = 357.5291092 + .98560028 * d, A = 134.9633964 + 13.06499295 * d, F = 93.272095 + 13.22935024 * d;
+  const l = 218.3164477 + 13.17639648 * d + 6.289 * s(A) + 1.274 * s(2 * D - A) + .658 * s(2 * D) + .214 * s(2 * A) - .185 * s(M) - .114 * s(2 * F) + .059 * s(2 * D - 2 * A) + .057 * s(2 * D - M - A) + .053 * s(2 * D + A) + .046 * s(2 * D - M) - .041 * s(M - A) - .035 * s(D) - .03 * s(M + A);
+  const b = 5.128 * s(F) + .281 * s(A + F) + .278 * s(A - F) + .173 * s(2 * D - F) + .055 * s(2 * D - A + F) + .046 * s(2 * D - A - F) + .033 * s(2 * D + F), L = 280.459 + .98564736 * d + 1.915 * s(M) + .02 * s(2 * M), e = rad(23.439 - .00000036 * d);
+  const eqa = (x, y) => { const X = rad(x), Y = rad(y); return [Math.atan2(Math.sin(X) * Math.cos(e) - Math.tan(Y) * Math.sin(e), Math.cos(X)), Math.asin(Math.sin(Y) * Math.cos(e) + Math.cos(Y) * Math.sin(e) * Math.sin(X))]; }, [ra, de] = eqa(l, b), [rs, ds] = eqa(L, 0);
+  const far = Math.cos(rad(b)) * Math.cos(rad(l - L)), k = (1 - far) / 2, wax = s(l - L) > 0, limb = Math.atan2(Math.cos(ds) * Math.sin(rs - ra), Math.sin(ds) * Math.cos(de) - Math.cos(ds) * Math.sin(de) * Math.cos(rs - ra));
+  const H = rad(280.46061837 + 360.98564736629 * d + P.lng) - ra, la = rad(P.lat), q = Math.atan2(Math.sin(H), Math.tan(la) * Math.cos(de) - Math.sin(de) * Math.cos(H));
+  return { k, wax, alt: deg(Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H))), age: mod(l - L, 360) / 360, turn: -deg(limb - q) - 90, lean: deg(q) }; // turn: clockwise, for a face drawn with its light on the right. lean: the same for the marks on it
+}
+const moons = new Map();
+function moon(night, P, tz) {
+  const key = [night, P.lat, P.lng, tz].join(); if (moons.has(key)) return moons.get(key); const jd = (n, h) => 2461405.5 + n + (h - tz) / 24, a = moonAt(jd(night, day(night, P, tz).set + 2 / 3), P), r = a.wax ? a : moonAt(jd(night + 1, day(night + 1, P, tz).rise - 2 / 3), P), k = r.k;
+  const m = { ...r, dark: k < .01, full: k > .985, n: k < .01 ? 'New moon' : k > .985 ? 'Full moon' : k < .15 ? 'Thin crescent' : k < .44 ? 'Crescent' : k < .56 ? 'Half moon' : k < .86 ? 'More than half' : 'Nearly full' }; if (moons.size > 200) moons.clear(); moons.set(key, m); return m;
+}
+const moonlight = (n, h, P, tz) => { const m = moonAt(2461405.5 + n + (h - tz) / 24, P); return m.k * cut(m.alt / 8); };
+const nightOf = (n, h, P, tz) => h < day(n, P, tz).noon ? n - 1 : h - 24 >= day(n + 1, P, tz).noon ? n + 1 : n;
+/* the lit part as a path, with its light on the right. R: the moon's radius. A thin crescent never gets thinner than fine, so it can still be seen */
+function lit(m, R, fine = .95) { if (m.dark) return ''; if (m.full) return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${R} ${R} 0 0 1 0 ${-R}Z`; const k = Math.max(m.k, fine / 2 / R); return `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(R * Math.abs(1 - 2 * k)).toFixed(3)} ${R} 0 0 ${k < .5 ? 0 : 1} 0 ${-R}Z`; }
+return { place, day, at, light, rgb, hex, way, corner, high, glow, moon, moonAt, moonlight, nightOf, lit, LOOK, KEYS };
 })();
