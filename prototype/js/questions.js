@@ -38,7 +38,7 @@ const Setup = (() => {
     l.forEach((q, i) => {
       let p = P.get(q.role), t = spotOf(q, i); const fresh = !p; if (fresh) { p = { n: el('<div class="bx"><b class="num"></b><span></span><small class="num"></small></div>'), s: new Shape(SP.move) }; N.boxes.append(p.n); P.set(q.role, p); }
       const k = kind(q), out = t[0] === null || mode === 'm-page' && !to && (q.a < 480 || q.z > 810 || (q.z / 60 - 8) * pageK() > r.h + 4), n = p.n, h = t[3]; if (t[0] === null) t = [p.s.x, p.s.y, p.s.w, p.s.h]; if (fresh) { p.s.put(...(mode === 'm-bar' ? [t[0] + t[2] / 2, t[1], 1, t[3]] : t)); p.s.o.set(0); }
-      const c = 'bx ' + k + (h < 26 ? ' tiny' : ''); if (n.className !== c) n.className = c; n.style.setProperty('--c', hueB(q)); const w = [clock((q.a / 60) % 24), nameOf(q), k === 'deep' ? 'Deep' : '']; [...n.children].forEach((x, j) => { if (x.textContent !== w[j]) x.textContent = w[j]; });
+      const c = 'bx ' + k + (h < 26 ? ' tiny' : ''); if (n.className !== c) n.className = c; n.style.setProperty('--c', tone(q)); const w = [clock((q.a / 60) % 24), nameOf(q), k === 'deep' ? 'Deep' : '']; [...n.children].forEach((x, j) => { if (x.textContent !== w[j]) x.textContent = w[j]; });
       p.gone = false; p.to = t; p.s.at(ver, ...t, SP.move); p.s.o.go(out ? 0 : 1);
     });
     for (const [k, p] of P) if (!keep.has(k)) { p.gone = true; p.to = [p.s.x + (mode === 'm-bar' ? p.s.w / 2 : 0), p.s.y, mode === 'm-bar' ? 1 : p.s.w, p.s.h]; p.s.at(ver, ...p.to, SP.move); p.s.o.go(0); }

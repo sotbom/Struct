@@ -46,7 +46,7 @@ function pageView(wrap) {
     for (const [id, n] of nodes) if (!keep.has(id)) { nodes.delete(id); n.inert = true; mv(n.firstChild, [{ opacity: 1 }, { opacity: 0 }], 110, null); mv(n, [{ transform: n.style.transform, opacity: 1 }, { transform: n.style.transform + ' scale(.94,.2)', opacity: 0 }], 210, null).then(() => n.remove()); }
     for (const b of sortB()) {
       let n = nodes.get(b.id); if (!n) { n = el('<button></button>'); n.dataset.b = b.id; n._x = 0; n._l = new Spring(0, SP.pop, .01); const m = (b.s + b.e) / 2; n._a = new Spring(first_ ? b.s : adopt ? adopt.s : m, SP.snap, .002); n._b = new Spring(first_ ? b.e : adopt ? adopt.e : m, SP.snap, .002); if (adopt) { n._x = adopt.x; n._sq = true; carryTags(b.id); } else if (!first_) mv(n, [{ opacity: 0 }, { opacity: 1 }], 160, null); nodes.set(b.id, n); }
-      const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n.style.setProperty('--c', hueB(b));
+      const k = kind(b), nm = nameOf(b); n._k = 'bx ' + k; n.style.setProperty('--c', tone(b));
       const in_ = `<span>${esc(nm)}</span><small>${k === 'deep' ? 'Deep' : k === 'none' ? 'Tap to choose' : k === 'pray' ? prayNote(b) : ''}</small>`; if (n._in !== in_) { const was_ = n._in; n._in = in_; n.innerHTML = in_; n._h = n._nw = null; if (was_) mv(n.firstChild, [{ opacity: .1 }, { opacity: 1 }], 220, null); }
       n.setAttribute('aria-label', k === 'pray' ? prayLabel(b) : `${nm}, ${clock(b.s)} to ${clock(b.e)}${k === 'deep' || k === 'shallow' ? ', ' + k : ''}. Arrow keys move it by 5 minutes.`);
       let nx = ref.nextElementSibling; while (nx?.inert) nx = nx.nextElementSibling; if (nx !== n) ref.after(n); ref = n; // a box that stays put in the page keeps its running color change
@@ -93,7 +93,7 @@ function pageView(wrap) {
   }
   /* now: a dot on the margin and a line across. The line steps aside for the name of the box it crosses */
   function nowLine() {
-    const y = at(S.now), w = PW() - 50, b = S.boxes.find(q => S.now >= q.s && S.now < q.e), n = b && nodes.get(b.id), t = n?._t; nowl.style.transform = `translateY(${num(y)}px)`; let c = 'none', m = null;
+    const y = at(S.now), w = PW() - 50, b = S.boxes.find(q => S.now >= q.s && S.now < q.e), n = b && nodes.get(b.id), t = n?._t; nowl.style.transform = `translateY(${num(y)}px)`; const lo = Math.max(0, 9 - y); if (nowl._lo !== lo) nowl.style.setProperty('--lo', (nowl._lo = lo).toFixed(1) + 'px'); /* at 0:00 the word and the dot stay under the page's edge */ let c = 'none', m = null;
     if (t && t[3] > .4 && y > t[0] + t[1] - 1 && y < t[0] + t[1] + 19 * t[2] + 2) { n._nw ??= n.firstChild.scrollWidth || 0; const e = n.lastChild.textContent ? w - 64 - (kind(b) === 'none' ? 48 : 0) : w, a = Math.min(e, L + n._x + 22 + n._nw * t[2] - 50); m = n; n.style.setProperty('--nw', num(((e < w ? e : w - 64) - 60 - (L + n._x - 36)) / t[2]) + 'px'); c = `translateX(${num(a)}px) scaleX(${((e - a) / w).toFixed(3)})`; }
     if (nowOn !== m) { nowOn?.style.removeProperty('--nw'); nowOn = m; } // a long name ends before the word Now
     const s = t && kind(b) === 'none' && Math.abs(y - t[0] - t[1] - 10) < 24 ? 'translateX(-48px)' : ''; if (nowb.style.transform !== s) nowb.style.transform = s; // clear of Tap to choose

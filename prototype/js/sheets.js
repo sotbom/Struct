@@ -70,12 +70,13 @@ sheet.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onSheet[b.
 card.onclick = e => { const b = e.target.closest('[data-a]'); if (b) onCard[b.dataset.a]?.(b); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.tour < 0) closeSheet(); });
 const top_ = (h, s = '', x = 'Close') => `<div class="top"><div><h2>${h}</h2>${s ? `<p class="s num">${s}</p>` : ''}</div>${x ? `<button class="link" data-a="x">${x}</button>` : ''}</div>`;
-const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.id}" style="--c:${hue(t)}"><i class="sw" ${t.c ? '' : 'style="background:none;border:2px dotted var(--mute)"'}></i>${esc(t.n)}${extra}</button>`;
+const taskBtn = (t, extra = '') => `<button class="opt" data-a="t" data-id="${t.id}" style="--c:${toneT(t)}"><i class="sw${t.c ? '' : ' bare'}"></i>${esc(t.n)}${extra}</button>`;
 const span = b => `${clock(b.s)} to ${clock(b.e)}, ${dur(b.e - b.s)}`;
 
 function chooseTask(b, fresh) {
   hero.fresh = !!fresh;
-  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${tasksAt(b.s).map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><button class="btn wide" style="margin-top:8px" data-a="rm">Remove this box</button>`, {
+  openSheet(top_('What is this time for?', span(b), S.tour < 0 ? 'Later' : '') + `<div class="tasks">${tasksAt(b.s).map(t => taskBtn(t)).join('')}<button class="opt" data-a="new"><i class="sw plus">+</i>New task</button></div><div class="row" style="margin-top:8px"><button class="btn f" data-a="rm">Remove this box</button><button class="btn f" data-a="cols">Change colors</button></div>`, {
+    cols: () => taskColors(() => chooseTask(b, fresh)),
     rm: () => removeBox(b, fresh), x: () => { closeSheet(); if (fresh) toast(`Added ${clock(b.s)} to ${clock(b.e)}.`, () => removeBox(b)); },
     t: x => { const from = x.getBoundingClientRect(), t = task(x.dataset.id); unrole(b); b.t = t.id; b.deep = t.deep || 0; page?.sync(); fire('task', t); t.rest ? done(b) : depth(b, fresh, from); },
     new: () => newTask(t => { unrole(b); b.t = t.id; page?.sync(); fire('task', t); depth(b, fresh); }, () => chooseTask(b, fresh))
@@ -83,13 +84,13 @@ function chooseTask(b, fresh) {
 }
 function newTask(then, back) {
   let c = freeHue();
-  openSheet(top_('New task', '', 'Back') + `<input class="in" id="nt" placeholder="Name" aria-label="Name of the task" autocomplete="off"><p class="s" style="margin:14px 0 8px">Its color</p><div class="row w">${Object.entries(HUES).map(([k, v]) => `<button class="ic" data-a="c" data-c="${k}" aria-label="${k}" aria-pressed="${k === c}" style="background:${v};color:#fff">${k === c ? '✓' : ''}</button>`).join('')}</div><button class="btn go wide" style="margin-top:18px" data-a="ok">Add task</button>`, {
-    c: x => { c = x.dataset.c; $$('[data-c]', sheet).forEach(y => { y.textContent = y === x ? '✓' : ''; y.setAttribute('aria-pressed', y === x); }); },
+  openSheet(top_('New task', '', 'Back') + `<input class="in" id="nt" placeholder="Name" aria-label="Name of the task" autocomplete="off"><p class="s" style="margin:14px 0 8px">Its color</p>${palette(c)}<button class="btn go wide" style="margin-top:18px" data-a="ok">Add task</button>`, {
+    c: x => { c = x.dataset.c; pickColor(c); },
     ok: () => { const n = $('#nt').value.trim(); if (!n) return $('#nt').focus(); then(addTask(n, c)); }, x: back
   }); $('#nt').focus();
 }
 /* deep or shallow: pull the task down to go deep, or tap a half */
-const padHtml = b => `<div class="pad" id="pad"><button data-a="d" data-d="0" aria-pressed="${!b.deep}"><b>Shallow</b><small>Easy to pause</small></button><button data-a="d" data-d="1" aria-pressed="${!!b.deep}"><b>Deep</b><small>Needs your full focus</small></button><div class="puck bx" id="puck" aria-hidden="true" style="--c:${hueB(b)}">${esc(nameOf(b))}</div></div>`;
+const padHtml = b => `<div class="pad" id="pad"><button data-a="d" data-d="0" aria-pressed="${!b.deep}"><b>Shallow</b><small>Easy to pause</small></button><button data-a="d" data-d="1" aria-pressed="${!!b.deep}"><b>Deep</b><small>Needs your full focus</small></button><div class="puck bx" id="puck" aria-hidden="true" style="--c:${tone(b)}">${esc(nameOf(b))}</div></div>`;
 function padOn(b) {
   const p = $('#puck'), H = 79.5; let d = null;
   const set = (v, y) => { b.deep = v; p.classList.toggle('deep', !!v); p.classList.toggle('shallow', !v); p.style.transform = `translateY(${y ?? v * H}px)`; $$('#pad button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.d === v)); page?.sync(); };
@@ -101,7 +102,7 @@ function padOn(b) {
 }
 function flyIn(p, from, b) { // the task you tapped becomes the box you pull to deep
   if (calm() || !from?.width) return; const s = sheet.getBoundingClientRect(), a = app.getBoundingClientRect(); p.style.transition = 'none'; const r = p.getBoundingClientRect(); p.style.transition = ''; if (!r.width) return;
-  const n = el(`<div class="puck bx fly ${kind(b)}" aria-hidden="true" style="--c:${hueB(b)};left:${r.left - s.left}px;top:${r.top - s.top}px;right:auto;width:${r.width}px;transition:none">${esc(nameOf(b))}</div>`), dx = from.left - r.left, dy = from.top - (a.top + app.clientHeight - sheet.offsetHeight + sheet._y.x + r.top - s.top); sheet.append(n); p.style.visibility = 'hidden';
+  const n = el(`<div class="puck bx fly ${kind(b)}" aria-hidden="true" style="--c:${tone(b)};left:${r.left - s.left}px;top:${r.top - s.top}px;right:auto;width:${r.width}px;transition:none">${esc(nameOf(b))}</div>`), dx = from.left - r.left, dy = from.top - (a.top + app.clientHeight - sheet.offsetHeight + sheet._y.x + r.top - s.top); sheet.append(n); p.style.visibility = 'hidden';
   mv(n, [{ transform: `translate(${dx}px,${dy}px)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'none', opacity: 1 }], 430, '--move').then(() => { p.style.visibility = ''; n.remove(); });
 }
 function depth(b, fresh, from) {
@@ -116,8 +117,8 @@ const timeRows = (s, e, by = 30) => `<div class="stack"><div class="row sp"><spa
 function editBox(b) {
   if (!b) return; if (b.k === 'pray') return praySheet(b); fire('tapped'); const t = task(b.t), by = least(b); if (!t && !b.role && b.t !== 'away' && S.tour < 0) return chooseTask(b); // a box from a routine has a name already
   const turn = (ds, dl) => { const s = r5(b.s + ds), e = r5(b.e + ds + dl); if (!free(s, e, b)) { showS(b.s); $('#clash').textContent = whyNot(s, e, b); return mv($(dl ? '#len' : '#s'), [{ transform: 'none' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); } b.s = s; b.e = e; $('#clash').textContent = ''; showS(s); showLen(e - s); $('.top p', sheet).textContent = span(b); page?.sync(); };
-  openSheet(top_(esc(nameOf(b)), span(b), '') + (t && !t.rest ? padHtml(b) : '') + timeRows(b.s, b.e, Math.round(by * 60)) + `<div class="row" style="margin-top:6px"><button class="btn f" data-a="rm">Remove</button><button class="btn f" data-a="ch">${b.role ? 'Choose a task' : 'Change task'}</button></div><button class="btn go wide" style="margin-top:8px" data-a="ok">Done</button>`,
-    { d: x => set?.(x), s: x => turn(x.dataset.v / 12, 0), len: x => turn(0, x.dataset.v * by), rm: () => { removeBox(b); fire('closed'); }, ch: () => chooseTask(b), ok: () => { done(b); fire('closed'); } }, b);
+  openSheet(top_(esc(nameOf(b)), span(b), '') + (t && !t.rest ? padHtml(b) : '') + colorRow(b) + timeRows(b.s, b.e, Math.round(by * 60)) + `<div class="row" style="margin-top:6px"><button class="btn f" data-a="rm">Remove</button><button class="btn f" data-a="ch">${b.role ? 'Choose a task' : 'Change task'}</button></div><button class="btn go wide" style="margin-top:8px" data-a="ok">Done</button>`,
+    { d: x => set?.(x), s: x => turn(x.dataset.v / 12, 0), len: x => turn(0, x.dataset.v * by), rm: () => { removeBox(b); fire('closed'); }, ch: () => chooseTask(b), col: () => colorSheet(paintOf(b), () => editBox(b)), ok: () => { done(b); fire('closed'); } }, b);
   const set = t && !t.rest ? padOn(b) : null; $('#s').onclick = pickS; $('#s').onchange = () => turn(unclock($('#s').value, b.s) - b.s, 0);
 }
 function addByHand() {
