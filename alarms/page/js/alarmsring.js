@@ -50,7 +50,7 @@ const laterAn = (q, now) => { const l = Alarms.later(q.a, now, q.end); return `<
   isleTick = () => { tick_(); const f = I.f; if (f?.still) for (const n of [$('.ck', isle), $('.ck', note)]) if (n) n.textContent = f.tm; };
   isleSay = (f, r) => { say(f, r); $('.rde', isle)?.remove(); if (f.al) { $('.an', isle).innerHTML = f.an; isle.dataset.q = ''; } if (f.ride) $('.wd', isle).append(el(`<div class="rde">${f.ride.map((x, i) => `<button data-f="al-ride" data-v="${i}" aria-pressed="${!!x.on}">${ring_(x.on)}<span>${esc(x.a.n)}</span></button>`).join('')}</div>`)); isleTick(); };
   isleTo = s => { to(s); if (I.f?.al) { clearTimeout(I.z); if (s !== 'small') I.z = setTimeout(() => { if (I.f?.al && I.size === s && !$('.dial', isle)) isleTo('small'); }, 25000); } };
-  isle.onclick = e => { const b = e.target.closest('[data-f^="al-"]'); if (!b) return click(e); hum(12); alSaid(b.dataset.f.slice(3), b.dataset.v, b); }; }
+  isle.onclick = e => { const b = e.target.closest('[data-f^="al-"]'); const late = performance.now() - (I.tap ?? -1e4) < 400; I.tap = -1e4; if (late) return; /* the tap that opened it isn't an answer */ if (!b) return click(e); hum(12); alSaid(b.dataset.f.slice(3), b.dataset.v, b); }; }
 const anSay = html => { const n = $('.an', isle); n.innerHTML = html; mv(n, [{ opacity: 0 }, { opacity: 1 }], 240, null); isleTo('ask'); };
 function ringBubble(l, o = {}) {
   const me = AR.on = { l, now: l[0].t, did: {}, done: o.done || (() => {}) }, K = Alarms.CALL[l[0].a.k]; other.classList.remove('ask'); isleIn(alFace(l, me.now), 'ask'); const go_ = () => { asPlay(l.length > 1 ? 'errand' : K.sound); hum(l[0].a.k === 'ready' ? [30, 80, 30, 80, 60] : [30, 90, 30]); }; setTimeout(() => AR.on === me && go_(), 420); return me;
