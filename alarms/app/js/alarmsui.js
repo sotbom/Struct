@@ -69,10 +69,10 @@ function alAdd(a) {
   const { set, guess, ...q } = a; q.id = alId(); q.n ||= KW[q.k][0]; q.did = {}; S.alarms.push(q); if (q.k === 'habit' && S.habits && !S.habits.includes(q.n)) S.habits.push(q.n); alClear(); alKeep(); again(); const n = alNext(q); hum(14);
   toast(n ? `${q.n}, ${n.ride ? `with ${AN[n.ride]}` : alClock(n.t)}, ${inWords(n.t - alNow())}.` : `${q.n} is added.`, () => { S.alarms = S.alarms.filter(x => x !== q); alKeep(); again(); }); const r = $(`[data-al="${q.id}"]`, pane); if (r) mv(r, [{ backgroundColor: css('--soft') }, { backgroundColor: 'transparent' }], 1100, null);
 }
-const alDots = (a, n) => { const d = a.did?.[n] || []; return a.k === 'habit' && a.at.length > 1 ? `<i class="ad" aria-hidden="true">${a.at.map((_, i) => `<u class="${d.some(q => q[0] === i) ? 'on' : ''}"></u>`).join('')}</i>` : ''; };
+const alDots = (a, n) => { const d = a.did?.[n] || []; return a.k === 'habit' && a.at.length > 1 ? `<i class="adt" aria-hidden="true">${a.at.map((_, i) => `<u class="${d.some(q => q[0] === i) ? 'on' : ''}"></u>`).join('')}</i>` : ''; };
 function alRow(a, n) {
   const t = n ? alClock(n.t) : alClock(Alarms.place(a.at[0], TODAY, AC) ?? Alarms.place(a.at[0], TODAY + (4 - wd(TODAY) + 7) % 7, AC) ?? 0), why = n?.why && !n.ride ? whyWords(n.why) : n?.put ? 'You asked for later' : !n && S.todos.some(t => t.al === a.id && t.done == null) ? 'It’s in your to-dos' : '';
-  return `<div class="al${a.on ? '' : ' off'}" data-e="${a.id}" data-al="${a.id}"><button class="alb" data-o="${a.id}"><b class="num alt">${t}</b><span><b>${esc(a.n)}</b><small>${esc(alWhen(a))}</small>${why ? `<small class="awhy">${esc(why)}${n.why?.how === 'after' ? `. Set for ${alClock(n.t0)}` : ''}</small>` : ''}${alDots(a, TODAY)}</span></button><button class="als" role="switch" data-sw="${a.id}" aria-checked="${!!a.on}" aria-label="${esc(a.n)}"><i class="swt"></i></button></div>`;
+  return `<div class="alr${a.on ? '' : ' off'}" data-e="${a.id}" data-al="${a.id}"><button class="alb" data-o="${a.id}"><b class="num alt">${t}</b><span><b>${esc(a.n)}</b><small>${esc(alWhen(a))}</small>${why ? `<small class="awhy">${esc(why)}${n.why?.how === 'after' ? `. Set for ${alClock(n.t0)}` : ''}</small>` : ''}${alDots(a, TODAY)}</span></button><button class="als" role="switch" data-sw="${a.id}" aria-checked="${!!a.on}" aria-label="${esc(a.n)}"><i class="swt"></i></button></div>`;
 }
 V['today.alarms'] = () => {
   if (alSweep()) alKeep();
@@ -100,7 +100,7 @@ class Ribbon {
   }
   build() {
     const n = this.n, P = alPlace(), z = zone(n), M = this.M = this.marks(), sky = Array.from({ length: 49 }, (_, i) => { const c = Sun.light(n, i / 2, P, z).c; return `${Sun.hex(c.sky)} ${(i / 48 * 100).toFixed(2)}%`; }).join(), W = AD * PX, D = Sun.day(n, P, z), low_ = []; let end = -99;
-    const lab = M.filter(m => m.t).map(m => { const x = m.m * PX, w = m.t.length * 7.4, up = x - w / 2 < end + 4; end = up ? end : x + w / 2; return `<button class="rm${up ? ' low2' : ''}" data-m="${m.m}" style="left:${x.toFixed(1)}px" tabindex="-1"><i></i><span>${m.t}</span></button>`; }).join('');
+    const lab = M.filter(m => m.t).map(m => { const x = m.m * PX, w = m.t.length * 7.4, up = x - w / 2 < end + 4; end = up ? end : x + w / 2; return `<button class="amk${up ? ' low2' : ''}" data-m="${m.m}" style="left:${x.toFixed(1)}px" tabindex="-1"><i></i><span>${m.t}</span></button>`; }).join('');
     this.node.innerHTML = `<div class="ars" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0" aria-valuemax="1439"><div class="ri" style="width:${W}px"><div class="rsky" style="background:linear-gradient(90deg,${sky})">${AC.boxes(n).filter(b => b.k !== 'pray').map(b => { const q = S.plan[n].find(x => nameOf(x) === b.n), s = Math.max(0, b.s - n * AD), e = Math.min(AD, b.e - n * AD); return e - s < 6 ? '' : `<em class="bx ${b.k}" style="--c:${tone(q)};left:${(s * PX + 1).toFixed(1)}px;width:${((e - s) * PX - 2).toFixed(1)}px">${esc(b.n)}</em>`; }).join('')}</div>${lab}${Array.from({ length: 25 }, (_, i) => `<b class="num" style="left:${i * 60 * PX}px">${i % 24}:00</b>`).join('')}</div></div><i class="arn"></i>`;
     this.sc = $('.ars', this.node); this.bind(); this.to(this.m ?? 720, true); void low_; void D;
   }
@@ -114,7 +114,7 @@ class Ribbon {
     s.addEventListener('touchstart', () => { this.hold = true; }, { passive: true }); for (const e of ['touchend', 'touchcancel']) s.addEventListener(e, () => { this.hold = false; clearTimeout(T); T = setTimeout(rest, 130); });
     s.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; d = { x: e.clientX, l: s.scrollLeft }; this.hold = true; try { s.setPointerCapture(e.pointerId); } catch {} }); s.addEventListener('pointermove', e => { if (d) { d.on ||= Math.abs(e.clientX - d.x) > 4; s.scrollLeft = d.l - e.clientX + d.x; } });
     const up = e => { if (!d) return; const q = d; d = null; this.hold = false; if (!q.on) tapAt(e); rest(); }; s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
-    const tapAt = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.rm'), r = s.getBoundingClientRect(), m = b ? +b.dataset.m : (s.scrollLeft + e.clientX - r.left - r.width / 2) / PX; this.go(this.at(m)); }; s.addEventListener('click', e => { if (e.pointerType !== 'mouse') tapAt(e); e.stopPropagation(); });
+    const tapAt = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.amk'), r = s.getBoundingClientRect(), m = b ? +b.dataset.m : (s.scrollLeft + e.clientX - r.left - r.width / 2) / PX; this.go(this.at(m)); }; s.addEventListener('click', e => { if (e.pointerType !== 'mouse') tapAt(e); e.stopPropagation(); });
     s.addEventListener('keydown', e => { const k = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 60, PageDown: -60 }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); this.go({ m: Math.max(0, Math.min(AD - 5, Math.round((this.m + k) / 5) * 5)), s: null }); });
   }
   go(q) { hum(q.s ? 12 : 5); this.to(q.m); this.onturn(q, true); }
@@ -141,7 +141,7 @@ function alarmSheet(a0, fresh) {
       <div id="alh">${headHtml()}</div>${e ? '<div id="alr"></div>' : ''}
       <div class="fold_ ${hung() && !five ? '' : 'shut'}" id="alshift"><div><div class="row sp"><span>Earlier or later</span><div class="step"><button data-a="sh" data-v="-5" aria-label="5 minutes earlier">−</button><b class="num" id="vsh">${sp().d ? `${alLen(Math.abs(sp().d))} ${sp().d < 0 ? 'before' : 'after'}` : 'On time'}</b><button data-a="sh" data-v="5" aria-label="5 minutes later">+</button></div></div></div></div>
       <div class="fold_ shut" id="albox"><div><button class="fx" role="switch" data-a="along" aria-checked="false">${AI.wait}<span></span><i class="swt"></i></button></div></div>
-      <div class="dy" role="group" aria-label="Days">${SHORT.map((t, i) => `<button data-a="day" data-i="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${FULL[i]}">${t[0]}</button>`).join('')}<button class="link" data-a="every" id="aldw">${esc(daysWords(d))}</button></div>
+      <div class="ady" role="group" aria-label="Days">${SHORT.map((t, i) => `<button data-a="day" data-i="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${FULL[i]}">${t[0]}</button>`).join('')}<button class="link" data-a="every" id="aldw">${esc(daysWords(d))}</button></div>
       ${d.k === 'do' || d.k === 'ready' ? `<input class="in" id="all" value="${esc(d.list.join(', '))}" placeholder="${d.k === 'do' ? 'A list, like milk, eggs, bread' : 'Steps, like shower, iron clothes'}" aria-label="List, with commas" autocomplete="off">` : ''}
       <div class="fxs" id="alf"></div>${!fresh && d.k === 'habit' ? alHistory(a0) : ''}
       <div class="row foot">${fresh ? '' : '<button class="btn" data-a="rm">Remove</button>'}<button class="btn f" data-a="try">Try it</button><button class="btn go f" data-a="ok">${fresh ? 'Add' : 'Save'}</button></div>`; };
