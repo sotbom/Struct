@@ -41,6 +41,7 @@ jobs:
           WHICH: ${{ matrix.which }}
           PART: ${{ matrix.part }}
         run: |
+          set +e
           mkdir -p /tmp/b && cp -r alarms/app /tmp/b/prototype && cd /tmp/b && git init -q .
           if [ "$WHICH" = without ]; then git apply -R "$GITHUB_WORKSPACE/alarms/onto-salah-checkbox.diff"; fi
           ls prototype/js | tr '\n' ' '; cd prototype/tests
