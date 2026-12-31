@@ -4,7 +4,7 @@ For the session that owns android/ and prototype/.
 
 > **New files, 31 December 2026, 23:33 PKT.** The user heard 0.1.63 on their Redmi ("Too quiet", the deep work sound), chose "Deep work sound 3", and then sent new settings for all of it: **"Wood: pitch 1, softness 10, damping 10, hollow 10, space 3, pace 6, deep 3"** (decision 138, replaces 133). Everything below about pitch 3 describes the files in 0.1.53 to 0.1.63. What is new stands in the last section, "The new files".
 >
-> **One thing is open: which of two folders goes in.** Don't build before the user has answered.
+> **Settled, 31 December 2026, 23:47 PKT: "Use the louder ones".** `sounds/wood/` holds the final twelve files and their push.txt. Ready to build.
 
 About the first files: **The sounds are settled (decision 133), 31 December 2026, 09:59 PKT: "Wood: pitch 3, softness 9, damping 9, hollow 8, space 4, pace 5".** The files below are final. The page they chose on: https://claude.ai/artifact/9qiA1LnrfUJuumhsxugETX (source page/). How the sounds act on a silent phone, in a call and with music is still my suggestion, shown on that page. Based on main at 4ff9103.
 
@@ -103,13 +103,12 @@ struct_salah, with its own switch. Settled by the user (121, 122): it rings on a
 - The sounds are part of the installed app, so they need a real update, not a page update.
 
 ## The new files
-Two folders, the same twelve names in each, both checked and ready:
-- `sounds/wood/`: exactly the settings they sent.
-- `sounds/wood-louder/`: the same, but the five sounds that a phone's speaker nearly loses at pitch 1 (end, break, salah, errand, habit, and the end and break halves of the joined files) are carried up as the deep one was: a slightly smaller log, a touch harder, less of the lowest part.
+- `sounds/wood/`: **the final files.** Their settings, but the five sounds that a phone's speaker nearly loses at pitch 1 (end, break, salah, errand, habit, and the end and break halves of the joined files) are carried up as the deep one was: a slightly smaller log, a touch harder, less of the lowest part. They chose this.
+- `sounds/wood-not-chosen/`: the same settings without that. Not for the app.
 
 By the rough model of a small speaker, in dB:
 
-| | in 0.1.63 | wood | wood-louder |
+| | in 0.1.63 | not chosen | **final** |
 | --- | --- | --- | --- |
 | deep | -39.5 | -26.3 | -26.3 |
 | shallow | -21.5 | -24.3 | -24.3 |
@@ -121,14 +120,14 @@ By the rough model of a small speaker, in dB:
 | ready | -23.2 | -26.8 | -26.8 |
 | wake | -23.0 | -25.3 | -25.3 |
 
--39.5 is what they called too quiet. So in `wood/` the end of a task and the Salah reminder come close to that again. True peaks are 0.53 to 0.85 in both, nothing is clipped.
+-39.5 is what they called too quiet. Without the lift, the end of a task and the Salah reminder came close to that again. True peaks are 0.53 to 0.85 in both, nothing is clipped.
 
-How to build them in, after the answer:
-1. Copy the twelve .ogg files of the chosen folder over those in res/raw. The names are the same.
-2. Copy PUSH from that folder's push.txt into js/loud.js and Loud.kt. It was solved again for these files (loud/solve.mjs) and measured: 150% and 200% are right to within 0.5 dB, peak 0.94, no tearing. The two folders have different numbers.
+How to build them in:
+1. Copy the twelve .ogg files of `sounds/wood/` over those in res/raw. The names are the same.
+2. Copy PUSH from `sounds/wood/push.txt` into js/loud.js and Loud.kt. It was solved again for these files (loud/solve.mjs) and measured: 150% and 200% are right to within 0.5 dB, peak 0.94, no tearing.
 3. The louder copies in filesDir/loud are of the old files: make them again after the update.
 4. res/raw means a full app update. A page update can't carry them.
 5. Pace 6 makes them a little shorter: end 0.43 s, deep 1.60, break 1.30, end_deep 2.23, end_break 1.93, salah 1.84, wake 49.98. If a check or a timer knows the old lengths, change it.
 6. 0.11 for evening out own files stays.
 
-To make them again: `node make-wood.mjs pitch=1 softness=10 damping=10 hollow=10 space=3 pace=6 deep=3 lift=0` (lift=1 for the louder ones; OUT=DIR writes elsewhere), and `node make-alarms.mjs page/synth.js DIR` with the same words.
+To make them again: `node make-wood.mjs pitch=1 softness=10 damping=10 hollow=10 space=3 pace=6 deep=3 lift=1` (OUT=DIR writes elsewhere), and `node make-alarms.mjs page/synth.js DIR` with the same words.
