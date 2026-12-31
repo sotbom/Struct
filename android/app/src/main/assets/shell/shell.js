@@ -99,12 +99,14 @@
     const gone = own_l.filter(b => !out.includes(b) && b.e - b.s < 1e-3); S.plan[TODAY] = out.concat(gone).sort((a, b) => a.s - b.s);
   }
   function turnIn() { const n = Shell.turned(); if (n === turn || !mine()) return; const first = turn === null; turn = n; ticksIn(); if (!first && !held) { boxesIn(); base = copy(); } if (!inHand()) again(); }
-  window.shellTurn = () => { turnIn(); };
+  window.shellTurn = () => { turnIn(); bellsIn(); };
+  /* What you answered on an alarm while this page was closed or behind. seq counts the answers, and the app drops those the page has seen */
+  function bellsIn() { if (!mine() || typeof alTake !== 'function') return; const l = JSON.parse(Shell.rung()).filter(q => q.seq > (AR.seen || 0)); if (!l.length) return; AR.seen = Math.max(...l.map(q => q.seq)); alTake(l); }
   function feed() {
     if (typeof S === 'undefined') return;
     if (typeof SKY === 'object' && SKY.P) { const k = JSON.stringify({ on: SKY.on, line: SKY.line, lat: SKY.P.lat, lng: SKY.P.lng, still: calm() }); if (k !== sun) Shell.sky(sun = k); } // the bubble works out the light by itself, so it needs only the place
     if (typeof volTell === 'function' && !told_) { told_ = true; volTell(); }
-    if (!mine()) return; turnIn(); const c = copy();
+    if (!mine()) return; turnIn(); bellsIn(); const c = copy();
     if (!base) { try { held = JSON.parse(Shell.held() || 'null'); } catch { held = null; } if (held && !(JSON.parse(seen(held, iso(TODAY))).length && differ(held, c))) held = null; base = c; } // the first look after the page opened
     if (held && !differ(held, c)) held = null;
     if (held && differ(base, c)) { const was = held; follow(); toast('The bubble follows this page now.', () => { held = was; base = copy(); send(was); bar(true); }); } // you changed the day here, so this one counts
@@ -130,5 +132,21 @@
   }
   window.bubbleRow = () => { const q = state(), no = q.on && q.steps.some(s => s.on === false); return `<div class="row sp" style="margin-top:8px"><span class="f">Bubble${no ? '<small style="display:block">Something is still to allow</small>' : ''}</span><button class="pill" data-a="bub">${q.on ? 'On' : 'Set up'}</button></div>`; };
   window.bubbleActs = { bub: bubbleSheet };
+
+  /* ---------- alarms: the app rings them. Here is whether they can be trusted ---------- */
+  addEventListener('DOMContentLoaded', () => { if (typeof asPlay === 'function') { window.asPlay = k => { if (AR.sound) Shell.hear(k); }; window.asStop = () => Shell.hush(); } }); // the page's scripts come after this one
+  const need = q => q.steps.filter(s => s.on === false), trusts = () => JSON.parse(Shell.trust()), hhmm = ms => { const d = new Date(ms); return clock(d.getHours() + d.getMinutes() / 60); };
+  window.shellTrustNote = () => { const l = need(trusts()); return l.length ? `<b style="font-weight:600;color:var(--time)">${l.length === 1 ? esc(l[0].name) + ' is' : l.length + ' things are'} still to allow</b>` : ''; };
+  let open_ = false, seenLog = false;
+  window.shellTrust = () => {
+    const q = trusts(), t = q.test, soon = q.soon > Date.now(), w = S.alarms.filter(a => a.on && a.k === 'wake').map(a => Alarms.next(a, alNow(), AC)).filter(Boolean).sort((a, b) => a.t - b.t)[0], at = w && (Math.round(w.t) + 10) % AD, was = +(store('dw-clockat') ?? -1), moved = w && was >= 0 ? Math.abs(at - was) : 0; open_ = true;
+    openSheet(top_('Will it ring?', need(q).length ? 'Allow these, then try it once' : 'Try it once, with your phone locked', 'Close') + `<div class="stack bub tru">${q.steps.map(s => `<div class="row sp"><span class="f">${s.name}${s.on ? '' : `<small style="display:block">${s.about}</small>`}</span>${s.on ? '<b class="pill" style="background:none;display:grid;place-items:center" aria-label="On">✓</b>' : `<button class="pill" data-a="al" data-v="${s.id}">${s.on === null ? 'Open' : s.id === 'volume' ? 'Turn up' : 'Allow'}</button>`}</div>`).join('')}</div>
+      <h3 class="gh" style="margin-top:18px"><b>A real test</b></h3><p style="margin:4px 0 10px">${soon ? `It rings at ${hhmm(q.soon)}. Lock your phone now and put it down.` : t ? `The last test rang ${t.late < 5000 ? 'on time' : Math.round(t.late / 1000) + ' seconds late'}, at ${hhmm(t.at)}${t.locked ? ', with your phone locked' : '. Your phone wasn’t locked, so try it once more'}.${t.mute ? ` It made no sound: ${esc(t.mute)}.` : ''}` : 'It rings in one minute. Lock your phone and put it down. It should light up and knock by itself.'}</p><button class="btn${t || soon ? '' : ' go'} wide" data-a="try">${soon ? 'Start again' : 'Ring in one minute'}</button><div style="height:16px"></div>${typeof volRow === 'function' ? volRow('al', 'How loud alarms are') : ''}
+      ${w ? `<h3 class="gh" style="margin-top:20px"><b>A second one, to be safe</b></h3><p style="margin:4px 0 10px">${moved >= 10 ? `The one in your phone’s Clock stands at ${alClock(was)}, but ${alClock(at)} would fit now.` : was >= 0 ? `You set one in your phone’s Clock at ${alClock(was)}. It stays at that time.` : `Until this has woken you for some mornings, keep one in your phone’s own Clock, ten minutes later. It stays at that time, so it doesn’t move with Fajr.`}</p><button class="btn wide" data-a="clk">Set ${alClock(at)} in my Clock</button>` : ''}
+      ${q.log.length ? `<h3 class="gh" style="margin-top:20px"><b>What happened</b></h3><div class="stack">${q.log.map(([a, b]) => `<p style="margin:0"><b style="font-weight:600">${esc(a)}</b><br><span class="s">${esc(b)}</span></p>`).join('')}</div>` : ''}`, {
+      al: x => { Shell.allow(x.dataset.v); if (x.dataset.v === 'volume') setTimeout(shellTrust, 500); }, try: () => { Shell.tryWake(); setTimeout(shellTrust, 200); }, clk: () => { store('dw-clockat', at); Shell.inClock(Math.floor(at / 60), at % 60, w.a.n); }, bye: () => { open_ = false; if (S.sub.today === 'alarms' && S.tab === 'today' && !inHand()) again(); } }); if (typeof volWire === 'function') volWire($('#sheet'), shellTrust);
+  };
+  window.shellNoClock = () => toast('Your phone’s Clock didn’t open. Set it there by hand.');
+  addEventListener('visibilitychange', () => { if (!document.hidden && open_ && sheetOpen() && $('#sheet .tru')) shellTrust(); });
   function first() { if (typeof SKY === 'object' && SKY.on && (!SKY.told || performance.now() - (SKY.toldAt ?? -1e6) < 45e3) || state().asked || S.tab !== 'today' || !S.boxes.some(b => b.k !== 'pray') || sheetOpen() || inHand() || !$('#hint').hidden || !$('#coach').hidden) return; Shell.seen(); bubbleSheet(); }
 })();

@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="css/dial.css">
 <link rel="stylesheet" href="css/ticks.css">
 <link rel="stylesheet" href="css/volume.css">
+<link rel="stylesheet" href="css/alarms.css">
 <link rel="stylesheet" href="css/sky.css">
 <script>/* the light it had a moment ago, so that opening the app never flashes white at night */ try { const [t, l, c] = JSON.parse(localStorage.getItem('dw-sky-last')), r = document.documentElement; if (Date.now() - t < 18e5) { r.classList.add('sky'); r.dataset.look = l; for (const k in c) r.style.setProperty(k, c[k]); } } catch {}</script>
 </head>
@@ -63,6 +64,7 @@
 <script src="js/routine.js"></script>
 <script src="js/zones.js"></script>
 <script src="js/sun.js"></script>
+<script src="js/alarms.js"></script>
 <script src="js/base.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/sample.js"></script>
@@ -87,6 +89,8 @@
 <script src="js/guide.js"></script>
 <script src="js/dial.js"></script>
 <script src="js/ticks.js"></script>
+<script src="js/alarmsui.js"></script>
+<script src="js/alarmsring.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/sky.js"></script>
 </body>

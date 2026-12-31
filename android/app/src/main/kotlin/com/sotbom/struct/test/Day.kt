@@ -19,15 +19,23 @@ class Box(val day: String, val name: String, val kind: String, val color: Int, v
 class Task(val id: String?, val name: String, val color: Int, val deep: Boolean)
 
 /** CALL: a prayer you haven't ticked has the front, because you asked for it or because its time is nearly over. SOLO: nothing is planned, and it is still open */
-enum class Phase { NONE, TASK, FREE, DONE, ADHAAN, SALAH, CALL, SOLO }
+enum class Phase { NONE, TASK, FREE, DONE, ADHAAN, SALAH, CALL, SOLO, BELL }
+
+/** An alarm on the bubble: what it says, what there is to tick, and which answers are open. clock: a standing time. null: it counts down to until */
+class Call(val key: String, var name: String, var over: String, var about: String, val color: Int, val until: Long, val clock: String?, val rows: List<String>, val main: String?, val skip: String) {
+    enum class Ask { MAIN, LATER, DIAL }
+    var ask = Ask.MAIN; val on = java.util.TreeSet<Int>(); var done = false
+    /** the answers that are open belong to this */
+    val face get() = "$key $ask $done"
+}
 
 /** Where the day stands at one moment: what runs, what it counts down to, what has just ended and what comes next */
-class Now(val phase: Phase, val box: Box?, val from: Long, val until: Long, val ended: Box?, val next: Box?, val change: Long, val two: Two? = null, val asked: Boolean = false) {
+class Now(val phase: Phase, val box: Box?, val from: Long, val until: Long, val ended: Box?, val next: Box?, val change: Long, val two: Two? = null, val asked: Boolean = false, val call: Call? = null) {
     /** the question after "Done with Salah" or "I'll pray later" lies over the moment until it's answered */
     var step: Step? = null
     /** the day's last task, once only an open prayer is left */
     var last: Box? = null
-    val key = when (phase) { Phase.NONE -> ""; Phase.CALL -> "CALL ${box?.key} ${if (asked) from else 0}"; Phase.FREE, Phase.DONE -> "$phase ${ended?.key}"; else -> "$phase ${box?.key}" }
+    val key = when (phase) { Phase.NONE -> ""; Phase.BELL -> "BELL ${call?.key}"; Phase.CALL -> "CALL ${box?.key} ${if (asked) from else 0}"; Phase.FREE, Phase.DONE -> "$phase ${ended?.key}"; else -> "$phase ${box?.key}" }
     val salah get() = phase == Phase.ADHAAN || phase == Phase.SALAH
     /** The sound of this moment, by name: what ended, what begins, or both in one file. A late one would lie, so after a minute there is none. Never for the adhaan itself or during Salah */
     fun sound(t: Long): String? {

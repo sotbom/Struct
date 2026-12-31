@@ -51,6 +51,8 @@ class Sky private constructor(val line: Boolean, val still: Boolean, val high: D
             val s = store.sky ?: return null; val zone = ZoneId.systemDefault(); val k = "$s ${t / 60_000} $zone"; if (k == key) return last
             val o = runCatching { JSONObject(s) }.getOrNull(); val sky = if (o == null || !o.optBoolean("on")) null else of(o, t, zone); last = sky; key = k; return sky
         }
+        /** the light of one minute at a place, whether the switch is on or not. A wake-up always has it */
+        fun hour(place: String?, t: Long): Sky? = place?.let { runCatching { of(JSONObject(it), t, ZoneId.systemDefault()) }.getOrNull() }
         private fun of(o: JSONObject, t: Long, zone: ZoneId): Sky {
             val p = Sun.Place(o.getDouble("lat"), o.getDouble("lng")); val now = Instant.ofEpochMilli(t).atZone(zone); val date = now.toLocalDate(); val n = (date.toEpochDay() - DAY0).toInt()
             val tz = date.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0; val h = now.hour + now.minute / 60.0; val high = Sun.high(n, h, p, tz); val night = Sun.nightOf(n, h, p, tz); val face = Sun.moon(night, p, tz); val at = Sun.at(n, h, p, tz)

@@ -6,6 +6,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -21,7 +22,7 @@ object Ring {
     private val main = Handler(Looper.getMainLooper()); private var now: MediaPlayer? = null; private var ask: AudioFocusRequest? = null; private var loud = false
 
     /** your own choice first, then the app's own file struct_NAME */
-    fun source(c: Context, name: String): Uri? = c.getSharedPreferences("sounds", Context.MODE_PRIVATE).getString(name, null)?.let { Uri.parse(it) } ?: own(c, name)
+    fun source(c: Context, name: String): Uri? = (if (!Bells.unlocked(c)) null else c.getSharedPreferences("sounds", Context.MODE_PRIVATE).getString(name, null)?.let { Uri.parse(it) }) ?: own(c, name)
     @Suppress("DiscouragedApi") private fun own(c: Context, name: String) = c.resources.getIdentifier("struct_$name", "raw", c.packageName).takeIf { it != 0 }?.let { Uri.parse("android.resource://${c.packageName}/$it") }
 
     /** why a task sound stays away right now. null: it may play */
@@ -35,6 +36,11 @@ object Ring {
 
     /** null: it plays. Otherwise why it doesn't, for the list of what happened */
     fun task(c: Context, name: String): String? = why(c) ?: play(c, name, AudioAttributes.USAGE_NOTIFICATION, 8_000)
+    /** again and again until someone answers. Not even a missing file may keep a wake-up quiet, so the phone's own alarm sound stands behind it */
+    fun wake(c: Context): String? {
+        val a = c.service<AudioManager>(); if (a.mode == AudioManager.MODE_IN_CALL || a.mode == AudioManager.MODE_IN_COMMUNICATION) return "you were in a call"
+        if (a.getStreamVolume(AudioManager.STREAM_ALARM) == 0) return "the alarm volume is at zero"; return play(c, "wake", AudioAttributes.USAGE_ALARM, 0)
+    }
     fun alarm(c: Context, name: String): String? {
         val a = c.service<AudioManager>(); if (a.mode == AudioManager.MODE_IN_CALL || a.mode == AudioManager.MODE_IN_COMMUNICATION) return "you were in a call"
         if (a.getStreamVolume(AudioManager.STREAM_ALARM) == 0) return "the alarm volume is at zero"; return play(c, name, AudioAttributes.USAGE_ALARM, 12_000)
@@ -54,8 +60,8 @@ object Ring {
 
     private fun play(c: Context, name: String, usage: Int, most: Long): String? {
         stop(c); if (Loud.percent(c, kind(usage)) == 0) return "you turned them down to zero"; hold(c, usage)
-        val p = open(c, name, usage); if (p == null) { stop(c); return "the sound didn’t open" }
-        now = p; loud = usage == AudioAttributes.USAGE_ALARM; main.postDelayed({ if (now === p) stop(c) }, most); return null
+        val p = open(c, name, usage, most == 0L) ?: (if (most == 0L) RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { start(c, it, usage, 1f, true) } else null); if (p == null) { stop(c); return "the sound didn’t open" }
+        now = p; loud = usage == AudioAttributes.USAGE_ALARM; if (most > 0) main.postDelayed({ if (now === p) stop(c) }, most); return null
     }
     private fun hold(c: Context, usage: Int) { ask = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(how(usage)).build().also { c.service<AudioManager>().requestAudioFocus(it) } } // refused? It plays anyway
     fun stop(c: Context) { pull = null; now?.let { runCatching { it.release() } }; now = null; loud = false; ask?.let { c.service<AudioManager>().abandonAudioFocusRequest(it) }; ask = null }

@@ -32,7 +32,7 @@ import kotlin.math.sqrt
  */
 object Loud {
     const val ALARM = "al"; const val TASK = "ta"
-    val NAMES = mapOf(ALARM to listOf(Ring.SALAH), TASK to listOf("end", "deep", "shallow", "break", "end_deep", "end_shallow", "end_break"))
+    val NAMES = mapOf(ALARM to listOf(Ring.SALAH, "errand", "habit", "ready", "wake"), TASK to listOf("end", "deep", "shallow", "break", "end_deep", "end_shallow", "end_break"))
     /** what you hear while you pull: the softest of each kind on a small speaker */
     fun sample(k: String) = if (k == ALARM) Ring.SALAH else "deep"
     val work = Executors.newSingleThreadExecutor()!!

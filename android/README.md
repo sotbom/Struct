@@ -30,6 +30,15 @@ Each Salah can be ticked, on the page or on the bubble, and both keep one list. 
 - The last reminder comes 10 minutes before a Salah's time ends, and for Isha 30 minutes before Fajr. `Ring.kt` plays it as an alarm, so it rings on a silent phone, but not during a call. Its sound is `struct_salah` in `res/raw`.
 - When the bubble changes something, it counts one up. The page then takes over what changed, and an older copy of the day from the page is refused.
 
+## Alarms
+
+The page works out when each alarm calls, for 120 days ahead, by the rules in `prototype/js/alarms.js`. The app keeps those moments and rings them, also while Struct is closed.
+
+- `Bells.kt` keeps them, sets them with Android and collects the answers for the page. A wake-up and getting ready are set as real alarm clocks, which Android never moves. It all lies in the part of the storage that is open before the first unlock, so a wake-up rings even if the phone restarted at night.
+- `Wake.kt` rings a wake-up and shows it over the lock screen. The sound never waits for the screen, and the screen is drawn by the app itself, not by the page.
+- An errand, a habit and getting ready come in the bubble. A habit that goes with a Salah stands in the bubble of the adhaan, without a sound.
+- "Will it ring?" in the app shows what the phone still has to allow, rings a real test after one minute, and lists when each alarm was due and when it rang.
+
 ## Sounds
 
 All sounds are dry wood, worked out from how wood swings. They stand in `res/raw` as `struct_NAME.ogg`. `Now.sound()` in `Day.kt` says which one a moment has: a task that ends, one that begins, or both in one file, so the second always comes at the right time. They play only within a minute of the change and only if the phone isn't on silent, in Do Not Disturb, in a call or recording. `Ring.kt` plays them, each from a choice, so that a file of your own can take its place later.

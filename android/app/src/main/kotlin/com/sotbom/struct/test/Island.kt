@@ -63,6 +63,10 @@ class Island(private val base: Context, private val store: Store, private val ac
         fun swiped(); fun said(what: String, t: Task?); fun back()
         /** the checkbox of a Salah. quiet: a question or a reminder got no answer */
         fun tick(row: Boolean = true); fun done(); fun later(); fun going(); fun again(); fun dial(on: Boolean); fun remind(m: Int); fun undo(); fun then(what: String, t: Task?); fun quiet()
+        /** an alarm: row, done, later, min, dial, back, skip */
+        fun bell(what: String, v: Int = 0)
+        /** the habits that stand in this Salah's bubble, and a tick on one of them */
+        fun rides(): List<Pair<String, Boolean>>; fun ride(i: Int, on: Boolean)
     }
     enum class Size { SMALL, BIG, ASK, PICK, NEW }
 
@@ -97,15 +101,17 @@ class Island(private val base: Context, private val store: Store, private val ac
                     flags = LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL or LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or LayoutParams.FLAG_LAYOUT_NO_LIMITS
                     @Suppress("DEPRECATION") run { softInputMode = LayoutParams.SOFT_INPUT_ADJUST_NOTHING }
                 }
-                s.say(n, false); s.born(if (!big) Size.SMALL else if (n.phase == Phase.CALL) Size.ASK else Size.BIG); wm.addView(s, at); v = s; s.run(); hand.removeCallbacks(tick); hand.post(tick)
-            } else { val q = was.size; was.say(n, big); if (big && q != Size.PICK && q != Size.NEW) was.grow(if (n.phase == Phase.CALL) Size.ASK else Size.BIG) else if (q == Size.ASK && was.stale()) was.grow(Size.BIG) else was.grow(q) }
-            if (big) rest(if (n.phase == Phase.CALL) 25_000 else if (n.phase == Phase.ADHAAN) 20_000 else if (n.phase == Phase.DONE) 6_000 else if (n.two?.stage != null && n.two.stage != Stage.LATE) 12_000 else 8_000)
+                s.say(n, false); s.born(if (!big) Size.SMALL else if (n.phase == Phase.CALL || n.phase == Phase.BELL) Size.ASK else Size.BIG); wm.addView(s, at); v = s; s.run(); hand.removeCallbacks(tick); hand.post(tick)
+            } else { val q = was.size; was.say(n, big); if (big && q != Size.PICK && q != Size.NEW) was.grow(if (n.phase == Phase.CALL || n.phase == Phase.BELL) Size.ASK else Size.BIG) else if (q == Size.ASK && was.stale()) was.grow(Size.BIG) else was.grow(q) }
+            if (big) rest(if (n.phase == Phase.CALL || n.phase == Phase.BELL) 25_000 else if (n.phase == Phase.ADHAAN) 20_000 else if (n.phase == Phase.DONE) 6_000 else if (n.two?.stage != null && n.two.stage != Stage.LATE) 12_000 else 8_000)
             null
         }.getOrElse { it.javaClass.simpleName }
     }
 
     /** The answers, from the bubble itself or from the notification */
-    fun ask(stay: Boolean = false) { val s = v ?: return; if (s.size == Size.ASK && !stay) small() else { s.grow(Size.ASK, true); rest(if (now?.step != null || now?.phase == Phase.CALL) 25_000 else 30_000) } }
+    fun ask(stay: Boolean = false) { val s = v ?: return; if (s.size == Size.ASK && !stay) small() else { s.grow(Size.ASK, true); rest(if (now?.step != null || now?.phase == Phase.CALL || now?.phase == Phase.BELL) 25_000 else 30_000) } }
+    /** a tick on a row isn't silence */
+    fun touched() = rest(25_000)
     fun grow() { v?.let { it.grow(Size.BIG); rest(8000) } }
     /** the circle fills and the check draws itself. Then what follows */
     fun filled(then: () -> Unit) { val s = v; if (s == null || !awake) return then(); s.fill(); hand.removeCallbacks(shrink); hand.postDelayed({ then() }, 640) }
@@ -139,7 +145,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         private val row = View(c).apply { isClickable = true; setOnClickListener { acts.tick() } }
         private var two: Two? = null; private var ring = false; private var turn: Dial? = null
         private val top = text(13, soft, 500); private val sub = text(15, white, 500); private val next = text(14, soft, 500)
-        private val answers = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        private val answers = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }; private val habits = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }; private var ridden = ""; private var habitsY = 0f
         private val sheet = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         private val scroll = ScrollView(c).apply { isVerticalScrollBarEnabled = false; addView(sheet) }
         private var hue = 0; private var kind = ""; private var edge = 0
@@ -150,7 +156,7 @@ class Island(private val base: Context, private val store: Store, private val ac
         init {
             setWillNotDraw(false); clipChildren = false
             for (q in listOf(title, clock, top, sub, next, mate, till)) addView(q, LayoutParams(WRAP, WRAP)); addView(row, LayoutParams(1, 1)); row.visibility = GONE
-            addView(answers, LayoutParams(WRAP, WRAP)); addView(scroll, LayoutParams(WRAP, WRAP)); scroll.visibility = GONE; answers.visibility = GONE
+            addView(habits, LayoutParams(WRAP, WRAP)); habits.visibility = GONE; addView(answers, LayoutParams(WRAP, WRAP)); addView(scroll, LayoutParams(WRAP, WRAP)); scroll.visibility = GONE; answers.visibility = GONE
         }
         private fun text(s: Int, color: Int, weight: Int) = ctx.words("", s, color, weight).apply { includeFontPadding = false }
 
@@ -168,6 +174,7 @@ class Island(private val base: Context, private val store: Store, private val ac
                 Phase.SALAH -> { over = if (b!!.extra) "" else "Congregation at ${Store.clock(b.stand)}"; about = if (Quiet.holds(base, store)) "Your phone is silent until ${Store.clock(b.end)}." else "Until ${Store.clock(b.end)}. Your phone isn’t on silent." }
                 Phase.CALL -> { over = task?.let { "${it.name} is running" } ?: ""; about = if (n.asked) "You asked me to remind you." else "There’s still time to pray $name."; then = if (n.asked) "You have until ${ends(b!!)}." else "Its time ends at ${ends(b!!)}." }
                 Phase.SOLO -> { over = if (n.two?.stage == Stage.DONE) "" else "Nothing else is planned today"; about = if (n.two?.stage == Stage.DONE) "Ticked." else "You have until ${ends(b!!)}."; then = "" }
+                Phase.BELL -> n.call?.let { name = it.name; over = it.over; about = it.about; then = ""; kind = "deep"; hue = it.color }
                 Phase.NONE -> {}
             }
             if (step != null) { val p = step.p; val z = step.next; val t = System.currentTimeMillis(); name = p.name
@@ -180,9 +187,9 @@ class Island(private val base: Context, private val store: Store, private val ac
                 "else" -> { over = "Instead of $name"; name = said.optString("n"); kind = if (said.optInt("d") == 1) "deep" else "shallow"; hue = store.tasks().firstOrNull { it.name == name }?.color ?: Days.color("slate") }
                 "break" -> { over = "Instead of $name"; name = "On a break"; kind = "rest"; hue = 0 }
             }
-            put(title, name); put(top, over); put(sub, about); put(next, then)
+            ride(n); put(title, name); put(top, over); put(sub, about); put(next, then)
             contentDescription = "$name. $about $then"
-            row.contentDescription = two?.takeIf { it.stage != null }?.let { "${it.box.name}, prayed" }; if (roll && (n.salah || n.phase == Phase.CALL)) { sheen = 0f; }
+            if (n.call?.done == true) { keys.go(0f) }; row.contentDescription = two?.takeIf { it.stage != null }?.let { "${it.box.name}, prayed" }; if (roll && (n.salah || n.phase == Phase.CALL)) { sheen = 0f; }
             time()
         }
         /** the words in the colors of the hour */
@@ -207,14 +214,26 @@ class Island(private val base: Context, private val store: Store, private val ac
 
         /** the countdown. A question counts nothing down, and a prayer that waits quietly says only until when */
         private fun said(n: Now, t: Long): String { val z = n.step?.next
+            n.call?.let { return if (it.done) "" else it.clock ?: left(it.until - t) }
             return if (n.step != null) (if (n.step!!.done && z != null) left(z.start - t) else "") else if (n.phase == Phase.DONE || n.phase == Phase.NONE || n.phase == Phase.CALL && n.asked && n.until - t > 3_600_000) "" else if (n.phase == Phase.SOLO && n.two?.stage != Stage.NEAR) (if (size == Size.SMALL && n.two?.stage != Stage.DONE) "until ${Store.clock(n.until)}" else "") else left(n.until - t) }
         /** the second time: of the prayer that waits, or of the task beside a prayer */
         private fun beside(t: Long): String { val q = two ?: return ""; val b = q.box; val small = size == Size.SMALL; if (now?.step != null || now?.phase == Phase.SOLO) return ""
             return when (q.stage) { null -> left(b.end - t); Stage.DONE -> if (small) "" else "Undo"; Stage.NEAR -> left(b.over - t); Stage.LATE -> if (small) "" else "time ended ${Store.clock(b.over)}"
                 else -> if (small) "" else store.days().ticks.let { k -> k.remind?.takeIf { it.first == k.slot(b) }?.let { "reminder ${Store.clock(it.second)}" } } ?: "until ${Store.clock(b.over)}" } }
+        /** the habits that go with this Salah: a row each, without a sound */
+        private fun ride(n: Now) {
+            val l = if (n.salah && step0(n)) acts.rides() else emptyList(); val k = l.joinToString { "${it.first} ${it.second}" }; if (k == ridden) return; ridden = k; habits.removeAllViews()
+            l.forEachIndexed { i, (t, on) -> habits.addView(tick(t, on, i > 0) { acts.ride(i, it) }, LinearLayout.LayoutParams(MATCH, dp(46))) }
+        }
+        private fun step0(n: Now) = n.step == null
+        /** a line that you tick, and can take back */
+        private fun tick(t: String, on: Boolean, line: Boolean, tap: (Boolean) -> Unit) = LinearLayout(ctx).apply {
+            var is_ = on; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), 0, dp(8), 0); val ring = Check(ctx, white, paper, on); addView(ring, LinearLayout.LayoutParams(dp(25), dp(25)).apply { rightMargin = dp(12) }); val w = ctx.words(t, 16, white, 500).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END; alpha = if (on) .7f else 1f }; addView(w)
+            background = pressable(rounded(0, dp(12)), white); isClickable = true; contentDescription = t; setOnClickListener { is_ = !is_; ring.turn(is_); w.alpha = if (is_) .7f else 1f; Buzz.play(ctx, if (is_) "14" else "6"); tap(is_) }; if (line) foreground = object : android.graphics.drawable.Drawable() { private val p = Paint().apply { color = white and 0xffffff or 0x29000000 }; override fun draw(c: Canvas) = c.drawRect(0f, 0f, bounds.width().toFloat(), dp(1).toFloat(), p); override fun setAlpha(a: Int) {}; override fun setColorFilter(f: android.graphics.ColorFilter?) {}; @Deprecated("") override fun getOpacity() = PixelFormat.TRANSLUCENT }
+        }
         fun fill() { full.go(1f); run() }
         /** the answers that are open belong to a moment that is over */
-        fun stale() = now?.let { it.step?.how?.name ?: "${it.phase} ${it.box?.id}" } != asked
+        fun stale() = now?.let { it.call?.face ?: it.step?.how?.name ?: "${it.phase} ${it.box?.id}" } != asked
 
         /* ---------- where everything stands in each size ---------- */
         private fun measure(q: View, max: Int): Pair<Int, Int> { q.measure(MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED); return q.measuredWidth to q.measuredHeight }
@@ -248,6 +267,7 @@ class Island(private val base: Context, private val store: Store, private val ac
                 val (_, oh) = measure(top, full - 2 * P); top.x = P.toFloat(); topY = y; if (top.text.isNotEmpty()) y += oh + dp(5)
                 mx.go(P.toFloat()); my.go(y + (th * k - dp(14)) / 2 + dp(1)); tx.go((P + mark).toFloat()); ty.go(y); tk.go(k); cx.go(W - P - cw * kc); cy.go(y + (th * k - ch * kc) / 2); ck.go(kc); y += th * k + dp(6)
                 subY = y; val (_, uh) = measure(sub, full - 2 * P); if (sub.text.isNotEmpty()) y += uh + dp(4); nextY = y; val (_, nh) = measure(next, full - 2 * P); if (next.text.isNotEmpty()) y += nh; y += dp(16)
+                if (habits.childCount > 0) { habits.measure(MeasureSpec.makeMeasureSpec(full - 2 * dp(14), MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED); habits.visibility = VISIBLE; y -= dp(6); habitsY = y; y += habits.measuredHeight + dp(8) } else habits.visibility = GONE
                 if (s == Size.ASK) { answers.measure(MeasureSpec.makeMeasureSpec(full - 2 * dp(14), MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED); keysY = y; y += answers.measuredHeight + dp(14) }
                 // the prayer that waits has a row at the bottom. The whole row ticks
                 if (ring) { rx.go(P.toFloat()); ry.go(ty.to + (th * k - dp(24)) / 2); rk.go(1.2f); ro.go(1f) } else { rx.go(P.toFloat()); ry.go(y - dp(6) + dp(14)); rk.go(1.1f); ro.go(if (st != null) 1f else 0f) }
@@ -291,13 +311,13 @@ class Island(private val base: Context, private val store: Store, private val ac
             }
         }
         fun run() { if (!going) { going = true; last = 0; Choreographer.getInstance().postFrameCallback(frame) } }
-        private fun still() { if (size != Size.ASK) answers.visibility = GONE; if (size != Size.PICK && size != Size.NEW) { scroll.visibility = GONE }; fit() }
+        private fun still() { if (size != Size.ASK) answers.visibility = GONE; if (size != Size.ASK && size != Size.BIG) habits.visibility = GONE; if (size != Size.PICK && size != Size.NEW) { scroll.visibility = GONE }; fit() }
 
         private fun place() {
             val x0 = (width - w.x) / 2; val y0 = M.toFloat(); fun p(q: View, x: Float, y: Float, a: Float) { q.translationX = x0 + x; q.translationY = y0 + y; q.alpha = a.coerceIn(0f, 1f) }
             val a = head.x * ((ink.x - .55f) / .4f).coerceIn(0f, 1f)
             title.scaleX = tk.x; title.scaleY = tk.x; p(title, tx.x, ty.x, a * fresh); clock.scaleX = ck.x; clock.scaleY = ck.x; p(clock, cx.x + (w.x - w.to), cy.x, a)
-            val b = ((words.x - .35f) / .6f) * a; p(top, dp(22).toFloat(), topY, b); p(sub, dp(22).toFloat(), subY, b); p(next, dp(22).toFloat(), nextY, b)
+            val b = ((words.x - .35f) / .6f) * a; p(top, dp(22).toFloat(), topY, b); p(sub, dp(22).toFloat(), subY, b); p(next, dp(22).toFloat(), nextY, b); p(habits, dp(14).toFloat(), habitsY, b)
             val up = min(1f, 1 - card.x.coerceIn(0f, 1f)); p(mate, vx.x, vy.x, vo.x * a * up); p(till, ux.x, uy.x, uo.x * a * up); row.translationX = x0 + sx.to; row.translationY = y0 + sy.to
             p(answers, dp(14).toFloat(), keysY + (1 - keys.x) * dp(-14), ((keys.x - .3f) / .6f) * a); p(scroll, 0f, (1 - card.x) * dp(-10), (card.x - .3f) / .6f)
         }
@@ -312,7 +332,7 @@ class Island(private val base: Context, private val store: Store, private val ac
             sky?.let { fill.shader = LinearGradient(shape.left, shape.top, shape.right, shape.bottom, it, null, Shader.TileMode.CLAMP); fill.alpha = (255 * k).toInt(); c.drawRect(shape, fill); fill.shader = null; fill.alpha = 255 }
             if (sky == null && s != null) painter.ground(c, shape, s, k)
             // the part that has passed, in the task's own color: solid for deep work, pale for shallow, grey for a break. The answers and the list leave it aside
-            now?.let { n -> val all = n.until - n.from; if (all > 0 && n.phase != Phase.DONE && n.step == null && !(n.phase == Phase.SOLO && n.two?.stage != Stage.NEAR) && k > .5f) {
+            now?.let { n -> val all = n.until - n.from; if (all > 0 && n.call?.let { it.clock != null || it.done } != true && n.phase != Phase.DONE && n.step == null && !(n.phase == Phase.SOLO && n.two?.stage != Stage.NEAR) && k > .5f) {
                 val q = ((System.currentTimeMillis() - n.from).toFloat() / all).coerceIn(0f, 1f); val (gone, end) = if (sky != null) 0x24ffffff to 0 else s?.passed(kind, hue) ?: ((if (hue == 0 || kind == "none") 0x1fffffff else if (kind == "deep") hue else hue and 0xffffff or 0x73000000) to 0); part.color = gone
                 val high = if (size == Size.ASK || size == Size.PICK || size == Size.NEW || keys.x > .01f) max(min(h.x, keysY.takeIf { it > 0 && card.x < .5f } ?: h.x), 0f) else if (size == Size.BIG && row.visibility == VISIBLE) min(h.x, sy.x) else h.x; part.alpha = (part.color.ushr(24) * (1 - card.x.coerceIn(0f, 1f)) * ((k - .5f) * 2)).toInt(); c.drawRect(shape.left, shape.top, shape.left + w.x * q, shape.top + high, part); if (q > 0 && q < 1) painter.edge(c, shape.left + w.x * q, shape, shape.top + high, end, (1 - card.x.coerceIn(0f, 1f)) * ((k - .5f) * 2)) } }
             if (s != null && k > .5f) { val a = (k - .5f) * 2; if (sky == null) painter.glow(c, shape, s, a * (1 - .6f * card.x.coerceIn(0f, 1f))); moon(c, s, a) }
@@ -321,7 +341,7 @@ class Island(private val base: Context, private val store: Store, private val ac
             val beside = two?.takeIf { it.stage == null && now?.step == null && size == Size.SMALL }?.box; if ((sky == null && now?.phase != Phase.SOLO || beside != null) && head.x > .01f) {
                 val hue = beside?.color ?: hue; val kind = beside?.kind ?: kind // the task's color, as on the page: solid is deep, an outline is shallow, dots are a break
                 val s = dp(14).toFloat(); val x = shape.left + mx.x; val y = shape.top + my.x; val q = RectF(x, y, x + s, y + s); val a = (255 * head.x.coerceIn(0f, 1f) * ((k - .55f) / .4f).coerceIn(0f, 1f)).toInt(); val tone = if (hue == 0) soft else light?.takeIf { day }?.mark(hue) ?: mix(hue, -1, .45f)
-                if (kind == "deep") { part.color = tone; part.alpha = a; c.drawRoundRect(q, dp(5).toFloat(), dp(5).toFloat(), part) } else { line.color = tone; line.alpha = a; line.strokeWidth = dp(2).toFloat(); q.inset(dp(1).toFloat(), dp(1).toFloat()); line.pathEffect = if (kind == "shallow") null else android.graphics.DashPathEffect(floatArrayOf(dp(2).toFloat(), dp(2.6).toFloat()), 0f); c.drawRoundRect(q, dp(4).toFloat(), dp(4).toFloat(), line); line.pathEffect = null }
+                if (kind == "deep") { val m = if (now?.phase == Phase.BELL) s / 2 else dp(5).toFloat() /* an alarm is round */; part.color = tone; part.alpha = a; c.drawRoundRect(q, m, m, part) } else { line.color = tone; line.alpha = a; line.strokeWidth = dp(2).toFloat(); q.inset(dp(1).toFloat(), dp(1).toFloat()); line.pathEffect = if (kind == "shallow") null else android.graphics.DashPathEffect(floatArrayOf(dp(2).toFloat(), dp(2.6).toFloat()), 0f); c.drawRoundRect(q, dp(4).toFloat(), dp(4).toFloat(), line); line.pathEffect = null }
             }
             c.restore()
             if (day) { line.color = s!!.ring; line.alpha = (255 * k).toInt(); line.strokeWidth = dp(1).toFloat(); val q = dp(1) / 2f; shape.inset(q, q); c.drawRoundRect(shape, rr - q, rr - q, line); shape.inset(-q, -q) }
@@ -393,10 +413,15 @@ class Island(private val base: Context, private val store: Store, private val ac
         private fun plate(r: Int) = if (day) rounded(alpha(light!!.raise, .62), dp(r), 0x1f000000, dp(1)) else rounded(if (r == 22) 0x29ffffff else 0x1fffffff, dp(r))
         private fun fillAnswers() = answers.run {
             removeAllViews(); val n = now ?: return@run; fun full(t: String, f: () -> Unit) = addView(key(t, true, f), LinearLayout.LayoutParams(MATCH, dp(50)))
-            asked = n.step?.how?.name ?: "${n.phase} ${n.box?.id}"; turn = null
+            asked = n.call?.face ?: n.step?.how?.name ?: "${n.phase} ${n.box?.id}"; turn = null
             fun soft(t: String, f: () -> Unit) = addView(key(t, false, f), LinearLayout.LayoutParams(MATCH, dp(50)).apply { topMargin = dp(8) })
             fun plain(t: String, f: () -> Unit) = addView(link(t, f))
             fun line(l: List<Pair<String, () -> Unit>>, first: Boolean = false) = addView(LinearLayout(ctx).apply { l.forEachIndexed { i, (t, f) -> addView(key(t, false, f), LinearLayout.LayoutParams(0, dp(50), 1f).apply { if (i > 0) leftMargin = dp(8) }) } }, LinearLayout.LayoutParams(MATCH, WRAP).apply { if (!first) topMargin = dp(8) })
+            n.call?.let { q -> if (q.done) return@run; val t = System.currentTimeMillis(); when (q.ask) {
+                Call.Ask.MAIN -> { q.rows.forEachIndexed { i, r -> addView(tick(r, i in q.on, i > 0) { acts.bell("row", i) }, LinearLayout.LayoutParams(MATCH, dp(46)).apply { if (i == q.rows.size - 1) bottomMargin = dp(8) }) }; if (q.main != null) full(q.main) { acts.bell("done") }; soft("Later") { acts.bell("later") } }
+                Call.Ask.LATER -> { val m = min(180, ((q.until - t) / 60_000).toInt()); val l = listOf(5, 10, 15, 20, 30).filter { it <= m }.map { v -> "$v min" to { acts.bell("min", v) } } + if (m > 5) listOf("Other" to { acts.bell("dial") }) else emptyList(); l.chunked(3).forEachIndexed { i, x -> line(x, i == 0) }; line(listOf("Back" to { acts.bell("back") }, q.skip to { acts.bell("skip") }), l.isEmpty()) }
+                Call.Ask.DIAL -> { val m = min(180, ((q.until - t) / 60_000).toInt()).coerceAtLeast(1); addView(Dial(ctx, min(25, m), m, white, paper).also { turn = it }, LinearLayout.LayoutParams(dp(210), dp(210)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(8) }); full("Remind me") { acts.bell("min", turn?.value ?: min(25, m)) }; plain("Back") { acts.bell("later") } }
+            }; return@run }
             n.step?.let { q -> val z = q.next; val t = System.currentTimeMillis(); when (q.how) {
                 Step.How.DONE -> { if (z != null && !z.salah) full("Start ${z.name} now") { acts.then("next", null) }; line(listOf("Free time" to { acts.then("free", null) }, "A break" to { acts.then("rest", null) }), z == null || z.salah); line(listOf("Something else" to { this@Shape.grow(Size.PICK) }, "Undo" to { acts.undo() })) }
                 Step.How.DIAL -> { val most = Later.most(q.p, t); addView(Dial(ctx, min(25, most), most, white, paper).also { turn = it }, LinearLayout.LayoutParams(dp(210), dp(210)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(8) }); full("Remind me") { acts.remind(turn?.value ?: min(25, most)) }; plain("Back") { acts.dial(false) } }
@@ -428,6 +453,16 @@ class Island(private val base: Context, private val store: Store, private val ac
         }
         private fun gap(left: Int, bottom: Int) = LinearLayout.LayoutParams(MATCH, WRAP).apply { leftMargin = left; bottomMargin = dp(bottom) }
         private fun link(t: String, tap: () -> Unit) = ctx.words(t, 16, soft, 600).apply { gravity = Gravity.CENTER; minHeight = dp(46); background = pressable(rounded(0, dp(16)), white); setOnClickListener { tap() } }
+    }
+
+    /** a small circle that fills when it's ticked */
+    private class Check(c: Context, private val ink: Int, private val paper: Int, on: Boolean) : View(c) {
+        private var k = if (on) 1f else 0f; private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        fun turn(on: Boolean) { android.animation.ValueAnimator.ofFloat(k, if (on) 1f else 0f).apply { duration = 240; addUpdateListener { k = it.animatedValue as Float; invalidate() } }.start() }
+        override fun onDraw(c: Canvas) {
+            val x = width / 2f; val r = width * .46f; val d = context.dp(2).toFloat(); p.color = ink; p.style = Paint.Style.STROKE; p.strokeWidth = d; c.drawCircle(x, x, r - d / 2, p); if (k <= 0) return; p.style = Paint.Style.FILL; c.drawCircle(x, x, r * k, p)
+            val g = ((k - .35f) / .65f).coerceIn(0f, 1f); if (g <= 0) return; val u = width / 24f; val way = Path().apply { moveTo(x - 4.8f * u, x + .4f * u); lineTo(x - 1.5f * u, x + 3.7f * u); lineTo(x + 4.8f * u, x - 3.3f * u) }; val m = android.graphics.PathMeasure(way, false); val q = Path(); m.getSegment(0f, m.length * g, q, true); p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.color = paper; p.strokeWidth = 3 * u; c.drawPath(q, p); p.strokeCap = Paint.Cap.BUTT
+        }
     }
 
     companion object {

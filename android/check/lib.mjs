@@ -10,7 +10,7 @@ mkdirSync('pictures', { recursive: true }); let n = Number(process.env.FIRST_PIC
 export const shot = name => writeFileSync(`pictures/${String(++n).padStart(2, '0')}-${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }));
 export const until = async (f, ms = 15000) => { const t = Date.now(); let v; while (!(v = await f()) && Date.now() - t < ms) await wait(300); return v; };
 /* native screens and the floating windows, found by their words */
-export const screen = () => { for (let i = 0; i < 4; i++) try { sh('rm -f /sdcard/u.xml; uiautomator dump --windows /sdcard/u.xml 2>&1'); return sh('cat /sdcard/u.xml'); } catch {} return ''; }; // it gives up when something moves, like a countdown, so ask again
+export const screen = () => { for (let i = 0; i < 4; i++) try { sh('rm -f /data/local/tmp/u.xml; uiautomator dump --windows /data/local/tmp/u.xml 2>&1'); return sh('cat /data/local/tmp/u.xml'); } catch {} return ''; }; // it gives up when something moves, like a countdown, so ask again
 export const find = (t, x = screen()) => { for (const m of x.matchAll(/<node [^>]*>/g)) { const a = k => m[0].match(new RegExp(` ${k}="([^"]*)"`))?.[1] ?? ''; if (a('text') === t || a('content-desc').startsWith(t)) { const b = a('bounds').match(/\d+/g).map(Number); return { x: (b[0] + b[2]) / 2 | 0, y: (b[1] + b[3]) / 2 | 0, b }; } } };
 export const tap = p => sh(`input tap ${p.x} ${p.y}`);
 export const press = async t => { const p = await until(() => find(t)); if (!p) { check(`"${t}" is on the screen`, false); return false; } tap(p); await wait(700); return true; };

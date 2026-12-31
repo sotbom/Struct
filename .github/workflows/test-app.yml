@@ -103,7 +103,7 @@ jobs:
           K=android/app/src/main/kotlin/com/sotbom/struct/test; node android/check/rules/page.js page.json & kotlinc -cp "$(ls -d "$ANDROID_HOME"/platforms/android-3*/android.jar | tail -1)" android/check/rules/*.kt $K/Day.kt $K/Salah.kt -include-runtime -d rules.jar 2> /dev/null; wait %1
           java -cp json.jar:rules.jar RulesKt page.json
 
-  # Five phones side by side: the design and the updates, new pages, a whole day with the bubble, the light of the hours, and the checkbox of each Salah
+  # Six phones side by side: the design and the updates, new pages, a whole day with the bubble, the light of the hours, the checkbox of each Salah, and the alarms
   phone:
     needs: build
     runs-on: ubuntu-24.04
@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [design, pages, day, sky, salah]
+        part: [design, pages, day, sky, salah, bells]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -139,6 +139,9 @@ jobs:
       - name: Tick every Salah on it
         if: matrix.part == 'salah'
         run: node android/check/salah.mjs out/*.apk
+      - name: Let every alarm ring on it
+        if: matrix.part == 'bells'
+        run: node android/check/bells.mjs out/*.apk
       - name: Try its clock, coming from the released version
         if: always() && matrix.part == 'day'
         run: |

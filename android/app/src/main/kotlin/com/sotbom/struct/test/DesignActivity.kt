@@ -23,6 +23,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.provider.AlarmClock
+import com.sotbom.struct.test.Bells.place
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -68,7 +70,7 @@ class DesignActivity : Activity() {
     /** the phone shows this color while Struct opens the next time, so it doesn't flash white at night */
     private fun nextSplash() { if (Build.VERSION.SDK_INT >= 31) splashScreen.setSplashScreenTheme(Sky.at(Store(this), System.currentTimeMillis())?.let { if (it.dark) R.style.App_Night else R.style.App_Day } ?: 0) }
     override fun onStop() { nextSplash(); Updates.screens--; active = false; inFront = false; BubbleService.look(this, BubbleService.EDIT); super.onStop() }
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.action == "now") tell("shellNow") }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.action == "now") tell("shellNow"); if (i.action == "trust") tell("shellTrust") }
     override fun onRequestPermissionsResult(code: Int, asked: Array<out String>, got: IntArray) { super.onRequestPermissionsResult(code, asked, got); tell("shellSteps"); BubbleService.look(this) }
     /** Calls one of the functions that shell.js gives the page */
     private fun tell(name: String) = runOnUiThread { web?.evaluateJavascript("window.$name && $name()", null) }
@@ -121,7 +123,7 @@ class DesignActivity : Activity() {
         @JavascriptInterface fun dim(o: Double, r: Int, g: Int, b: Int) = runOnUiThread { strips.sheet = 0xff000000.toInt() or (r shl 16) or (g shl 8) or b; strips.dim = o.toFloat().coerceIn(0f, 1f) }
         /** what the hour looks like, so that the page doesn't flash white while it opens at night */
         @JavascriptInterface fun first(): String = Sky.at(Store(this@DesignActivity), System.currentTimeMillis())?.let { s -> val c = { v: Int -> "#%06x".format(v and 0xffffff) }; JSONArray().put(if (s.dark) "dark" else "light").put(JSONObject().put("--bg", c(s.page)).put("--soft", c(s.soft)).put("--ink", c(s.words)).put("--sky", c(s.top))).toString() } ?: ""
-        @JavascriptInterface fun sky(json: String) = runOnUiThread { val s = Store(this@DesignActivity); if (s.sky != json) { s.sky = json; BubbleService.look(this@DesignActivity, BubbleService.EDIT) } }
+        @JavascriptInterface fun sky(json: String) = runOnUiThread { val s = Store(this@DesignActivity); if (place != json) place = json; if (s.sky != json) { s.sky = json; BubbleService.look(this@DesignActivity, BubbleService.EDIT) } }
         /* the bubble: the page hands over its day, and gets back what you said on the bubble */
         @JavascriptInterface fun day(json: String) = runOnUiThread { val s = Store(this@DesignActivity); val was = s.day; s.take(json); if (s.day != was) BubbleService.look(this@DesignActivity, BubbleService.EDIT) }
         /** the ticks of today's prayers, which the page and the bubble share. turned() counts what the bubble has changed */
@@ -138,9 +140,17 @@ class DesignActivity : Activity() {
         @JavascriptInterface fun volume(al: Int, ta: Int) = Loud.set(this@DesignActivity, al, ta)
         @JavascriptInterface fun pull(kind: String, percent: Int): String = Ring.pull(this@DesignActivity, if (kind == Loud.TASK) Loud.TASK else Loud.ALARM, percent.coerceIn(0, 200))
         @JavascriptInterface fun pulled() = Ring.pulled(this@DesignActivity)
+        /** the alarms for the next 120 days, and back: what was answered, and the page's own list if it was lost */
+        @JavascriptInterface fun alarms(json: String) = runOnUiThread { Bells.take(this@DesignActivity, json) }
+        @JavascriptInterface fun rung(): String = Bells.said(this@DesignActivity)
+        @JavascriptInterface fun kept(): String = Bells.full(this@DesignActivity)
+        @JavascriptInterface fun trust(): String = Steps.alarms(this@DesignActivity)
+        @JavascriptInterface fun tryWake() = runOnUiThread { Bells.test(this@DesignActivity) }
+        @JavascriptInterface fun inClock(h: Int, m: Int, name: String) = runOnUiThread { runCatching { startActivity(Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, h).putExtra(AlarmClock.EXTRA_MINUTES, m).putExtra(AlarmClock.EXTRA_MESSAGE, name).putExtra(AlarmClock.EXTRA_DAYS, ArrayList((1..7).toList())).putExtra(AlarmClock.EXTRA_SKIP_UI, false)) }.onFailure { tell("shellNoClock") } }
         @JavascriptInterface fun sounds(on: Boolean) { Store(this@DesignActivity).sounds = on }
         /** plays a sound to hear it, and says why if it can't */
-        @JavascriptInterface fun hear(name: String): String = if (!name.matches(Regex("[a-z_]{1,20}"))) "" else (if (name == Ring.SALAH) Ring.alarm(this@DesignActivity, name) else Ring.task(this@DesignActivity, name)) ?: ""
+        @JavascriptInterface fun hear(name: String): String = if (!name.matches(Regex("[a-z_]{1,20}"))) "" else (if (name in listOf(Ring.SALAH, "wake", "ready", "errand", "habit")) Ring.alarm(this@DesignActivity, name) else Ring.task(this@DesignActivity, name)) ?: ""
+        @JavascriptInterface fun hush() = Ring.stop(this@DesignActivity)
         @JavascriptInterface fun example(kind: String) = runOnUiThread { BubbleService.example(this@DesignActivity, kind) }
         /* the design's own pages: they say that they opened well, or what went wrong */
         @JavascriptInterface fun opened() = runOnUiThread { hand.removeCallbacks(late); if (Pages.opened(this@DesignActivity)) tell("shellNew") else renew(true) }
